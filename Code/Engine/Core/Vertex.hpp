@@ -3,6 +3,7 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Core/Rgba8.hpp"
 
+//-----------------------------------------------------------------------------------------------
 struct Vertex
 {
 public:

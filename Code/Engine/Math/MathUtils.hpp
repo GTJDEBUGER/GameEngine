@@ -1,9 +1,9 @@
 #pragma once
 
 //-----------------------------------------------------------------------------------------------
-//?
 struct Vec2;
 struct Vec3;
+struct Vertex;
 
 //-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees);
@@ -27,3 +27,4 @@ bool DoSpheresOverlap(Vec3 const& centerA, float radiusA, Vec3 const& centerB, f
 //-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, float uniformScale, float rotationDegrees, Vec2 const& translation);
 void TransformPositionXY3D(Vec3& posToTransform, float xyScale, float zRotationDegrees, Vec2 const& xyTranslation);
+void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY);

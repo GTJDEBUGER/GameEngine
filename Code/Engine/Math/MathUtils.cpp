@@ -4,6 +4,7 @@
 #include "MathUtils.hpp"
 #include "Vec2.hpp"
 #include "Vec3.hpp"
+#include "Engine/Core/Vertex.hpp"
 
 //-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees) {
@@ -113,4 +114,11 @@ void TransformPositionXY3D(Vec3& posToTransform, float xyScale, float zRotationD
 
 	posToTransform.x += xyTranslation.x;
 	posToTransform.y += xyTranslation.y;
+}
+
+//-----------------------------------------------------------------------------------------------
+void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
+	for (int i = 0; i < numVerts; i++) {
+		TransformPositionXY3D(verts[i].m_position, uniformScaleXY, rotationDegreesAboutZ, translationXY);
+	}
 }
