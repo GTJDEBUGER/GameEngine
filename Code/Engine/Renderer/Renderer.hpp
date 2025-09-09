@@ -24,7 +24,4 @@ public:
 	void BeginCamera(Camera const& camera);
 	void EndCamera(Camera const& camera);
 	void DrawVertexArray(int numVertexes, Vertex const* vertexes);
-	void DrawLine(Vec2 startPosition, Vec2 endPosition, Rgba8 lineCOlor);
-	void DrawCircle(Vec2 centre, float radius, Rgba8 circleColor);
-
 };

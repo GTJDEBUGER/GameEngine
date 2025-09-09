@@ -111,29 +111,3 @@ void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes)
 
 	glEnd();
 }
-
-//-----------------------------------------------------------------------------------------------
-void Renderer::DrawLine(Vec2 startPosition, Vec2 endPosition, Rgba8 lineCOlor)
-{
-	glBegin(GL_LINES);
-	glColor4ub(lineCOlor.r, lineCOlor.g, lineCOlor.b, lineCOlor.a);
-	glVertex2f(startPosition.x, startPosition.y);
-	glVertex2f(endPosition.x, endPosition.y);
-	glEnd();
-}
-
-//-----------------------------------------------------------------------------------------------
-void Renderer::DrawCircle(Vec2 centre, float radius, Rgba8 circleColor)
-{
-	const int NUM_SEGMENTS = 32;
-	const float ANGLE_INCREMENT = 360.f / (float)NUM_SEGMENTS;
-	glBegin(GL_LINE_LOOP);
-	glColor4ub(circleColor.r, circleColor.g, circleColor.b, circleColor.a);
-	for (int i = 0; i < NUM_SEGMENTS; i++) {
-		float angleDegrees = i * ANGLE_INCREMENT;
-		float x = centre.x + radius * CosDegrees(angleDegrees);
-		float y = centre.y + radius * SinDegrees(angleDegrees);
-		glVertex2f(x, y);
-	}
-	glEnd();
-}
