@@ -3,8 +3,8 @@
 #include <gl/gl.h>
 #pragma comment( lib, "opengl32" )
 
-#include "Camera.hpp"
-#include "Renderer.hpp"
+#include "Engine/Renderer/Camera.hpp"
+#include "Engine/Renderer/Renderer.hpp"
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/MathUtils.hpp"
 

@@ -1,6 +1,6 @@
 #include <cstdlib>
 
-#include "RandomNumberGenerator.hpp"
+#include "Engine/Math/RandomNumberGenerator.hpp"
 
 //-----------------------------------------------------------------------------------------------
 int RandomNumberGenerator::RollRandomIntLessThan(int maxNotInclusive)

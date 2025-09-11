@@ -1,4 +1,4 @@
-#include "Camera.hpp"
+#include "Engine/Renderer/Camera.hpp"
 
 //---------------------------------------------------------------------------------
 Camera::Camera(Vec2 const& bottomLeft, Vec2 const& topRight)
