@@ -1,6 +1,7 @@
 #include <math.h>
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Math/Vec3.hpp"
 //#include "Engine/Core/EngineCommon.hpp"
 
 
@@ -104,6 +105,12 @@ Vec2 const Vec2::GetNormalized() const
 		return Vec2( x / length, y / length );
 	}
 	return Vec2( 0.f, 0.f );
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 const Vec2::GetVec3() const
+{
+	return Vec3(x, y, 0.f);
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 #pragma once
 
+struct Vec3;
 
 //-----------------------------------------------------------------------------------------------
 struct Vec2
@@ -30,6 +31,7 @@ public:
 	Vec2 const	GetRotatedByRadians(float rotationRadians) const;
 	Vec2 const	GetClamped(float maxLength) const;
 	Vec2 const	GetNormalized() const;
+	Vec3 const  GetVec3() const;
 
 	// Mutators (non-const)
 	void        SetOrientationDegrees(float orientationDegrees);
