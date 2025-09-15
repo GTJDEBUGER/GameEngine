@@ -89,7 +89,7 @@ void Renderer::BeginCamera(Camera const& camera)
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::EndCamera(Camera const& camera)
+void Renderer::EndCamera([[maybe_unused]] Camera const& camera)
 {
 }
 

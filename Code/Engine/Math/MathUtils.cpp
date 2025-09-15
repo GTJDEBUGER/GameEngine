@@ -8,12 +8,12 @@
 
 //-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees) {
-	return degrees * ( M_PI / 180.0f);
+	return degrees * ( static_cast<float>(M_PI) / 180.f);
 }
 
 //-----------------------------------------------------------------------------------------------
 float ConvertRadiansToDegrees(float radians) {
-	return radians * (180.0f / M_PI);
+	return radians * (180.f / static_cast<float>(M_PI));
 }
 
 //-----------------------------------------------------------------------------------------------
