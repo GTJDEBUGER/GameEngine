@@ -7,6 +7,49 @@
 #include "Engine/Core/Vertex.hpp"
 
 //-----------------------------------------------------------------------------------------------
+float GetClamped(float value, float minValue, float maxValue) {
+	if (value <= maxValue && value >= minValue) {
+		return value;
+	}
+	else if (value > maxValue) {
+		return maxValue;
+	}
+	else {
+		return minValue;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+float GetClampedZeroToOne(float value) {
+	return GetClamped(value, 0.f, 1.f);
+}
+
+//-----------------------------------------------------------------------------------------------
+float Interpolate(float start, float end, float fractionTowardEnd) {
+	return start + (end - start) * fractionTowardEnd;
+}
+
+//-----------------------------------------------------------------------------------------------
+float GetFractionWithRange(float value, float rangeStart, float rangeEnd) {
+	return (value - rangeStart) / (rangeEnd - rangeStart);
+}
+
+//-----------------------------------------------------------------------------------------------
+float RangeMap(float inValue, float inStart, float inEnd, float outStart, float outEnd) {
+	return Interpolate(outStart,outEnd,GetFractionWithRange(inValue,inStart, inEnd));
+}
+
+//-----------------------------------------------------------------------------------------------
+int RoundDownToInt(float value) {
+	return static_cast<int>(floorf(value));
+}
+
+//-----------------------------------------------------------------------------------------------
+float RangeMapClamped(float inValue, float inStart, float inEnd, float outStart, float outEnd){
+	return Interpolate(outStart, outEnd, GetClampedZeroToOne(GetFractionWithRange(inValue, inStart, inEnd)));
+}
+
+//-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees) {
 	return degrees * ( static_cast<float>(M_PI) / 180.f);
 }
@@ -29,6 +72,43 @@ float SinDegrees(float degrees) {
 //-----------------------------------------------------------------------------------------------
 float Atan2Degrees(float y, float x) {
 	return ConvertRadiansToDegrees(atan2f(y, x));
+}
+
+//-----------------------------------------------------------------------------------------------
+float GetShortestAngularDispDegrees(float startDegrees, float endDegrees) {
+	float diff = GetDegreeModulo(GetDegreeModulo(endDegrees) - GetDegreeModulo(startDegrees) + 180.f) - 180.f;
+	return diff < -180.f ? diff + 360.f : diff;
+}
+
+//-----------------------------------------------------------------------------------------------
+float GetDegreeModulo(float angle) {
+	if (angle < 360.f) {
+		return angle;
+	}
+
+	return angle - static_cast<int>(angle / 360.f) * 360.f;
+}
+
+//-----------------------------------------------------------------------------------------------
+float GetTurnedTowardDegrees(float currentDegrees, float goalDegrees, float maxDeltaDegrees) {
+	float diff = GetShortestAngularDispDegrees(currentDegrees, goalDegrees);
+	
+	if ( (diff < 0 ? -diff : diff) < maxDeltaDegrees) {
+		return goalDegrees;
+	}
+	else {
+		if (diff < 0) {
+			return currentDegrees - maxDeltaDegrees;
+		}
+		else {
+			return currentDegrees + maxDeltaDegrees;
+		}
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+float DotProduct2D(Vec2 const& a, Vec2 const& b) {
+	return a.x * b.x + a.y * b.y;
 }
 
 //-----------------------------------------------------------------------------------------------

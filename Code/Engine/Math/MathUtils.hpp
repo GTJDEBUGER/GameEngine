@@ -6,13 +6,25 @@ struct Vec3;
 struct Vertex;
 
 //-----------------------------------------------------------------------------------------------
+float GetClamped(float value, float minValue, float maxValue);
+float GetClampedZeroToOne(float value);
+float Interpolate(float start, float end, float fractionTowardEnd);
+float GetFractionWithRange(float value, float rangeStart, float rangeEnd);
+float RangeMap(float inValue, float inStart, float inEnd, float outStart, float outEnd);
+float RangeMapClamped(float inValue, float inStart, float inEnd, float outStart, float outEnd);
+int RoundDownToInt(float value);
+
+//-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees);
 float ConvertRadiansToDegrees(float radians);
 float CosDegrees(float degrees);
 float SinDegrees(float degrees);
 float Atan2Degrees(float y, float x);
-
+float GetShortestAngularDispDegrees(float startDegrees, float endDegrees);
+float GetTurnedTowardDegrees(float currentDegrees, float goalDegrees, float maxDeltaDegrees);
+float GetDegreeModulo(float angle);
 //-----------------------------------------------------------------------------------------------
+float DotProduct2D(Vec2 const& a, Vec2 const& b);
 float GetDistance2D(Vec2 const& positionA, Vec2 const& positionB);
 float GetDistanceSquared2D(Vec2 const& positionA, Vec2 const& positionB);
 float GetDistance3D(Vec3 const& positionA, Vec3 const& positionB);
