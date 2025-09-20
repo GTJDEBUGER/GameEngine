@@ -9,6 +9,7 @@ struct Vertex;
 float GetClamped(float value, float minValue, float maxValue);
 float GetClampedZeroToOne(float value);
 float Interpolate(float start, float end, float fractionTowardEnd);
+Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd);
 float GetFractionWithRange(float value, float rangeStart, float rangeEnd);
 float RangeMap(float inValue, float inStart, float inEnd, float outStart, float outEnd);
 float RangeMapClamped(float inValue, float inStart, float inEnd, float outStart, float outEnd);

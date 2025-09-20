@@ -23,7 +23,6 @@ Engine::~Engine()
 //-----------------------------------------------------------------------------------------------
 void Engine::BeginFrame()
 {
-	m_renderer->BeginCamera(*g_app->m_camera);
 	m_renderer->BeginFrame();
 }
 
@@ -31,5 +30,4 @@ void Engine::BeginFrame()
 void Engine::EndFrame()
 {
 	m_renderer->EndFrame();
-	g_engine->m_renderer->EndCamera(*g_app->m_camera);
 }

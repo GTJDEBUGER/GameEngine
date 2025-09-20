@@ -29,6 +29,21 @@ float Interpolate(float start, float end, float fractionTowardEnd) {
 	return start + (end - start) * fractionTowardEnd;
 }
 
+Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd) {
+	return Vertex(Vec3(Interpolate(start.m_position.x, end.m_position.x, fractionTowardEnd),
+					   Interpolate(start.m_position.y, end.m_position.y, fractionTowardEnd),
+					   Interpolate(start.m_position.z, end.m_position.z, fractionTowardEnd)
+					  ),
+				  Rgba8(Interpolate(start.m_color.r, end.m_color.r, fractionTowardEnd),
+					    Interpolate(start.m_color.g, end.m_color.g, fractionTowardEnd),
+					    Interpolate(start.m_color.b, end.m_color.b, fractionTowardEnd),
+					    Interpolate(start.m_color.a, end.m_color.a, fractionTowardEnd)
+				      ),
+				  Vec2(Interpolate(start.m_uvTexCoords.x, end.m_uvTexCoords.x, fractionTowardEnd),
+					   Interpolate(start.m_uvTexCoords.y, end.m_uvTexCoords.y, fractionTowardEnd)
+					  ));
+}
+
 //-----------------------------------------------------------------------------------------------
 float GetFractionWithRange(float value, float rangeStart, float rangeEnd) {
 	return (value - rangeStart) / (rangeEnd - rangeStart);
