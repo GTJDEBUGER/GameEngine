@@ -7,6 +7,7 @@ struct Vertex;
 
 //-----------------------------------------------------------------------------------------------
 float GetClamped(float value, float minValue, float maxValue);
+int GetClamped(int value, int minValue, int maxValue);
 float GetClampedZeroToOne(float value);
 float Interpolate(float start, float end, float fractionTowardEnd);
 Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd);

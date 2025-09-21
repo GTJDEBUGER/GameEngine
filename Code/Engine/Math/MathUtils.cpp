@@ -19,6 +19,18 @@ float GetClamped(float value, float minValue, float maxValue) {
 	}
 }
 
+int GetClamped(int value, int minValue, int maxValue) {
+	if (value <= maxValue && value >= minValue) {
+		return value;
+	}
+	else if (value > maxValue) {
+		return maxValue;
+	}
+	else {
+		return minValue;
+	}
+}
+
 //-----------------------------------------------------------------------------------------------
 float GetClampedZeroToOne(float value) {
 	return GetClamped(value, 0.f, 1.f);
@@ -34,10 +46,10 @@ Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd) {
 					   Interpolate(start.m_position.y, end.m_position.y, fractionTowardEnd),
 					   Interpolate(start.m_position.z, end.m_position.z, fractionTowardEnd)
 					  ),
-				  Rgba8(Interpolate(start.m_color.r, end.m_color.r, fractionTowardEnd),
-					    Interpolate(start.m_color.g, end.m_color.g, fractionTowardEnd),
-					    Interpolate(start.m_color.b, end.m_color.b, fractionTowardEnd),
-					    Interpolate(start.m_color.a, end.m_color.a, fractionTowardEnd)
+				  Rgba8(static_cast<unsigned char>(Interpolate(start.m_color.r, end.m_color.r, fractionTowardEnd)),
+					  static_cast<unsigned char>(Interpolate(start.m_color.g, end.m_color.g, fractionTowardEnd)),
+					  static_cast<unsigned char>(Interpolate(start.m_color.b, end.m_color.b, fractionTowardEnd)),
+					  static_cast<unsigned char>(Interpolate(start.m_color.a, end.m_color.a, fractionTowardEnd))
 				      ),
 				  Vec2(Interpolate(start.m_uvTexCoords.x, end.m_uvTexCoords.x, fractionTowardEnd),
 					   Interpolate(start.m_uvTexCoords.y, end.m_uvTexCoords.y, fractionTowardEnd)
