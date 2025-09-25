@@ -2,7 +2,6 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Input/InputSystem.hpp"
-#include "Game/App.hpp"
 
 Engine* g_engine = nullptr;
 

@@ -104,12 +104,12 @@ float Atan2Degrees(float y, float x) {
 //-----------------------------------------------------------------------------------------------
 float GetShortestAngularDispDegrees(float startDegrees, float endDegrees) {
 	float diff = GetDegreeModulo(GetDegreeModulo(endDegrees) - GetDegreeModulo(startDegrees) + 180.f) - 180.f;
-	return diff < -180.f ? diff + 360.f : diff;
+	return diff < -180.f ? diff+360.f : diff;
 }
 
 //-----------------------------------------------------------------------------------------------
 float GetDegreeModulo(float angle) {
-	if (angle < 360.f) {
+	if (angle < 360.f && angle > -360.f) {
 		return angle;
 	}
 
@@ -119,7 +119,7 @@ float GetDegreeModulo(float angle) {
 //-----------------------------------------------------------------------------------------------
 float GetTurnedTowardDegrees(float currentDegrees, float goalDegrees, float maxDeltaDegrees) {
 	float diff = GetShortestAngularDispDegrees(currentDegrees, goalDegrees);
-	
+
 	if ( (diff < 0 ? -diff : diff) < maxDeltaDegrees) {
 		return goalDegrees;
 	}
