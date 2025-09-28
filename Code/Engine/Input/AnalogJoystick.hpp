@@ -7,7 +7,7 @@ class AnalogJoystick {
 public:
 	Vec2 GetPosition() const;
 	float GetMagnitude() const;
-	float GetOrientation() const;
+	float GetOrientationDegrees() const;
 
 	Vec2 GetRawUncorrectedPosition() const;
 	float GetInnerDeadZoneFraction() const;
@@ -20,6 +20,6 @@ public:
 protected:
 	Vec2 m_rawPosition;
 	Vec2 m_correctedPosition;
-	float m_innerDeadZoneFraction = 0.f;
+	float m_innerDeadZoneFraction = 0.3f;
 	float m_outerDeadZoneFraction = 1.f;
 };

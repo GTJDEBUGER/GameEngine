@@ -1,4 +1,6 @@
-#include "AnalogJoystick.hpp"
+#include "Engine/Input/AnalogJoystick.hpp"
+#include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 
 //-----------------------------------------------------------------------------------------------------
 Vec2 AnalogJoystick::GetPosition() const{
@@ -11,7 +13,7 @@ float AnalogJoystick::GetMagnitude() const {
 }
 
 //-----------------------------------------------------------------------------------------------------
-float AnalogJoystick::GetOrientation() const {
+float AnalogJoystick::GetOrientationDegrees() const {
 	return m_correctedPosition.GetOrientationDegrees();
 }
 
@@ -32,7 +34,8 @@ float AnalogJoystick::GetOuterDeadZoneFraction() const {
 
 //-----------------------------------------------------------------------------------------------------
 void AnalogJoystick::Reset() {
-
+	m_rawPosition = Vec2(0.f, 0.f);
+	m_correctedPosition = Vec2(0.f, 0.f);
 }
 
 //-----------------------------------------------------------------------------------------------------
@@ -44,4 +47,19 @@ void AnalogJoystick::SetDeadZoneThresholds(float normalizedInnerDeadZoneThreshol
 //-----------------------------------------------------------------------------------------------------
 void AnalogJoystick::UpdatePosition(float rawNormalizedX, float rawNormalizedY) {
 	m_rawPosition = Vec2(rawNormalizedX, rawNormalizedY);
+
+	float length = m_rawPosition.GetLength();
+	float orientation = m_rawPosition.GetOrientationDegrees();
+
+	if (length < m_innerDeadZoneFraction) {
+		length = 0.f;
+	}
+	else if (length >= m_innerDeadZoneFraction && length < m_outerDeadZoneFraction) {
+		length = (length - m_innerDeadZoneFraction) / (m_outerDeadZoneFraction - m_innerDeadZoneFraction);
+	}
+	else {
+		length = 1.f;
+	}
+
+	m_correctedPosition = Vec2::MakeFromPolarDegrees(orientation, length);
 }

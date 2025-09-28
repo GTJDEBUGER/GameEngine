@@ -2,10 +2,22 @@
 #include "Engine/Input/KeyButtonState.hpp"
 #include "Engine/Input/AnalogJoystick.hpp"
 
-class XboxButtonID {
-public:
-	static const int NUM = 14;
-	int ID = 0;
+enum XboxButtonID {
+	GAMEPAD_DPAD_UP,
+	GAMEPAD_DPAD_DOWN,
+	GAMEPAD_DPAD_LEFT,
+	GAMEPAD_DPAD_RIGHT,
+	GAMEPAD_START,
+	GAMEPAD_BACK,
+	GAMEPAD_LEFT_THUMB,
+	GAMEPAD_RIGHT_THUMB,
+	GAMEPAD_LEFT_SHOULDER,
+	GAMEPAD_RIGHT_SHOULDER,
+	GAMEPAD_A,
+	GAMEPAD_B,
+	GAMEPAD_X,
+	GAMEPAD_Y,
+	NUM
 };
 
 //-----------------------------------------------------------------------------------------------------
@@ -38,7 +50,7 @@ private:
 	bool m_isConnected = false;
 	float m_leftTrigger = 0.f;
 	float m_rightTrigger = 0.f;
-	KeyButtonState m_buttons[(int) XboxButtonID::NUM];
+	KeyButtonState m_buttons[XboxButtonID::NUM];
 	AnalogJoystick m_leftStick;
 	AnalogJoystick m_rightStick;
 
