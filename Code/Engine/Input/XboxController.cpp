@@ -6,7 +6,8 @@
 #include "Engine/Input/XboxController.hpp"
 
 //-----------------------------------------------------------------------------------------------------
-XboxController::XboxController() {
+XboxController::XboxController(int id) {
+	m_id = id;
 	for (int i = 0; i < XboxButtonID::NUM; i++) {
 		m_buttons[i].m_wasPressedLastFrame = false;
 		m_buttons[i].m_isPressed = false;

@@ -25,7 +25,7 @@ class XboxController {
 	friend class InputSystem;
 
 public:
-	XboxController();
+	XboxController(int id);
 	~XboxController();
 	bool IsConnected() const;
 	int GetControllerID() const;

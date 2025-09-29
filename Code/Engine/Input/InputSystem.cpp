@@ -30,14 +30,10 @@ InputSystem::InputSystem(){
 		m_keyStates[i].m_isPressed = false;
 		m_keyStates[i].m_wasPressedLastFrame = false;
 	}
-	for (int i = 0; i < NUM_XBOX_CONTROLLERS; i++) {
-		m_controllers[i].m_id = i;
-	}
 }
 
 //-----------------------------------------------------------------------------------------------------
 InputSystem::~InputSystem() {
-
 }
 
 //-----------------------------------------------------------------------------------------------------
