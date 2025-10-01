@@ -66,6 +66,9 @@ public:
 
 	// Standalone "friend" functions that are conceptually, but not actually, part of Vec2::
 	friend Vec2 const operator*( float uniformScale, Vec2 const& vecToScale );	// float * vec2
+	
+	Vec2 const  GetReflected(Vec2 const& normalOfSurfaceToReflectOffOf) const;
+	void        Reflect(Vec2 const& normalOfSurfaceToReflectOffOf);
 };
 
 

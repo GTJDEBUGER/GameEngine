@@ -342,4 +342,16 @@ bool Vec2::operator!=( Vec2 const& compare ) const
 	return (x != compare.x) || (y != compare.y);
 }
 
+//-----------------------------------------------------------------------------------------------
+Vec2 const Vec2::GetReflected(Vec2 const& normalOfSurfaceToReflectOffOf) const {
+	Vec2 thisVec = Vec2(x,y);
+	return thisVec - 2.f * DotProduct2D(normalOfSurfaceToReflectOffOf, thisVec)*normalOfSurfaceToReflectOffOf;
+}
 
+//-----------------------------------------------------------------------------------------------
+void Vec2::Reflect(Vec2 const& normalOfSurfaceToReflectOffOf) {
+	Vec2 thisVec = Vec2(x, y);
+	thisVec = thisVec.GetReflected(normalOfSurfaceToReflectOffOf);
+	x = thisVec.x;
+	y = thisVec.y;
+}

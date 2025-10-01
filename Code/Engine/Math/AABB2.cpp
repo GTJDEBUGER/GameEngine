@@ -49,8 +49,8 @@ Vec2 const AABB2::GetPointAtUV(Vec2 const& uv) const {
 
 //-----------------------------------------------------------------------------------------------
 Vec2 const AABB2::GetUVForPoint(Vec2 const& point) const {
-	return Vec2(GetFractionWithRange(point.x, m_mins.x, m_maxs.x),
-				GetFractionWithRange(point.y, m_mins.y, m_maxs.y));
+	return Vec2(GetFractionWithinRange(point.x, m_mins.x, m_maxs.x),
+				GetFractionWithinRange(point.y, m_mins.y, m_maxs.y));
 }
 
 //-----------------------------------------------------------------------------------------------
