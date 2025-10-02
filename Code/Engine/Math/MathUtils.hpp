@@ -51,7 +51,7 @@ Vec2 GetNearestPointOnDisc2D(Vec2 const& referencePos, Vec2 const& discCenter, f
 bool PushDiscOutOfFixedPoint2D(Vec2& mobileDiscCenter, float discCenter, Vec2 const& fixedPoint);
 bool PushDiscOutOfFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2 const& fixedDiscCenter, float fixedDiscRadius);
 bool PushDiscsOutOfEachOther2D(Vec2& aCenter, float aRadius, Vec2& bCenter, float bRadius);
-bool PushDiscOutOfFixedAABB2D(Vec2 mobileDiscCenter, float discRadius, AABB2 const& fixedBox);
+bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 const& fixedBox);
 
 //-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, float uniformScale, float rotationDegrees, Vec2 const& translation);

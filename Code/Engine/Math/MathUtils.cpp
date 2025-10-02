@@ -225,7 +225,7 @@ bool IsPointInsideOrientedSector2D(Vec2 const& point, Vec2 const& sectorTip, flo
 	if (pointDir.GetLengthSquared() > sectorRadius * sectorRadius) {
 		return false;
 	}
-	return GetAngleDegreesBetweenVectors2D(pointDir, Vec2(cos(sectorFwdDegress), sin(sectorFwdDegress))) < sectorApertureDegrees / 2.f;
+	return GetAngleDegreesBetweenVectors2D(pointDir, Vec2(CosDegrees(sectorFwdDegress), SinDegrees(sectorFwdDegress))) < sectorApertureDegrees / 2.f;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -239,7 +239,10 @@ bool IsPointInsideDirectedSector2D(Vec2 const& point, Vec2 const& sectorTip, Vec
 
 //-----------------------------------------------------------------------------------------------
 Vec2 GetNearestPointOnDisc2D(Vec2 const& referencePos, Vec2 const& discCenter, float discRadius) {
-	return (referencePos - discCenter).GetNormalized() * discRadius;
+	if ((referencePos - discCenter).GetLength() < discRadius) {
+		return referencePos;
+	}
+	return discCenter + (referencePos - discCenter).GetNormalized() * discRadius;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -285,8 +288,24 @@ bool PushDiscsOutOfEachOther2D(Vec2& aCenter, float aRadius, Vec2& bCenter, floa
 }
 
 //-----------------------------------------------------------------------------------------------
-bool PushDiscOutOfFixedAABB2D(Vec2 mobileDiscCenter, float discRadius, AABB2 const& fixedBox) {
-	return false;
+bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 const& fixedBox) {
+	Vec2 nearestPoint = fixedBox.GetNearestPoint(mobileDiscCenter);
+	if ((nearestPoint - mobileDiscCenter).GetLengthSquared() > discRadius * discRadius) {
+		return false;
+	}
+	if (nearestPoint != mobileDiscCenter) {
+		Vec2 dirToDisc = mobileDiscCenter - nearestPoint;
+		mobileDiscCenter = nearestPoint + dirToDisc.GetNormalized() * discRadius;
+		return true;
+	}
+
+	Vec2 boxCenter = fixedBox.GetCenter();
+	Vec2 dirToDisc = (mobileDiscCenter - boxCenter).GetNormalized();
+	dirToDisc.x = GetClamped(dirToDisc.x, fixedBox.m_mins.x, fixedBox.m_maxs.x);
+	dirToDisc.y = GetClamped(dirToDisc.y, fixedBox.m_mins.y,fixedBox.m_maxs.y);
+	mobileDiscCenter = boxCenter + dirToDisc + dirToDisc.GetNormalized() * discRadius;
+
+	return true;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -330,10 +349,16 @@ void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY,
 
 //-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation) {
-
+	float newX = iBasis.x * posToTransform.x + jBasis.x * posToTransform.y + translation.x;
+	float newY = iBasis.y * posToTransform.x + jBasis.y * posToTransform.y + translation.y;
+	posToTransform.x = newX;
+	posToTransform.y = newY;
 }
 
 //-----------------------------------------------------------------------------------------------
 void TransformPositionXY3D(Vec3& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation) {
-
+	float newX = iBasis.x * posToTransform.x + jBasis.x * posToTransform.y + translation.x;
+	float newY = iBasis.y * posToTransform.x + jBasis.y * posToTransform.y + translation.y;
+	posToTransform.x = newX;
+	posToTransform.y = newY;
 }
