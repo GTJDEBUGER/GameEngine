@@ -299,13 +299,7 @@ bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 co
 		return true;
 	}
 
-	Vec2 boxCenter = fixedBox.GetCenter();
-	Vec2 dirToDisc = (mobileDiscCenter - boxCenter).GetNormalized();
-	dirToDisc.x = GetClamped(dirToDisc.x, fixedBox.m_mins.x, fixedBox.m_maxs.x);
-	dirToDisc.y = GetClamped(dirToDisc.y, fixedBox.m_mins.y,fixedBox.m_maxs.y);
-	mobileDiscCenter = boxCenter + dirToDisc + dirToDisc.GetNormalized() * discRadius;
-
-	return true;
+	return false;
 }
 
 //-----------------------------------------------------------------------------------------------
