@@ -121,7 +121,19 @@ float GetDegreeModulo(float angle) {
 
 //-----------------------------------------------------------------------------------------------
 float GetAngleDegreesBetweenVectors2D(Vec2 const& a, Vec2 const& b) {
-	return ConvertRadiansToDegrees(acosf(DotProduct2D(a, b) / (a.GetLength() * b.GetLength())));
+	float productOfLengths = a.GetLength() * b.GetLength();
+	if (productOfLengths == 0.f) {
+		return 0.f;
+	}
+
+	return ConvertRadiansToDegrees(
+				acosf(
+					GetClamped(
+						DotProduct2D(a, b) / productOfLengths, 
+						-1.f,1.f
+						)
+					)
+	);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -273,7 +285,7 @@ bool PushDiscOutOfFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2 con
 
 //-----------------------------------------------------------------------------------------------
 bool PushDiscsOutOfEachOther2D(Vec2& aCenter, float aRadius, Vec2& bCenter, float bRadius) {
-	Vec2 aTob = bCenter-aCenter;
+	Vec2 aTob = bCenter - aCenter;
 	Vec2 bToa = aCenter - bCenter;
 	float abDistance = aTob.GetLength();
 
@@ -336,8 +348,10 @@ void TransformPositionXY3D(Vec3& posToTransform, float xyScale, float zRotationD
 
 //-----------------------------------------------------------------------------------------------
 void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
+	Vec2 iBias = Vec2::MakeFromPolarDegrees(rotationDegreesAboutZ, uniformScaleXY);
+	Vec2 jBias = iBias.GetRotatedBy90Degrees();
 	for (int i = 0; i < numVerts; i++) {
-		TransformPositionXY3D(verts[i].m_position, uniformScaleXY, rotationDegreesAboutZ, translationXY);
+		TransformPositionXY3D(verts[i].m_position, iBias, jBias, translationXY);
 	}
 }
 

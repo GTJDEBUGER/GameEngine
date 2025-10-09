@@ -8,8 +8,8 @@ public:
 	RandomNumberGenerator() = default;
 
 public:
-	int RollRandomIntLessThan(int maxNotInclusive);
-	int RollRandomIntInRange(int minInclusive, int maxInclusive);
-	float RollRandomFloatZeroToOne();
-	float RollRandomFloatInRange(float minInclusive, float maxInclusive);
+	int RollRandomIntLessThan(int maxNotInclusive) const;
+	int RollRandomIntInRange(int minInclusive, int maxInclusive) const;
+	float RollRandomFloatZeroToOne() const;
+	float RollRandomFloatInRange(float minInclusive, float maxInclusive) const;
 };

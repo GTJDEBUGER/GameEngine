@@ -90,7 +90,7 @@ Vec3 const Vec3::GetNormalized() const
 	{
 		return Vec3(x / length, y / length, z / length);
 	}
-	return Vec3(1.f, 0.f, 0.f);
+	return Vec3(0.f, 0.f, 0.f);
 }
 
 //-----------------------------------------------------------------------------------------------
