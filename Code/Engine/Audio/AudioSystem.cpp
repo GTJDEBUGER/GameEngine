@@ -203,6 +203,32 @@ void AudioSystem::SetSoundPlaybackSpeed( SoundPlaybackID soundPlaybackID, float 
 
 
 //-----------------------------------------------------------------------------------------------
+void AudioSystem::SetSoundPlaybackRestart(SoundPlaybackID soundPlaybackID)
+{
+	if (soundPlaybackID == MISSING_SOUND_ID)
+	{
+		ERROR_RECOVERABLE("WARNING: attempt to restart missing sound playback ID!");
+		return;
+	}
+
+	FMOD::Channel* channelAssignedToSound = (FMOD::Channel*)soundPlaybackID;
+	if (channelAssignedToSound == nullptr)
+		return;
+
+	FMOD::Sound* currentSound = nullptr;
+	channelAssignedToSound->getCurrentSound(&currentSound);
+	if (!currentSound)
+		return;
+
+	FMOD_RESULT result = channelAssignedToSound->setPosition(0, FMOD_TIMEUNIT_MS);
+	if (result != FMOD_OK)
+	{
+		ERROR_RECOVERABLE("WARNING: failed to restart sound playback!");
+	}
+}
+
+
+//-----------------------------------------------------------------------------------------------
 void AudioSystem::ValidateResult( FMOD_RESULT result )
 {
 	if( result != FMOD_OK )

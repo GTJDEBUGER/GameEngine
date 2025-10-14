@@ -23,6 +23,7 @@ unsigned char const KEYCODE_DOWNARROW = VK_DOWN;
 unsigned char const KEYCODE_LEFTARROW = VK_LEFT;
 unsigned char const KEYCODE_RIGHTARROW = VK_RIGHT;
 unsigned char const KEYCODE_SPACE = VK_SPACE;
+unsigned char const KEYCODE_ENTER = VK_RETURN;
 
 //-----------------------------------------------------------------------------------------------------
 InputSystem::InputSystem(){

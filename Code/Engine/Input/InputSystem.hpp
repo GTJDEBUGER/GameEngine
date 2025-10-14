@@ -22,6 +22,7 @@ extern unsigned char const KEYCODE_DOWNARROW;
 extern unsigned char const KEYCODE_LEFTARROW;
 extern unsigned char const KEYCODE_RIGHTARROW;
 extern unsigned char const KEYCODE_SPACE;
+extern unsigned char const KEYCODE_ENTER;
 
 //-----------------------------------------------------------------------------------------------------
 constexpr int NUM_KEYCODES = 256;
