@@ -1,9 +1,9 @@
+#include "Engine/Input/XboxController.hpp"
+
 #define WIN32_LEAN_AND_MEAN		
 #include <windows.h>
 #include <Xinput.h>
 #pragma comment(lib, "xinput")
-
-#include "Engine/Input/XboxController.hpp"
 
 //-----------------------------------------------------------------------------------------------------
 XboxController::XboxController(int id) {

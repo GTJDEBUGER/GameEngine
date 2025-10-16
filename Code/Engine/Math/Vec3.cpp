@@ -1,6 +1,7 @@
-#include <math.h>
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Math/MathUtils.hpp"
+
+#include <math.h>
 
 //-----------------------------------------------------------------------------------------------
 Vec3::Vec3(Vec3 const& copyFrom) // copy constructor (from another vec3)

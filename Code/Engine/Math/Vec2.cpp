@@ -1,9 +1,8 @@
-#include <math.h>
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/Vec3.hpp"
-//#include "Engine/Core/EngineCommon.hpp"
 
+#include <math.h>
 
 //-----------------------------------------------------------------------------------------------
 Vec2::Vec2( Vec2 const& copy )

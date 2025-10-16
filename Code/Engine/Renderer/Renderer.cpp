@@ -1,12 +1,12 @@
-#define WIN32_LEAN_AND_MEAN		
-#include <windows.h>
-#include <gl/gl.h>
-#pragma comment( lib, "opengl32" )
-
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/MathUtils.hpp"
+
+#define WIN32_LEAN_AND_MEAN		
+#include <windows.h>
+#include <gl/gl.h>
+#pragma comment( lib, "opengl32" )
 
 HGLRC g_openGLRenderingContext = nullptr;
 

@@ -1,5 +1,6 @@
-#include <stdarg.h>
 #include "Engine/Core/StringUtils.hpp"
+
+#include <stdarg.h>
 
 //-----------------------------------------------------------------------------------------------
 constexpr int STRINGF_STACK_LOCAL_TEMP_LENGTH = 2048;

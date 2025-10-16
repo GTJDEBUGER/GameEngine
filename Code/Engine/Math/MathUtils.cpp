@@ -1,13 +1,12 @@
-#define _USE_MATH_DEFINES
-#include <math.h>
-#include <iostream>
-
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/AABB2.hpp"
+
+#define _USE_MATH_DEFINES
+#include <math.h>
 
 //-----------------------------------------------------------------------------------------------
 float GetClamped(float value, float minValue, float maxValue) {

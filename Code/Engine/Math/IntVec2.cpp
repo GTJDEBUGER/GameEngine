@@ -1,6 +1,7 @@
-#include <math.h>
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/IntVec2.hpp"
+
+#include <math.h>
 
 //-----------------------------------------------------------------------------------------------
 IntVec2::IntVec2(const IntVec2& copyFrom)

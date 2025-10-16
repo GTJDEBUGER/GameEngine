@@ -1,8 +1,8 @@
-#define WIN32_LEAN_AND_MEAN		
-#include <windows.h>
-
 #include "Engine/Input/InputSystem.hpp"
 #include "Engine/Math/MathUtils.hpp"
+
+#define WIN32_LEAN_AND_MEAN		
+#include <windows.h>
 
 //-----------------------------------------------------------------------------------------------------
 unsigned char const KEYCODE_F1 = VK_F1;
