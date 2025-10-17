@@ -17,6 +17,9 @@
     <Filter Include="Audio">
       <UniqueIdentifier>{40acd0d4-31d1-45a9-b296-42591127c520}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Window">
+      <UniqueIdentifier>{8ca88deb-4e8e-4162-b6ca-face9a041671}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Math\Vec2.cpp">
@@ -78,6 +81,9 @@
     </ClCompile>
     <ClCompile Include="Renderer\SimpleTriangleFont.cpp">
       <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Window\Window.cpp">
+      <Filter>Window</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -164,6 +170,9 @@
     </ClInclude>
     <ClInclude Include="Renderer\SimpleTriangleFont.hpp">
       <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="Window\Window.hpp">
+      <Filter>Window</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

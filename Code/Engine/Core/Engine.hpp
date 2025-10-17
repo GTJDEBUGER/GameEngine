@@ -1,6 +1,7 @@
 #pragma once
-class Renderer;
 class Engine;
+class Window;
+class Renderer;
 class InputSystem;
 class AudioSystem;
 
@@ -16,7 +17,8 @@ public:
 	void EndFrame();
 
 public:
-	Renderer* m_renderer = nullptr;
-	InputSystem* m_input = nullptr;
-	AudioSystem* m_audio = nullptr;
+	Window*      m_window   = nullptr;
+	Renderer*    m_renderer = nullptr;
+	InputSystem* m_input    = nullptr;
+	AudioSystem* m_audio    = nullptr;
 };
