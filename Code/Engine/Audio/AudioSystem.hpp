@@ -17,15 +17,18 @@ constexpr size_t MISSING_SOUND_ID = (size_t)(-1); // for bad SoundIDs and SoundP
 //-----------------------------------------------------------------------------------------------
 class AudioSystem;
 
+//-----------------------------------------------------------------------------------------------
+struct AudioConfig {
+	bool	m_isEnabled = true;
+};
 
-/////////////////////////////////////////////////////////////////////////////////////////////////
+//-----------------------------------------------------------------------------------------------
 class AudioSystem
 {
 public:
-	AudioSystem();
+	AudioSystem(AudioConfig const& consifg);
 	virtual ~AudioSystem();
 
-public:
 	void						Startup();
 	void						Shutdown();
 	virtual void				BeginFrame();
@@ -40,6 +43,9 @@ public:
 	virtual void                SetSoundPlaybackRestart( SoundPlaybackID );
 
 	virtual void				ValidateResult( FMOD_RESULT result );
+
+public:
+	AudioConfig                 m_config;
 
 protected:
 	FMOD::System*						m_fmodSystem;

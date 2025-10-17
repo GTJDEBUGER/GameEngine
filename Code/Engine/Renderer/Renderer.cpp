@@ -11,7 +11,8 @@
 HGLRC g_openGLRenderingContext = nullptr;
 
 //-----------------------------------------------------------------------------------------------
-Renderer::Renderer()
+Renderer::Renderer(RendererConfig const& config)
+	:m_config( config )
 {
 }
 

@@ -28,11 +28,15 @@ extern unsigned char const KEYCODE_ENTER;
 constexpr int NUM_KEYCODES = 256;
 constexpr int NUM_XBOX_CONTROLLERS = 4;
 
+//-----------------------------------------------------------------------------------------------------
+struct InputConfig {
+	bool	m_isEnabled = true;
+};
 
 //-----------------------------------------------------------------------------------------------------
 class InputSystem {
 public:
-	InputSystem();
+	InputSystem(InputConfig const& config);
 	~InputSystem();
 	void Startup();
 	void Shutdown();
@@ -44,6 +48,8 @@ public:
 	void HandleKeyPressed(unsigned char keyCode);
 	void HandleKeyReleased(unsigned char keyCode);
 	XboxController const& GetController(int controllerID);
+
+	InputConfig m_config;
 
 protected:
 	KeyButtonState m_keyStates[NUM_KEYCODES];
