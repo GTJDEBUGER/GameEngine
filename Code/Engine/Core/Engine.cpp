@@ -50,8 +50,8 @@ void Engine::BeginFrame()
 //-----------------------------------------------------------------------------------------------
 void Engine::EndFrame()
 {
-	m_audio->EndFrame();
-	m_input->EndFrame();
-	m_renderer->EndFrame();
 	m_window->EndFrame();
+	m_renderer->EndFrame();
+	m_input->EndFrame();
+	m_audio->EndFrame();
 }

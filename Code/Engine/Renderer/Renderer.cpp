@@ -2,6 +2,7 @@
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/Engine.hpp"
 
 #define WIN32_LEAN_AND_MEAN		
 #include <windows.h>
@@ -41,6 +42,9 @@ void Renderer::BeginFrame()
 //-----------------------------------------------------------------------------------------------
 void Renderer::EndFrame()
 {
+	// "Present" the back buffer by swapping the front (visible) and back (working) screen buffers
+	HDC displayDeviceContext = reinterpret_cast<HDC>(g_engine->m_window->m_displayDeviceContext);
+	SwapBuffers(displayDeviceContext); // Note: call this only once at the very end of each frame
 }
 
 //-----------------------------------------------------------------------------------------------
