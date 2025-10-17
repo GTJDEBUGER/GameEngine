@@ -1,19 +1,15 @@
 #include "Engine/Core/Engine.hpp"
-#include "Engine/Renderer/Renderer.hpp"
 #include "Engine/Renderer/Camera.hpp"
-#include "Engine/Input/InputSystem.hpp"
-#include "Engine/Audio/AudioSystem.hpp"
-#include "Engine/Window/Window.hpp"
 
 Engine* g_engine = nullptr;
 
 //-----------------------------------------------------------------------------------------------
-Engine::Engine()
+Engine::Engine(EngineConfig const& config)
 {
-	m_window = new Window();
-	m_renderer = new Renderer();
-	m_input = new InputSystem();
-	m_audio = new AudioSystem();
+	m_window = new Window(config.m_windowConfig);
+	m_renderer = new Renderer(config.m_rendererConfig);
+	m_input = new InputSystem(config.m_inputConfig);
+	m_audio = new AudioSystem(config.m_audioConfig);
 
 	m_window->Startup();
 	m_renderer->Startup();
