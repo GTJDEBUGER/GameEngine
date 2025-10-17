@@ -26,7 +26,9 @@ unsigned char const KEYCODE_SPACE = VK_SPACE;
 unsigned char const KEYCODE_ENTER = VK_RETURN;
 
 //-----------------------------------------------------------------------------------------------------
-InputSystem::InputSystem(){
+InputSystem::InputSystem(InputConfig const& config)
+	:m_config(config)
+{
 	for (int i = 0; i < NUM_KEYCODES; i++) {
 		m_keyStates[i].m_isPressed = false;
 		m_keyStates[i].m_wasPressedLastFrame = false;
