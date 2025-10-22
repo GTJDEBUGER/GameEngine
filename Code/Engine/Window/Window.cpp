@@ -142,7 +142,7 @@ void Window::CreateOSWindow()
 
 	WCHAR windowTitle[1024];
 	MultiByteToWideChar(GetACP(), 0, m_config.m_windowTitle.c_str(), -1, windowTitle, sizeof(windowTitle) / sizeof(windowTitle[0]));
-	m_windowHandle = CreateWindowEx(
+	HWND hwnd = CreateWindowEx(
 		windowStyleExFlags,
 		windowClassDescription.lpszClassName,
 		windowTitle,
@@ -156,10 +156,11 @@ void Window::CreateOSWindow()
 		(HINSTANCE)applicationInstanceHandle,
 		NULL);
 
-	ShowWindow(reinterpret_cast<HWND>(m_windowHandle), SW_SHOW);
-	SetForegroundWindow(reinterpret_cast<HWND>(m_windowHandle));
-	SetFocus(reinterpret_cast<HWND>(m_windowHandle));
+	ShowWindow(hwnd, SW_SHOW);
+	SetForegroundWindow(hwnd);
+	SetFocus(hwnd);
 
+	m_windowHandle = hwnd;
 	m_displayDeviceContext = GetDC(reinterpret_cast<HWND>(m_windowHandle));
 
 	HCURSOR cursor = LoadCursor(NULL, IDC_ARROW);
