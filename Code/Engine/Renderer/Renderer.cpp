@@ -3,6 +3,7 @@
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 
 #define WIN32_LEAN_AND_MEAN		
 #include <windows.h>
@@ -62,8 +63,10 @@ void Renderer::CreateRenderingContext()
 	pixelFormatDescriptor.cAccumBits = 0;
 	pixelFormatDescriptor.cStencilBits = 8;
 
-	// Temp code until Window class is created
-	HWND windowHandle = GetActiveWindow();
+	GUARANTEE_OR_DIE(g_engine, "No Engine instance!");
+	GUARANTEE_OR_DIE(g_engine->m_window, "No Window instance!");
+	GUARANTEE_OR_DIE(g_engine->m_window->m_windowHandle, "No HWND!");
+	HWND windowHandle = reinterpret_cast<HWND>(g_engine->m_window->m_windowHandle);
 	HDC displayDeviceContext = GetDC(windowHandle);
 
 	// These two OpenGL-like functions (wglCreateContext and wglMakeCurrent) will remain here for now.

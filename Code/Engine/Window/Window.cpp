@@ -57,6 +57,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 	{
 		//g_app->m_isQuitting = true;
 		ERROR_AND_DIE("X-out of the app is not currently supported!");
+		return 0;
 		// "Consumes" this message (tells Windows "okay, we handled it")
 	}
 
@@ -141,7 +142,7 @@ void Window::CreateOSWindow()
 
 	WCHAR windowTitle[1024];
 	MultiByteToWideChar(GetACP(), 0, m_config.m_windowTitle.c_str(), -1, windowTitle, sizeof(windowTitle) / sizeof(windowTitle[0]));
-	HWND hWnd = CreateWindowEx(
+	m_windowHandle = CreateWindowEx(
 		windowStyleExFlags,
 		windowClassDescription.lpszClassName,
 		windowTitle,
@@ -155,11 +156,11 @@ void Window::CreateOSWindow()
 		(HINSTANCE)applicationInstanceHandle,
 		NULL);
 
-	ShowWindow(hWnd, SW_SHOW);
-	SetForegroundWindow(hWnd);
-	SetFocus(hWnd);
+	ShowWindow(reinterpret_cast<HWND>(m_windowHandle), SW_SHOW);
+	SetForegroundWindow(reinterpret_cast<HWND>(m_windowHandle));
+	SetFocus(reinterpret_cast<HWND>(m_windowHandle));
 
-	m_displayDeviceContext = GetDC(hWnd);
+	m_displayDeviceContext = GetDC(reinterpret_cast<HWND>(m_windowHandle));
 
 	HCURSOR cursor = LoadCursor(NULL, IDC_ARROW);
 	SetCursor(cursor);
