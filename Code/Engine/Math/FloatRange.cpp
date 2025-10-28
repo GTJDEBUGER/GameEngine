@@ -1,0 +1,47 @@
+#include "FloatRange.hpp"
+
+//-----------------------------------------------------------------------------------------------
+FloatRange::FloatRange(FloatRange const& copyFrom)
+	: m_min(copyFrom.m_min)
+	, m_max(copyFrom.m_max) {
+}
+
+//-----------------------------------------------------------------------------------------------
+FloatRange::FloatRange(float initialMin, float initialMax)
+	: m_min(initialMin)
+	, m_max(initialMax) {
+}
+
+//-----------------------------------------------------------------------------------------------
+bool FloatRange::IsOnRange(float inputVal) {
+	return inputVal > m_min && inputVal < m_max;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool FloatRange::IsOverlappingWith(FloatRange otherRange) {
+	return !(otherRange.m_min > m_max || otherRange.m_max < m_min);
+}
+
+//-----------------------------------------------------------------------------------------------
+void FloatRange::operator = (FloatRange const& copyFrom)
+{
+	m_min = copyFrom.m_min;
+	m_max = copyFrom.m_max;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool FloatRange::operator == (FloatRange const& compare) const
+{
+	return (m_min == compare.m_min) && (m_max == compare.m_max);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool FloatRange::operator != (FloatRange const& compare) const
+{
+	return (m_min != compare.m_min) || (m_max != compare.m_max);
+}
+
+//-----------------------------------------------------------------------------------------------
+const FloatRange FloatRange::ZERO = FloatRange(0.f,0.f);
+const FloatRange FloatRange::ONE = FloatRange(1.f, 1.f);
+const FloatRange FloatRange::ZERO_TO_ONE = FloatRange(0.f, 1.f);

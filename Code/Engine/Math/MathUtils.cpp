@@ -4,6 +4,10 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/AABB2.hpp"
+#include "Engine/Math/Capsule2.hpp"
+#include "Engine/Math/LineSegment2.hpp"
+#include "Engine/Math/OBB2.hpp"
+#include "Engine/Math/Triangle2.hpp"
 
 #define _USE_MATH_DEFINES
 #include <math.h>
@@ -158,6 +162,11 @@ float DotProduct2D(Vec2 const& a, Vec2 const& b) {
 }
 
 //-----------------------------------------------------------------------------------------------
+float CrossProduct2D(Vec2 const& a, Vec2 const& b) {
+	return a.x * b.y - a.y * b.x;
+}
+
+//-----------------------------------------------------------------------------------------------
 float GetDistance2D(Vec2 const& positionA, Vec2 const& positionB) {
 	return sqrtf(GetDistanceSquared2D(positionA, positionB));
 }
@@ -231,6 +240,41 @@ bool IsPointInsideDisc2D(Vec2 const& point, Vec2 const& disCenter, float discRad
 }
 
 //-----------------------------------------------------------------------------------------------
+bool IsPointInsideAABB2D(Vec2 const& point, AABB2 const& alignedBox) {
+	return alignedBox.IsPointInside(point);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideOBB2D(Vec2 const& point, OBB2 const& orientedBox) {
+	Vec2 pointInOBBSpace = orientedBox.GetLocalPosForWorldPos(point);
+	AABB2 alignedOBB = AABB2(Vec2(-orientedBox.m_halfDimensions.x, -orientedBox.m_halfDimensions.y), 
+							Vec2(orientedBox.m_halfDimensions.x, orientedBox.m_halfDimensions.y));
+	return alignedOBB.IsPointInside(pointInOBBSpace);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideCapsule2D(Vec2 const& point, Capsule2 const& capsule) {
+	Vec2 nearestPointOnAxis = GetNearestPointOnLineSegment2D(point, LineSegment2(capsule.m_start, capsule.m_end));
+	return (point - nearestPointOnAxis).GetLengthSquared() < capsule.m_radius * capsule.m_radius;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideTriangle2D(Vec2 const& point, Triangle2 const& triangle) {
+	Vec2 side1 = triangle.m_pointsCounterClockwise[1] - triangle.m_pointsCounterClockwise[0];
+	Vec2 refDir1 = point - triangle.m_pointsCounterClockwise[0];
+	Vec2 side2 = triangle.m_pointsCounterClockwise[2] - triangle.m_pointsCounterClockwise[1];
+	Vec2 refDir2 = point - triangle.m_pointsCounterClockwise[1];
+	Vec2 side3 = triangle.m_pointsCounterClockwise[0] - triangle.m_pointsCounterClockwise[2];
+	Vec2 refDir3 = point - triangle.m_pointsCounterClockwise[2];
+
+	float sign1 = CrossProduct2D(refDir1, side1);
+	float sign2 = CrossProduct2D(refDir2, side2);
+	float sign3 = CrossProduct2D(refDir3, side3);
+
+	return (sign1 < 0 && sign2 < 0 && sign3 < 0);
+}
+
+//-----------------------------------------------------------------------------------------------
 bool IsPointInsideOrientedSector2D(Vec2 const& point, Vec2 const& sectorTip, float sectorFwdDegress, float sectorApertureDegrees, float sectorRadius) {
 	Vec2 pointDir = point - sectorTip;
 	if (pointDir.GetLengthSquared() > sectorRadius * sectorRadius) {
@@ -254,6 +298,82 @@ Vec2 GetNearestPointOnDisc2D(Vec2 const& referencePos, Vec2 const& discCenter, f
 		return referencePos;
 	}
 	return discCenter + (referencePos - discCenter).GetNormalized() * discRadius;
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 GetNearestPointOnAABB2D(Vec2 const& referencePos, AABB2 const& alignedBox) {
+	return alignedBox.GetNearestPoint(referencePos);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 GetNearestPointOnOBB2D(Vec2 const& referencePos, OBB2 const& orientedBox) {
+	Vec2 pointInOBBSpace = orientedBox.GetLocalPosForWorldPos(referencePos);
+	AABB2 alignedOBB = AABB2(- orientedBox.m_halfDimensions,
+							 orientedBox.m_halfDimensions);
+	return orientedBox.GetWorldPosForLocalPos(alignedOBB.GetNearestPoint(pointInOBBSpace));
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 GetNearestPointOnInfiniteLine2D(Vec2 const& referencePos, Vec2 const& pointOnLine, Vec2 const& anotherPointOnLine) {
+	Vec2 normalizedDir = (anotherPointOnLine - pointOnLine).GetNormalized();
+	return pointOnLine + normalizedDir * DotProduct2D(referencePos - pointOnLine, normalizedDir);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 GetNearestPointOnLineSegment2D(Vec2 const& referencePos, LineSegment2 const& lineSegment) {
+	Vec2 startToEnd = lineSegment.m_end - lineSegment.m_start;
+	Vec2 startToRef = referencePos - lineSegment.m_start;
+
+	float lengthSquared = startToEnd.GetLengthSquared();
+	if (lengthSquared == 0.0f) {
+		return lineSegment.m_start;
+	}
+
+	float t = DotProduct2D(startToRef,startToEnd) / lengthSquared;
+
+	t = GetClampedZeroToOne(t);
+
+	return lineSegment.m_start + startToEnd * t;
+
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 GetNearestPointOnCapsule2D(Vec2 const& referencePos, Capsule2 const& capsule) {
+	if (IsPointInsideCapsule2D(referencePos, capsule))
+		return referencePos;
+
+	Vec2 nearestPointOnAxis = GetNearestPointOnLineSegment2D(referencePos, LineSegment2(capsule.m_start, capsule.m_end));
+	return nearestPointOnAxis + (referencePos - nearestPointOnAxis).GetNormalized() * capsule.m_radius;
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 GetNearestPointOnTriangle2D(Vec2 const& referencePos, Triangle2 const& triangle) {
+	Vec2 side1 = triangle.m_pointsCounterClockwise[1] - triangle.m_pointsCounterClockwise[0];
+	Vec2 refDir1 = referencePos - triangle.m_pointsCounterClockwise[0];
+	Vec2 side2 = triangle.m_pointsCounterClockwise[2] - triangle.m_pointsCounterClockwise[1];
+	Vec2 refDir2 = referencePos - triangle.m_pointsCounterClockwise[1];
+	Vec2 side3 = triangle.m_pointsCounterClockwise[0] - triangle.m_pointsCounterClockwise[2];
+	Vec2 refDir3 = referencePos - triangle.m_pointsCounterClockwise[2];
+
+	float sign1 = CrossProduct2D(refDir1, side1);
+	float sign2 = CrossProduct2D(refDir2, side2);
+	float sign3 = CrossProduct2D(refDir3, side3);
+
+	if (sign1 < 0 && sign2 < 0 && sign3 < 0)
+		return referencePos;
+	if (sign1 > 0 && sign2 < 0 && sign3 > 0)
+		return triangle.m_pointsCounterClockwise[0];
+	if (sign1 > 0 && sign2<0 && sign3<0)
+		return GetNearestPointOnLineSegment2D(referencePos, LineSegment2(triangle.m_pointsCounterClockwise[0], triangle.m_pointsCounterClockwise[1]));
+	if (sign1 > 0 && sign2 > 0 && sign3 < 0)
+		return triangle.m_pointsCounterClockwise[1];
+	if (sign1 < 0 && sign2 > 0 && sign3 < 0)
+		return GetNearestPointOnLineSegment2D(referencePos, LineSegment2(triangle.m_pointsCounterClockwise[1], triangle.m_pointsCounterClockwise[2]));
+	if (sign1 < 0 && sign2 > 0 && sign3 > 0)
+		return triangle.m_pointsCounterClockwise[2];
+	if (sign1 < 0 && sign2 < 0 && sign3 > 0)
+		return GetNearestPointOnLineSegment2D(referencePos, LineSegment2(triangle.m_pointsCounterClockwise[2], triangle.m_pointsCounterClockwise[0]));
+	return referencePos;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -346,15 +466,6 @@ void TransformPositionXY3D(Vec3& posToTransform, float xyScale, float zRotationD
 }
 
 //-----------------------------------------------------------------------------------------------
-void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
-	Vec2 iBias = Vec2::MakeFromPolarDegrees(rotationDegreesAboutZ, uniformScaleXY);
-	Vec2 jBias = iBias.GetRotatedBy90Degrees();
-	for (int i = 0; i < numVerts; i++) {
-		TransformPositionXY3D(verts[i].m_position, iBias, jBias, translationXY);
-	}
-}
-
-//-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation) {
 	float newX = iBasis.x * posToTransform.x + jBasis.x * posToTransform.y + translation.x;
 	float newY = iBasis.y * posToTransform.x + jBasis.y * posToTransform.y + translation.y;
@@ -366,6 +477,15 @@ void TransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& j
 void TransformPositionXY3D(Vec3& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation) {
 	float newX = iBasis.x * posToTransform.x + jBasis.x * posToTransform.y + translation.x;
 	float newY = iBasis.y * posToTransform.x + jBasis.y * posToTransform.y + translation.y;
+	posToTransform.x = newX;
+	posToTransform.y = newY;
+}
+
+//-----------------------------------------------------------------------------------------------
+void ReverseTransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation) {
+	posToTransform += translation;
+	float newX = iBasis.x * posToTransform.x + jBasis.x * posToTransform.y;
+	float newY = iBasis.y * posToTransform.x + jBasis.y * posToTransform.y;
 	posToTransform.x = newX;
 	posToTransform.y = newY;
 }

@@ -1,0 +1,180 @@
+#include "Engine/Core/Vertex.hpp"
+#include "Engine/Core/VertexUtils.hpp"
+#include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/Rgba8.hpp"
+#include "Engine/Math/LineSegment2.hpp"
+#include "Engine/Math/AABB2.hpp"
+#include "Engine/Math/OBB2.hpp"
+#include "Engine/Math/Capsule2.hpp"
+#include "Engine/Math/Triangle2.hpp"
+
+//-----------------------------------------------------------------------------------------------
+void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
+	Vec2 iBias = Vec2::MakeFromPolarDegrees(rotationDegreesAboutZ, uniformScaleXY);
+	Vec2 jBias = iBias.GetRotatedBy90Degrees();
+	for (int i = 0; i < numVerts; i++) {
+		TransformPositionXY3D(verts[i].m_position, iBias, jBias, translationXY);
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForDisc2D(std::vector<Vertex>& verts, Vec2 discCenter, float discRadius, Rgba8 color) {
+	for (int i = 0; i < (SHAPE_VERTEXS_SUBDIVISION - 1) * 3; i += 3) {
+		verts.push_back(Vertex(
+			Vec3(discCenter.x + discRadius * CosDegrees(((float)i / 3.f + 1.f) * 360.f / (float)SHAPE_VERTEXS_SUBDIVISION),
+				discCenter.y + discRadius * SinDegrees(((float)i / 3.f + 1.f) * 360.f / (float)SHAPE_VERTEXS_SUBDIVISION),
+				0.f),
+			color,
+			Vec2(0.f, 0.f))
+		);
+		verts.push_back( Vertex(
+			Vec3(discCenter.x + discRadius * CosDegrees((float)i / 3.f * 360.f / (float)SHAPE_VERTEXS_SUBDIVISION),
+				discCenter.y + discRadius * SinDegrees((float)i / 3.f * 360.f / (float)SHAPE_VERTEXS_SUBDIVISION),
+				0.f),
+			color,
+			Vec2(0.f, 0.f))
+		);
+		verts.push_back( Vertex(
+			Vec3(discCenter.x, discCenter.y, 0.f),
+			color,
+			Vec2(0.f, 0.f))
+		);
+	}
+
+
+	verts.push_back( Vertex(
+		Vec3(discCenter.x + discRadius, discCenter.y, 0.f),
+		color,
+		Vec2(0.f, 0.f))
+	);
+	verts.push_back( Vertex(
+		Vec3(discCenter.x + discRadius * CosDegrees(((float)SHAPE_VERTEXS_SUBDIVISION - 1.f) / (float)SHAPE_VERTEXS_SUBDIVISION * 360.f),
+			discCenter.y + discRadius * SinDegrees(((float)SHAPE_VERTEXS_SUBDIVISION - 1.f) / (float)SHAPE_VERTEXS_SUBDIVISION * 360.f),
+			0.f),
+		color,
+		Vec2(0.f, 0.f))
+	);
+	verts.push_back( Vertex(
+		Vec3(discCenter.x, discCenter.y, 0.f),
+		color,
+		Vec2(0.f, 0.f))
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForRing2D(std::vector<Vertex>& verts, Vec2 ringCenter, float ringRadius, float thickness, Rgba8 color) {
+	float angleIncrement = 360.f / (float)SHAPE_VERTEXS_SUBDIVISION;
+	Vec2 vertexPos[SHAPE_VERTEXS_SUBDIVISION];
+	for (int i = 0; i < SHAPE_VERTEXS_SUBDIVISION; i++) {
+		float angleDegrees = i * angleIncrement;
+		float x = ringCenter.x + ringRadius * CosDegrees(angleDegrees);
+		float y = ringCenter.y + ringRadius * SinDegrees(angleDegrees);
+		vertexPos[i] = Vec2(x, y);
+		if (i > 0) {
+			AddVertexsForLineSegments2D(verts, LineSegment2(vertexPos[i - 1], vertexPos[i]), thickness, color);
+		}
+	}
+	AddVertexsForLineSegments2D(verts, LineSegment2(vertexPos[0], vertexPos[SHAPE_VERTEXS_SUBDIVISION-1]), thickness, color);
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 color) {
+	Vertex topLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_maxs.y, 0.f), color, Vec2(0, 0));
+	Vertex topRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_maxs.y, 0.f), color, Vec2(0, 0));
+	Vertex downRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_mins.y, 0.f), color, Vec2(0, 0));
+	Vertex downLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_mins.y, 0.f), color, Vec2(0, 0));
+
+	verts.push_back(topLeft);
+	verts.push_back(topRight);
+	verts.push_back(downLeft);
+	verts.push_back(downLeft);
+	verts.push_back(topRight);
+	verts.push_back(downRight);
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 color) {
+	Vec2 cornerPoints[4];
+	orientedBox.GetCornerPoints(cornerPoints);
+
+	verts.push_back(Vertex(cornerPoints[0].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(cornerPoints[1].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(cornerPoints[3].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(cornerPoints[3].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(cornerPoints[1].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(cornerPoints[2].GetVec3(), color, Vec2(0, 0)));
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForCapsule2D(std::vector<Vertex>& verts, Capsule2 const& capsule, Rgba8 color) {
+	const int numSegments = SHAPE_VERTEXS_SUBDIVISION;
+	Vec2 axis = (capsule.m_end - capsule.m_start).GetNormalized();
+	Vec2 axisPerp = axis.GetRotatedBy90Degrees();
+
+	float startAngle = axis.GetOrientationDegrees() + 90.f;
+	for (int i = 0; i < numSegments; ++i) {
+		float angle0 = startAngle + (180.f / numSegments) * i;
+		float angle1 = startAngle + (180.f / numSegments) * (i + 1);
+
+		Vec2 p0 = capsule.m_start + capsule.m_radius * Vec2::MakeFromPolarDegrees(angle0);
+		Vec2 p1 = capsule.m_start + capsule.m_radius * Vec2::MakeFromPolarDegrees(angle1);
+
+		verts.push_back(Vertex(capsule.m_start.GetVec3(), color, Vec2(0, 0)));
+		verts.push_back(Vertex(p0.GetVec3(), color, Vec2(0, 0)));
+		verts.push_back(Vertex(p1.GetVec3(), color, Vec2(0, 0)));
+	}
+
+	float endAngle = axis.GetOrientationDegrees() - 90.f;
+	for (int i = 0; i < numSegments; ++i) {
+		float angle0 = endAngle + (180.f / numSegments) * i;
+		float angle1 = endAngle + (180.f / numSegments) * (i + 1);
+
+		Vec2 p0 = capsule.m_end + capsule.m_radius * Vec2::MakeFromPolarDegrees(angle0);
+		Vec2 p1 = capsule.m_end + capsule.m_radius * Vec2::MakeFromPolarDegrees(angle1);
+
+		verts.push_back(Vertex(capsule.m_end.GetVec3(), color, Vec2(0, 0)));
+		verts.push_back(Vertex(p0.GetVec3(), color, Vec2(0, 0)));
+		verts.push_back(Vertex(p1.GetVec3(), color, Vec2(0, 0)));
+	}
+
+	Vec2 leftOffset = axisPerp * capsule.m_radius;
+	Vec2 rightOffset = -leftOffset;
+
+	Vec2 downLeft = capsule.m_start + leftOffset;
+	Vec2 upLeft = capsule.m_end + leftOffset;
+	Vec2 upRight = capsule.m_end + rightOffset;
+	Vec2 downRight = capsule.m_start + rightOffset;
+
+	verts.push_back(Vertex(downLeft.GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(upLeft.GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(upRight.GetVec3(), color, Vec2(0, 0)));
+
+	verts.push_back(Vertex(downLeft.GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(upRight.GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(downRight.GetVec3(), color, Vec2(0, 0)));
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForTriangle(std::vector<Vertex>& verts, Triangle2 const& triangle, Rgba8 color) {
+	verts.push_back(Vertex(triangle.m_pointsCounterClockwise[0].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(triangle.m_pointsCounterClockwise[1].GetVec3(), color, Vec2(0, 0)));
+	verts.push_back(Vertex(triangle.m_pointsCounterClockwise[2].GetVec3(), color, Vec2(0, 0)));
+}
+
+//-----------------------------------------------------------------------------------------------
+void AddVertexsForLineSegments2D(std::vector<Vertex>& verts, LineSegment2 const& lineSegment, float thickness, Rgba8 color) {
+	Vec2 forwardDir = (lineSegment.m_end - lineSegment.m_start).GetNormalized();
+	Vec2 leftDir = forwardDir.GetRotatedBy90Degrees().GetNormalized();
+
+	Vertex topLeft(lineSegment.m_start.GetVec3() + ((leftDir - forwardDir) * (thickness / 2.f)).GetVec3(), color, Vec2(0, 0));
+	Vertex downLeft(lineSegment.m_start.GetVec3() - ((leftDir + forwardDir) * (thickness / 2.f)).GetVec3(), color, Vec2(0, 0));
+	Vertex topRight(lineSegment.m_end.GetVec3() + ((leftDir + forwardDir) * (thickness / 2.f)).GetVec3(), color, Vec2(0, 0));
+	Vertex downRight(lineSegment.m_end.GetVec3() - ((leftDir - forwardDir) * (thickness / 2.f)).GetVec3(), color, Vec2(0, 0));
+
+	verts.push_back(topLeft);
+	verts.push_back(topRight);
+	verts.push_back(downLeft);
+	verts.push_back(downLeft);
+	verts.push_back(topRight);
+	verts.push_back(downRight);
+}
