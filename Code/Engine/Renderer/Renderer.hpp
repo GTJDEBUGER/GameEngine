@@ -1,12 +1,16 @@
 #pragma once
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>	
+#include <vector>
 
 //-----------------------------------------------------------------------------------------------
 struct Rgba8;
 struct Vertex;
 struct Vec2;
+struct IntVec2;
 class Camera;
+class Texture;
 
 //-----------------------------------------------------------------------------------------------
 struct RendererConfig {
@@ -30,6 +34,15 @@ public:
 	void BeginCamera(Camera const& camera);
 	void EndCamera(Camera const& camera);
 	void DrawVertexArray(int numVertexes, Vertex const* vertexes);
+	void DrawVertexArray(std::vector<Vertex> const& verts);
 
+	Texture* GetTextureForFileName(char const* imageFilePath);
+	Texture* CreateOrGetTextureFromFile(char const* imageFilePath);
+	Texture* CreateTextureFromFile(char const* imageFilePath);
+	Texture* CreateTextureFromData(char const* name, IntVec2 dimensions, int bytesPerTexel, uint8_t* texelData);
+	void BindTexture(Texture* texture);
+
+public:
 	RendererConfig m_config;
+	std::vector<Texture*> m_loadedTextures;
 };

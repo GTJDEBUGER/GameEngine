@@ -262,16 +262,23 @@ bool IsPointInsideCapsule2D(Vec2 const& point, Capsule2 const& capsule) {
 bool IsPointInsideTriangle2D(Vec2 const& point, Triangle2 const& triangle) {
 	Vec2 side1 = triangle.m_pointsCounterClockwise[1] - triangle.m_pointsCounterClockwise[0];
 	Vec2 refDir1 = point - triangle.m_pointsCounterClockwise[0];
+	float sign1 = CrossProduct2D(refDir1, side1);
+	if (sign1 > 0)
+		return false;
+
 	Vec2 side2 = triangle.m_pointsCounterClockwise[2] - triangle.m_pointsCounterClockwise[1];
-	Vec2 refDir2 = point - triangle.m_pointsCounterClockwise[1];
+	Vec2 refDir2 = point - triangle.m_pointsCounterClockwise[1];	
+	float sign2 = CrossProduct2D(refDir2, side2);
+	if (sign2 > 0)
+		return false;
+
 	Vec2 side3 = triangle.m_pointsCounterClockwise[0] - triangle.m_pointsCounterClockwise[2];
 	Vec2 refDir3 = point - triangle.m_pointsCounterClockwise[2];
-
-	float sign1 = CrossProduct2D(refDir1, side1);
-	float sign2 = CrossProduct2D(refDir2, side2);
 	float sign3 = CrossProduct2D(refDir3, side3);
+	if (sign3 > 0)
+		return false;
 
-	return (sign1 < 0 && sign2 < 0 && sign3 < 0);
+	return true;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -315,8 +322,7 @@ Vec2 GetNearestPointOnOBB2D(Vec2 const& referencePos, OBB2 const& orientedBox) {
 
 //-----------------------------------------------------------------------------------------------
 Vec2 GetNearestPointOnInfiniteLine2D(Vec2 const& referencePos, Vec2 const& pointOnLine, Vec2 const& anotherPointOnLine) {
-	Vec2 normalizedDir = (anotherPointOnLine - pointOnLine).GetNormalized();
-	return pointOnLine + normalizedDir * DotProduct2D(referencePos - pointOnLine, normalizedDir);
+	return pointOnLine + GetProjectedVector2D((referencePos - pointOnLine), (anotherPointOnLine - pointOnLine));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -324,25 +330,21 @@ Vec2 GetNearestPointOnLineSegment2D(Vec2 const& referencePos, LineSegment2 const
 	Vec2 startToEnd = lineSegment.m_end - lineSegment.m_start;
 	Vec2 startToRef = referencePos - lineSegment.m_start;
 
-	float lengthSquared = startToEnd.GetLengthSquared();
-	if (lengthSquared == 0.0f) {
+	if (DotProduct2D(startToEnd, startToRef) < 0)
 		return lineSegment.m_start;
-	}
 
-	float t = DotProduct2D(startToRef,startToEnd) / lengthSquared;
+	Vec2 endToRef = referencePos - lineSegment.m_end;
+	if (DotProduct2D(-startToEnd, endToRef) < 0)
+		return lineSegment.m_end;
 
-	t = GetClampedZeroToOne(t);
-
-	return lineSegment.m_start + startToEnd * t;
-
+	return GetNearestPointOnInfiniteLine2D(referencePos, lineSegment.m_start, lineSegment.m_end);
 }
 
 //-----------------------------------------------------------------------------------------------
 Vec2 GetNearestPointOnCapsule2D(Vec2 const& referencePos, Capsule2 const& capsule) {
-	if (IsPointInsideCapsule2D(referencePos, capsule))
-		return referencePos;
-
 	Vec2 nearestPointOnAxis = GetNearestPointOnLineSegment2D(referencePos, LineSegment2(capsule.m_start, capsule.m_end));
+	if ((referencePos - nearestPointOnAxis).GetLengthSquared() < capsule.m_radius * capsule.m_radius)
+		return referencePos;
 	return nearestPointOnAxis + (referencePos - nearestPointOnAxis).GetNormalized() * capsule.m_radius;
 }
 

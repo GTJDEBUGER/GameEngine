@@ -23,5 +23,15 @@ public:
 	void Rotate90Degrees();
 	void RotateMinus90Degrees();
 
-	void operator=(const IntVec2& copyFrom);
+	// Operators (const)
+	bool		operator==(IntVec2 const& compare) const;
+	bool		operator!=(IntVec2 const& compare) const;		
+	IntVec2 const	operator+(IntVec2 const& vecToAdd) const;		
+	IntVec2 const	operator-(IntVec2 const& vecToSubtract) const;	
+	IntVec2 const	operator-() const;
+
+	// Operators (self-mutating / non-const)
+	void		operator+=(IntVec2 const& vecToAdd);
+	void		operator-=(IntVec2 const& vecToSubtract);
+	void		operator=(const IntVec2& copyFrom);	
 };
