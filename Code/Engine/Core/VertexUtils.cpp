@@ -79,9 +79,9 @@ void AddVertexsForRing2D(std::vector<Vertex>& verts, Vec2 ringCenter, float ring
 
 //-----------------------------------------------------------------------------------------------
 void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 color) {
-	Vertex topLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_maxs.y, 0.f), color, Vec2(0, 0));
-	Vertex topRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_maxs.y, 0.f), color, Vec2(0, 0));
-	Vertex downRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_mins.y, 0.f), color, Vec2(0, 0));
+	Vertex topLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_maxs.y, 0.f), color, Vec2(0, 1));
+	Vertex topRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_maxs.y, 0.f), color, Vec2(1, 1));
+	Vertex downRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_mins.y, 0.f), color, Vec2(1, 0));
 	Vertex downLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_mins.y, 0.f), color, Vec2(0, 0));
 
 	verts.push_back(topLeft);
