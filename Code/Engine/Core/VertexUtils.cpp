@@ -93,6 +93,20 @@ void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rg
 }
 
 //-----------------------------------------------------------------------------------------------
+void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 tintColor, AABB2 spriteUV) {
+	Vertex topLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_maxs.y, 0.f), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_maxs.y));
+	Vertex topRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_maxs.y, 0.f), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_maxs.y));
+	Vertex downRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_mins.y, 0.f), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_mins.y));
+	Vertex downLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_mins.y, 0.f), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_mins.y));
+	verts.push_back(topLeft);
+	verts.push_back(topRight);
+	verts.push_back(downLeft);
+	verts.push_back(downLeft);
+	verts.push_back(topRight);
+	verts.push_back(downRight);
+}
+
+//-----------------------------------------------------------------------------------------------
 void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 color) {
 	Vec2 cornerPoints[4];
 	orientedBox.GetCornerPoints(cornerPoints);
