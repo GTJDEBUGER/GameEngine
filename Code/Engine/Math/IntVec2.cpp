@@ -1,6 +1,5 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/IntVec2.hpp"
-
 #include <math.h>
 
 //-----------------------------------------------------------------------------------------------
@@ -48,6 +47,11 @@ IntVec2 const IntVec2::GetRotatedBy90Degrees() const {
 //-----------------------------------------------------------------------------------------------
 IntVec2 const IntVec2::GetRotatedByMinus90Degrees() const {
 	return IntVec2(y, -x);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 const IntVec2::GetVec2() const {
+	return Vec2(static_cast<float>(x), static_cast<float>(y));
 }
 
 //-----------------------------------------------------------------------------------------------

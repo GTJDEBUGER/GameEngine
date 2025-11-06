@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Math/Vec2.hpp"
 
 //-----------------------------------------------------------------------------------------------
 struct IntVec2 {
@@ -19,6 +20,7 @@ public:
 	float GetOrientationDegrees() const;
 	IntVec2 const GetRotatedBy90Degrees() const;
 	IntVec2 const GetRotatedByMinus90Degrees() const;
+	Vec2 const GetVec2() const;
 	
 	void Rotate90Degrees();
 	void RotateMinus90Degrees();
