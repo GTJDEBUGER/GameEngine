@@ -13,8 +13,8 @@ SpriteSheet::SpriteSheet(Texture& texture, IntVec2 const& simplerGridLayout)
 	int spriteCountX = simplerGridLayout.x;
 	int spriteCountY = simplerGridLayout.y;
 	int totalSprites = spriteCountX * spriteCountY;
-	for (int spriteIndex = 0; spriteIndex < totalSprites; spriteIndex++) {
-		int spriteX = spriteIndex % spriteCountX;
+	for (int spriteIndex = totalSprites - 1; spriteIndex > -1; spriteIndex--) {
+		int spriteX = spriteCountX - 1 - spriteIndex % spriteCountX;
 		int spriteY = spriteIndex / spriteCountX;
 		Vec2 uvAtMins = Vec2((float)spriteX / (float)spriteCountX, (float)spriteY / (float)spriteCountY);
 		Vec2 uvAtMaxs = Vec2((float)(spriteX + 1) / (float)spriteCountX, (float)(spriteY + 1) / (float)spriteCountY);

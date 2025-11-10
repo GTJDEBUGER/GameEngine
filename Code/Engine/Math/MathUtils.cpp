@@ -1,6 +1,5 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/Vec2.hpp"
-#include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Core/Vertex.hpp"
 #include "Engine/Math/AABB2.hpp"
@@ -10,7 +9,7 @@
 #include "Engine/Math/Triangle2.hpp"
 
 #define _USE_MATH_DEFINES
-#include <math.h>
+#include <cmath>
 
 //-----------------------------------------------------------------------------------------------
 float GetClamped(float value, float minValue, float maxValue) {
@@ -223,7 +222,7 @@ bool DoDiscsOverlap(Vec2 const& centerA, float radiusA, Vec2 const& centerB, flo
 	float combinedRadii = radiusA + radiusB;
 	float combinedRadiiSquared = combinedRadii * combinedRadii;
 	float distanceSquared = GetDistanceSquared2D(centerA, centerB);
-	return distanceSquared <= combinedRadiiSquared;
+	return distanceSquared < combinedRadiiSquared;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -231,7 +230,7 @@ bool DoSpheresOverlap(Vec3 const& centerA, float radiusA, Vec3 const& centerB, f
 	float combinedRadii = radiusA + radiusB;
 	float combinedRadiiSquared = combinedRadii * combinedRadii;
 	float distanceSquared = GetDistanceSquared3D(centerA, centerB);
-	return distanceSquared <= combinedRadiiSquared;
+	return distanceSquared < combinedRadiiSquared;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -432,7 +431,26 @@ bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 co
 		return true;
 	}
 
-	return false;
+	float leftDist = std::abs(mobileDiscCenter.x - fixedBox.m_mins.x);
+	float rightDist = std::abs(fixedBox.m_maxs.x - mobileDiscCenter.x);
+	float bottomDist = std::abs(mobileDiscCenter.y - fixedBox.m_mins.y);
+	float topDist = std::abs(fixedBox.m_maxs.y - mobileDiscCenter.y);
+	float minDist = leftDist;
+	Vec2 pushDir = Vec2(-1.f, 0.f);
+	if (rightDist < minDist) {
+		minDist = rightDist;
+		pushDir = Vec2(1.f, 0.f);
+	}
+	if (bottomDist < minDist) {
+		minDist = bottomDist;
+		pushDir = Vec2(0.f, -1.f);
+	}
+	if (topDist < minDist) {
+		minDist = topDist;
+		pushDir = Vec2(0.f, 1.f);
+	}
+	mobileDiscCenter += pushDir * (minDist + discRadius);
+	return true;
 }
 
 //-----------------------------------------------------------------------------------------------

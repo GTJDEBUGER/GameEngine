@@ -1,8 +1,8 @@
 #pragma once
+#include "Engine/Math/IntVec2.hpp"
 
 //-----------------------------------------------------------------------------------------------
 struct Vec2;
-struct IntVec2;
 struct Vec3;
 struct Vertex;
 struct AABB2;
@@ -10,6 +10,21 @@ struct OBB2;
 struct Capsule2;
 struct Triangle2;
 struct LineSegment2;
+
+//-----------------------------------------------------------------------------------------------
+struct RaycastResult2D
+{
+	bool	m_didImpact = false;
+	float	m_impactDist = 0.f;
+	Vec2	m_impactPos;
+	IntVec2 m_impactIntPos;
+	Vec2	m_impactNormal;
+
+	Vec2	m_rayStartPos;
+	Vec2	m_rayFwdNormal;
+	float	m_rayMaxLength = 1.f;
+};
+
 
 //-----------------------------------------------------------------------------------------------
 float GetClamped(float value, float minValue, float maxValue);
