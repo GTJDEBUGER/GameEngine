@@ -25,6 +25,7 @@ public:
 	void Shutdown();
 	void BeginFrame();
 	void EndFrame();
+	Vec2 GetNormalizedMouseUV();
 
 public:
 	WindowConfig m_config;

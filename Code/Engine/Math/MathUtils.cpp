@@ -454,6 +454,28 @@ bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 co
 }
 
 //-----------------------------------------------------------------------------------------------
+RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Vec2 discCenter, float discRadius) {
+	RaycastResult2D result;
+
+	Vec2 toDisc = discCenter - startPos;
+	if (fabs(DotProduct2D(toDisc, fwdNormal.GetRotatedBy90Degrees())) >= discRadius) {
+		return result;
+	}
+	if (fabs(DotProduct2D(toDisc, fwdNormal) >= maxDist + discRadius)) {
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = maxDist * 0.5f;
+	result.m_impactPos = startPos + fwdNormal * maxDist*0.5f;
+	result.m_impactNormal = fwdNormal.GetRotatedBy90Degrees();
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, float uniformScale, float rotationDegrees, Vec2 const& translation) {
 	posToTransform.x *= uniformScale;
 	posToTransform.y *= uniformScale;

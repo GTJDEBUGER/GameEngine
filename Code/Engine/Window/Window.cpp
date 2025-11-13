@@ -43,6 +43,20 @@ void Window::EndFrame()
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec2 Window::GetNormalizedMouseUV() {
+	HWND windowHandle = static_cast<HWND>(m_windowHandle);
+	POINT cursorCoords;
+	RECT clientRect;
+	GetCursorPos(&cursorCoords);
+	ScreenToClient(windowHandle, &cursorCoords);
+	GetClientRect(windowHandle, &clientRect);
+	float cursorX = static_cast<float>(cursorCoords.x) / static_cast<float>(clientRect.right);
+	float cursorY = static_cast<float>(cursorCoords.y) / static_cast<float>(clientRect.bottom);
+	
+	return Vec2(cursorX, 1.f-cursorY);
+}
+
+//-----------------------------------------------------------------------------------------------
 // Handles Windows (Win32) messages/events; i.e. the OS is trying to tell us something happened.
 // This function is called back by Windows whenever we tell it to (by calling DispatchMessage).
 //
@@ -53,29 +67,53 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 	switch (wmMessageCode)
 	{
 		// App close requested via "X" button, or right-click "Close Window" on task bar, or "Close" from system menu, or Alt-F4
-	case WM_CLOSE:
-	{
-		//g_app->m_isQuitting = true;
-		ERROR_AND_DIE("X-out of the app is not currently supported!");
-		//return 0;
-		// "Consumes" this message (tells Windows "okay, we handled it")
-	}
+		case WM_CLOSE:
+		{
+			//g_app->m_isQuitting = true;
+			ERROR_AND_DIE("X-out of the app is not currently supported!");
+			//return 0;
+			// "Consumes" this message (tells Windows "okay, we handled it")
+		}
 
-	// Raw physical keyboard "key-was-just-depressed" event (case-insensitive, not translated)
-	case WM_KEYDOWN:
-	{
-		unsigned char asKey = (unsigned char)wParam;
-		g_engine->m_input->HandleKeyPressed(asKey);
-		break;
-	}
+		// Raw physical keyboard "key-was-just-depressed" event (case-insensitive, not translated)
+		case WM_KEYDOWN:
+		{
+			unsigned char asKey = (unsigned char)wParam;
+			g_engine->m_input->HandleKeyPressed(asKey);
+			break;
+		}
 
-	// Raw physical keyboard "key-was-just-released" event (case-insensitive, not translated)
-	case WM_KEYUP:
-	{
-		unsigned char asKey = (unsigned char)wParam;
-		g_engine->m_input->HandleKeyReleased(asKey);
-		break;
-	}
+		// Raw physical keyboard "key-was-just-released" event (case-insensitive, not translated)
+		case WM_KEYUP:
+		{
+			unsigned char asKey = (unsigned char)wParam;
+			g_engine->m_input->HandleKeyReleased(asKey);
+			break;
+		}
+
+		case WM_LBUTTONDOWN:
+		{
+			g_engine->m_input->HandleKeyPressed(KEYCODE_LEFT_MOUSE);
+			break;
+		}
+
+		case WM_LBUTTONUP:
+		{
+			g_engine->m_input->HandleKeyReleased(KEYCODE_LEFT_MOUSE);
+			break;
+		}
+
+		case WM_RBUTTONDOWN:
+		{
+			g_engine->m_input->HandleKeyPressed(KEYCODE_RIGHT_MOUSE);
+			break;
+		}
+
+		case WM_RBUTTONUP:
+		{
+			g_engine->m_input->HandleKeyReleased(KEYCODE_RIGHT_MOUSE);
+			break;
+		}
 	}
 
 	// Send back to Windows any unhandled/unconsumed messages we want other apps to see (e.g. play/pause in music apps, etc.)

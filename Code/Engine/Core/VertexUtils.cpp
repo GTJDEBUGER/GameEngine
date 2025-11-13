@@ -192,3 +192,26 @@ void AddVertexsForLineSegments2D(std::vector<Vertex>& verts, LineSegment2 const&
 	verts.push_back(topRight);
 	verts.push_back(downRight);
 }
+
+//-----------------------------------------------------------------------------------------------
+void AddVertsForArrow2D(std::vector<Vertex>& verts, Vec2 tailPos, Vec2 tipPos, float arrowSize, float lineThickness, Rgba8 color) {
+	Vec2 fwdDirction = (tipPos - tailPos).GetNormalized();
+	Vertex downLeft((tailPos + fwdDirction.GetRotatedBy90Degrees() * lineThickness * 0.5f).GetVec3(), color, Vec2(0, 0));
+	Vertex topLeft((tipPos - fwdDirction * arrowSize * 0.5f + fwdDirction.GetRotatedBy90Degrees() * lineThickness * 0.5f).GetVec3(), color, Vec2(0, 0));
+	Vertex topRight((tipPos - fwdDirction * arrowSize * 0.5f - fwdDirction.GetRotatedBy90Degrees() * lineThickness * 0.5f).GetVec3(), color, Vec2(0, 0));
+	Vertex downRight((tailPos - fwdDirction.GetRotatedBy90Degrees() * lineThickness * 0.5f).GetVec3(), color, Vec2(0, 0));
+
+	Vertex arrowTriangle1((tipPos - fwdDirction * arrowSize * 0.5f + fwdDirction.GetRotatedBy90Degrees() * arrowSize * 0.5f).GetVec3(), color, Vec2(0, 0));
+	Vertex arrowTriangle2((tipPos + fwdDirction * arrowSize * 0.5f).GetVec3(), color, Vec2(0, 0));
+	Vertex arrowTriangle3((tipPos - fwdDirction * arrowSize * 0.5f - fwdDirction.GetRotatedBy90Degrees() * arrowSize * 0.5f).GetVec3(), color, Vec2(0, 0));
+
+	verts.push_back(topLeft);
+	verts.push_back(topRight);
+	verts.push_back(downLeft);
+	verts.push_back(downLeft);
+	verts.push_back(topRight);
+	verts.push_back(downRight);
+	verts.push_back(arrowTriangle1);
+	verts.push_back(arrowTriangle2);
+	verts.push_back(arrowTriangle3);
+}
