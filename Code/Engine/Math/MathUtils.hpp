@@ -15,7 +15,7 @@ struct LineSegment2;
 struct RaycastResult2D
 {
 	bool	m_didImpact = false;
-	float	m_impactDist = 0.f;
+	float	m_impactDist = -1;
 	Vec2	m_impactPos;
 	IntVec2 m_impactIntPos;
 	Vec2	m_impactNormal;

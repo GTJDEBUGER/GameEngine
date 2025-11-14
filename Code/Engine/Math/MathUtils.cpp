@@ -458,17 +458,44 @@ RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Ve
 	RaycastResult2D result;
 
 	Vec2 toDisc = discCenter - startPos;
-	if (fabs(DotProduct2D(toDisc, fwdNormal.GetRotatedBy90Degrees())) >= discRadius) {
+	float normalProject = DotProduct2D(toDisc, fwdNormal.GetRotatedBy90Degrees());
+	if (fabs(normalProject) >= discRadius) {
 		return result;
 	}
-	if (fabs(DotProduct2D(toDisc, fwdNormal) >= maxDist + discRadius)) {
+	float fwdProject = DotProduct2D(toDisc, fwdNormal);
+	if (fwdProject >= maxDist + discRadius) {
+		return result;
+	}
+	if (fwdProject < -discRadius) {
+		return result;
+	}	
+	if (IsPointInsideDisc2D(startPos, discCenter, discRadius)) {
+		result.m_didImpact = true;
+		result.m_impactDist = 0.f;
+		result.m_impactPos = startPos;
+		result.m_impactNormal = -fwdNormal;
+		result.m_rayStartPos = startPos;
+		result.m_rayFwdNormal = fwdNormal;
+		result.m_rayMaxLength = maxDist;
+		return result;
+	}
+	float crossDis = discRadius * discRadius - normalProject * normalProject;
+	if (crossDis <= 0) {
+		return result;
+	}
+	crossDis = sqrtf(crossDis);
+	if (crossDis >= fwdProject) {
+		return result;
+	}
+	if (fwdProject - crossDis >= maxDist) {
 		return result;
 	}
 
+
 	result.m_didImpact = true;
-	result.m_impactDist = maxDist * 0.5f;
-	result.m_impactPos = startPos + fwdNormal * maxDist*0.5f;
-	result.m_impactNormal = fwdNormal.GetRotatedBy90Degrees();
+	result.m_impactDist = fwdProject - crossDis;
+	result.m_impactPos = startPos + fwdNormal * result.m_impactDist;
+	result.m_impactNormal = (result.m_impactPos - discCenter).GetNormalized();
 	result.m_rayStartPos = startPos;
 	result.m_rayFwdNormal = fwdNormal;
 	result.m_rayMaxLength = maxDist;
