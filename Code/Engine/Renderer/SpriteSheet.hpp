@@ -1,10 +1,10 @@
 #pragma once
+#include "Engine/Renderer/SpriteDefinition.hpp"
 #include <vector>
 
 
 //-----------------------------------------------------------------------------------------------
 class Texture;
-class SpriteDefinition;
 struct IntVec2;
 struct Vec2;
 struct AABB2;

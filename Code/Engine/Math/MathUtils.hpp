@@ -10,6 +10,7 @@ struct OBB2;
 struct Capsule2;
 struct Triangle2;
 struct LineSegment2;
+struct Rgba8;
 
 //-----------------------------------------------------------------------------------------------
 struct RaycastResult2D
@@ -31,6 +32,7 @@ float GetClamped(float value, float minValue, float maxValue);
 int GetClamped(int value, int minValue, int maxValue);
 float GetClampedZeroToOne(float value);
 float Interpolate(float start, float end, float fractionTowardEnd);
+Rgba8 Interpolate(Rgba8 start, Rgba8 end, float fractionTowardEnd);
 Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd);
 float GetFractionWithinRange(float value, float rangeStart, float rangeEnd);
 float RangeMap(float inValue, float inStart, float inEnd, float outStart, float outEnd);

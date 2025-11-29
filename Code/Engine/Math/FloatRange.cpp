@@ -23,6 +23,13 @@ bool FloatRange::IsOverlappingWith(FloatRange otherRange) {
 }
 
 //-----------------------------------------------------------------------------------------------
+float FloatRange::GetClampedFraction(float value) {
+	if (value < m_min) return 0;
+	if (value > m_max) return 1;
+	return (value - m_min) / (m_max - m_min);
+}
+
+//-----------------------------------------------------------------------------------------------
 void FloatRange::operator = (FloatRange const& copyFrom)
 {
 	m_min = copyFrom.m_min;

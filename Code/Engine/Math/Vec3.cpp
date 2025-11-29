@@ -1,5 +1,6 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/StringUtils.hpp"
 
 #include <math.h>
 
@@ -92,6 +93,16 @@ Vec3 const Vec3::GetNormalized() const
 		return Vec3(x / length, y / length, z / length);
 	}
 	return Vec3(0.f, 0.f, 0.f);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Vec3::SetFromText(char const* text) {
+	Strings splitedStrings = SplitStringOnDelimiter(text, ',');
+	if (splitedStrings.size() == 3) {
+		x = static_cast<float>(std::atof(splitedStrings[0].data()));
+		y = static_cast<float>(std::atof(splitedStrings[1].data()));
+		z = static_cast<float>(std::atof(splitedStrings[2].data()));
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

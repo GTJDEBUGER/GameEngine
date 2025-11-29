@@ -1,6 +1,8 @@
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/Vec3.hpp"
+#include "Engine/Core/StringUtils.hpp"
+#include "Engine/Math/IntVec2.hpp"
 
 #include <math.h>
 
@@ -110,6 +112,12 @@ Vec2 const Vec2::GetNormalized() const
 Vec3 const Vec2::GetVec3(float z) const
 {
 	return Vec3(x, y, z);
+}
+
+//-----------------------------------------------------------------------------------------------
+IntVec2 const Vec2::GetIntVec2() const 
+{
+	return IntVec2(RoundDownToInt(x), RoundDownToInt(y));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -237,6 +245,15 @@ float Vec2::NormalizeAndGetPreviousLength()
 		y = 0.f;
 	}
 	return length;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Vec2::SetFromText(char const* text) {
+	Strings splitedStrings = SplitStringOnDelimiter(text, ',');
+	if (splitedStrings.size() == 2) {
+		x = static_cast<float>(std::atof(splitedStrings[0].data()));
+		y = static_cast<float>(std::atof(splitedStrings[1].data()));
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 #pragma once
 
 struct Vec3;
+struct IntVec2;
 
 //-----------------------------------------------------------------------------------------------
 struct Vec2
@@ -32,6 +33,7 @@ public:
 	Vec2 const	GetClamped(float maxLength) const;
 	Vec2 const	GetNormalized() const;
 	Vec3 const  GetVec3(float z=0) const;
+	IntVec2 const GetIntVec2() const;
 
 	// Mutators (non-const)
 	void        SetOrientationDegrees(float orientationDegrees);
@@ -46,6 +48,7 @@ public:
 	void        ClampLength(float maxLength);
 	void		Normalize();
 	float		NormalizeAndGetPreviousLength();
+	void        SetFromText(char const* text);
 
 	// Operators (const)
 	bool		operator==( Vec2 const& compare ) const;		// vec2 == vec2

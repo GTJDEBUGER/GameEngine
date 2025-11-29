@@ -11,6 +11,7 @@ struct Vec2;
 struct IntVec2;
 class Camera;
 class Texture;
+class BitmapFont;
 
 //-----------------------------------------------------------------------------------------------
 struct RendererConfig {
@@ -41,8 +42,12 @@ public:
 	Texture* CreateTextureFromFile(char const* imageFilePath);
 	Texture* CreateTextureFromData(char const* name, IntVec2 dimensions, int bytesPerTexel, uint8_t* texelData);
 	void BindTexture(Texture* texture);
+	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
+	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
+	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 
 public:
 	RendererConfig m_config;
 	std::vector<Texture*> m_loadedTextures;
+	std::vector<BitmapFont*> m_loadedFonts;
 };

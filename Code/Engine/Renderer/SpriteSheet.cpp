@@ -6,7 +6,6 @@
 #include "Engine/Math/AABB2.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
 
-
 //-----------------------------------------------------------------------------------------------
 SpriteSheet::SpriteSheet(Texture& texture, IntVec2 const& simplerGridLayout)
 	: m_texture(texture) {

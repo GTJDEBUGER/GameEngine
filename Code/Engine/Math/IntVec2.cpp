@@ -1,5 +1,6 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/IntVec2.hpp"
+#include "Engine/Core/StringUtils.hpp"
 #include <math.h>
 
 //-----------------------------------------------------------------------------------------------
@@ -66,6 +67,15 @@ void IntVec2::RotateMinus90Degrees() {
 	int temp = x;
 	x = y;
 	y = -temp;
+}
+
+//-----------------------------------------------------------------------------------------------
+void IntVec2::SetFromText(char const* text) {
+	Strings splitedStrings = SplitStringOnDelimiter(text, ',');
+	if (splitedStrings.size() == 2) {
+		x = std::atoi(splitedStrings[0].data());
+		y = std::atoi(splitedStrings[1].data());
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

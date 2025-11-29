@@ -13,5 +13,9 @@ public:
 	~Rgba8() {}			// destructor (do nothing)
 	Rgba8() {}			// default constructor (do nothing)
 	explicit Rgba8(unsigned char redByte, unsigned char greenByte, unsigned char blueByte, unsigned char alphaByte = 255); 	// explicit constructor (from r, g, b, a)
+	
+	void SetFromText(char const* text);
 
+	static Rgba8 const Blend3Color(Rgba8 color1, Rgba8 color2, Rgba8 color3);
+	static Rgba8 const Blend4Color(Rgba8 color1, Rgba8 color2, Rgba8 color3, Rgba8 color4);
 };

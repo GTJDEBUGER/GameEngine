@@ -7,6 +7,7 @@
 #include "Engine/Math/LineSegment2.hpp"
 #include "Engine/Math/OBB2.hpp"
 #include "Engine/Math/Triangle2.hpp"
+#include "Engine/Core/Rgba8.hpp"
 
 #define _USE_MATH_DEFINES
 #include <cmath>
@@ -44,6 +45,15 @@ float GetClampedZeroToOne(float value) {
 //-----------------------------------------------------------------------------------------------
 float Interpolate(float start, float end, float fractionTowardEnd) {
 	return start + (end - start) * fractionTowardEnd;
+}
+
+Rgba8 Interpolate(Rgba8 start, Rgba8 end, float fractionTowardEnd) {
+	return Rgba8(
+		static_cast<unsigned char>(Interpolate(start.r, end.r, fractionTowardEnd)),
+		static_cast<unsigned char>(Interpolate(start.g, end.g, fractionTowardEnd)),
+		static_cast<unsigned char>(Interpolate(start.b, end.b, fractionTowardEnd)),
+		static_cast<unsigned char>(Interpolate(start.a, end.a, fractionTowardEnd))
+	);
 }
 
 Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd) {

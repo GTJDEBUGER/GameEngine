@@ -1,4 +1,5 @@
 #include "Engine/Core/Rgba8.hpp"
+#include "Engine/Core/StringUtils.hpp"
 
 //-----------------------------------------------------------------------------------------------
 Rgba8::Rgba8(unsigned char redByte, unsigned char greenByte, unsigned char blueByte, unsigned char alphaByte /*= 255*/) // explicit constructor (from r, g, b, a)
@@ -7,4 +8,49 @@ Rgba8::Rgba8(unsigned char redByte, unsigned char greenByte, unsigned char blueB
 	, b(blueByte)
 	, a(alphaByte)
 {
+}
+
+//-----------------------------------------------------------------------------------------------
+void Rgba8::SetFromText(char const* text) {
+	Strings splitedStrings = SplitStringOnDelimiter(text, ',');
+	if (splitedStrings.size() == 4) {
+		r = static_cast<unsigned char>(std::atoi(splitedStrings[0].data()));
+		g = static_cast<unsigned char>(std::atoi(splitedStrings[1].data()));
+		b = static_cast<unsigned char>(std::atoi(splitedStrings[2].data()));
+		a = static_cast<unsigned char>(std::atoi(splitedStrings[3].data()));
+	}
+	else if (splitedStrings.size() == 3) {
+		r = static_cast<unsigned char>(std::atoi(splitedStrings[0].data()));
+		g = static_cast<unsigned char>(std::atoi(splitedStrings[1].data()));
+		b = static_cast<unsigned char>(std::atoi(splitedStrings[2].data()));
+		a = 255;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+Rgba8 const Rgba8::Blend3Color(Rgba8 color1, Rgba8 color2, Rgba8 color3) {
+	float newR = static_cast<float>(color1.r) + static_cast<float>(color2.r) + static_cast<float>(color3.r);
+	float newG = static_cast<float>(color1.g) + static_cast<float>(color2.g) + static_cast<float>(color3.g);
+	float newB = static_cast<float>(color1.b) + static_cast<float>(color2.b) + static_cast<float>(color3.b);
+	float newA = static_cast<float>(color1.a) + static_cast<float>(color2.a) + static_cast<float>(color3.a);
+	return Rgba8(
+		static_cast<unsigned char>(newR * 0.333333f),
+		static_cast<unsigned char>(newG * 0.333333f),
+		static_cast<unsigned char>(newB * 0.333333f),
+		static_cast<unsigned char>(newA * 0.333333f)
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
+Rgba8 const Rgba8::Blend4Color(Rgba8 color1, Rgba8 color2, Rgba8 color3, Rgba8 color4) {
+	float newR = static_cast<float>(color1.r) + static_cast<float>(color2.r) + static_cast<float>(color3.r) + static_cast<float>(color4.r);
+	float newG = static_cast<float>(color1.g) + static_cast<float>(color2.g) + static_cast<float>(color3.g) + static_cast<float>(color4.g);
+	float newB = static_cast<float>(color1.b) + static_cast<float>(color2.b) + static_cast<float>(color3.b) + static_cast<float>(color4.b);
+	float newA = static_cast<float>(color1.a) + static_cast<float>(color2.a) + static_cast<float>(color3.a) + static_cast<float>(color4.a);
+	return Rgba8(
+		static_cast<unsigned char>(newR * 0.25f),
+		static_cast<unsigned char>(newG * 0.25f),
+		static_cast<unsigned char>(newB * 0.25f),
+		static_cast<unsigned char>(newA * 0.25f)
+	);
 }

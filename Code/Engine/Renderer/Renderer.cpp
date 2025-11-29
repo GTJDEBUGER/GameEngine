@@ -7,6 +7,7 @@
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Renderer/Texture.hpp"
+#include "Engine/Renderer/BitmapFont.hpp"
 #include "ThirdParty/stb/stb_image.h"
 
 #define WIN32_LEAN_AND_MEAN		
@@ -247,4 +248,33 @@ void Renderer::BindTexture(Texture* texture)
 	{
 		glDisable(GL_TEXTURE_2D);
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+BitmapFont* Renderer::GetFontForFileName(char const* bitmapFontFilePathWithNoExtension) {
+	for (int i = 0; i < m_loadedFonts.size(); i++) {
+		if (m_loadedFonts[i]->GetTexture().GetImageFilePath()._Equal(bitmapFontFilePathWithNoExtension)) {
+			return m_loadedFonts[i];
+		}
+	}
+
+	return nullptr;
+}
+
+//-----------------------------------------------------------------------------------------------
+BitmapFont* Renderer::CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension) {
+	BitmapFont* existingFont = GetFontForFileName(bitmapFontFilePathWithNoExtension);
+	if (existingFont)
+	{
+		return existingFont;
+	}
+
+	BitmapFont* newFont = CreateFontFromFile(bitmapFontFilePathWithNoExtension);
+	return newFont;
+}
+
+//-----------------------------------------------------------------------------------------------
+BitmapFont* Renderer::CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension) {
+	Texture* fontTexture = CreateTextureFromFile(bitmapFontFilePathWithNoExtension);
+	return new BitmapFont(bitmapFontFilePathWithNoExtension, *fontTexture);
 }

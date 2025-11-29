@@ -41,7 +41,32 @@ const std::string Stringf( int maxLength, char const* format, ... )
 	return returnValue;
 }
 
+//-----------------------------------------------------------------------------------------------
+Strings SplitStringOnDelimiter(std::string const& originalString, char delimiterToSplitOn) {
+	Strings splitedStrings;
+	char curChar = originalString[0];
+	int checkStartIndex = 0;
+	int checkEndIndex = 0;
+	while (curChar != '\0') {
+		if (originalString[checkEndIndex] == delimiterToSplitOn) {
+			if (checkEndIndex > checkStartIndex) {
+				splitedStrings.push_back(originalString.substr(checkStartIndex, checkEndIndex - checkStartIndex));
+			}
+			else if (checkEndIndex == checkStartIndex) {
+				splitedStrings.emplace_back("");
+			}
+			checkStartIndex = checkEndIndex + 1;
+		}
+		checkEndIndex++;
+		curChar = originalString[checkEndIndex];
+	}
 
+	if (checkEndIndex > checkStartIndex) {
+		splitedStrings.push_back(originalString.substr(checkStartIndex, checkEndIndex - checkStartIndex));
+	}
+	else if (checkEndIndex == checkStartIndex) {
+		splitedStrings.emplace_back(originalString.substr(checkStartIndex, originalString.size() - 1 - checkEndIndex));
+	}
 
-
-
+	return splitedStrings;
+}
