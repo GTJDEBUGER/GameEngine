@@ -65,8 +65,6 @@ void TileHeatMap::AddVertsForDebugDraw(
 {
 	float tileSizeX = (totalBounds.m_maxs.x - totalBounds.m_mins.x) / static_cast<float>(m_dimentions.x);
 	float tileSizeY = (totalBounds.m_maxs.y - totalBounds.m_mins.y) / static_cast<float>(m_dimentions.y);
-	float orthoWeight = 0.5f;
-	float cornorWeight = 1.f;
 
 	for (int i = 0; i < m_numTiles; i++) {
 		int tileX = i % m_dimentions.x;

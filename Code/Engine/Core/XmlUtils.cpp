@@ -79,6 +79,6 @@ std::string ParseXmlAttribute(XMLElement const& element, char const* attributeNa
 Strings ParseXmlAttribute(XMLElement const& element, char const* attributeName, Strings const& defaultValue, char delimiter) {
 	const char* valFromXML = element.Attribute(attributeName);
 	if (valFromXML != nullptr)
-		return SplitStringOnDelimiter(valFromXML, ',');
+		return SplitStringOnDelimiter(valFromXML, delimiter);
 	return defaultValue;
 }
