@@ -47,6 +47,6 @@ public:
 	void		operator/=(const float uniformDivisor);			// vec3 /= float
 	void		operator=(Vec3 const& copyFrom);				// vec3 = vec3
 
-	// Standalone "friend" functions that are conceptually, but not actually, part of Vec2::
+	// Standalone "friend" functions that are conceptually, but not actually, part of Vec3::
 	friend Vec3 const operator*(float uniformScale, Vec3 const& vecToScale);	// float * vec3// explicit constructor (from x, y, z)
 };
