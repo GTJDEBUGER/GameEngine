@@ -12,11 +12,14 @@ SpriteSheet::SpriteSheet(Texture& texture, IntVec2 const& simplerGridLayout)
 	int spriteCountX = simplerGridLayout.x;
 	int spriteCountY = simplerGridLayout.y;
 	int totalSprites = spriteCountX * spriteCountY;
+	
+	float uCorrection = 1.f / (128.f * texture.GetDimensions().x);
+	float vCorrection = 1.f / (128.f * texture.GetDimensions().y);
 	for (int spriteIndex = totalSprites - 1; spriteIndex > -1; spriteIndex--) {
 		int spriteX = spriteCountX - 1 - spriteIndex % spriteCountX;
 		int spriteY = spriteIndex / spriteCountX;
-		Vec2 uvAtMins = Vec2((float)spriteX / (float)spriteCountX, (float)spriteY / (float)spriteCountY);
-		Vec2 uvAtMaxs = Vec2((float)(spriteX + 1) / (float)spriteCountX, (float)(spriteY + 1) / (float)spriteCountY);
+		Vec2 uvAtMins = Vec2((float)spriteX / (float)spriteCountX + uCorrection, (float)spriteY / (float)spriteCountY + vCorrection);
+		Vec2 uvAtMaxs = Vec2((float)(spriteX + 1) / (float)spriteCountX - uCorrection, (float)(spriteY + 1) / (float)spriteCountY - vCorrection);
 		SpriteDefinition newSpriteDef(*this, spriteIndex, uvAtMins, uvAtMaxs);
 		m_spriteDefs.push_back(newSpriteDef);
 	}

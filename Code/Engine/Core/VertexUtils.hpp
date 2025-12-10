@@ -22,6 +22,7 @@ void AddVertexsForRing2D(std::vector<Vertex>& verts, Vec2 ringCenter, float ring
 void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 color);
 void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 tintColor, AABB2 spriteUV);
 void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 color);
+void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 tintColor, AABB2 spriteUV);
 void AddVertexsForCapsule2D(std::vector<Vertex>& verts, Capsule2 const& capsule, Rgba8 color);
 void AddVertexsForTriangle(std::vector<Vertex>& verts, Triangle2 const& triangle, Rgba8 color);
 void AddVertexsForLineSegments2D(std::vector<Vertex>& verts, LineSegment2 const& lineSegment, float thickness, Rgba8 color);

@@ -23,8 +23,11 @@ extern unsigned char const KEYCODE_LEFTARROW;
 extern unsigned char const KEYCODE_RIGHTARROW;
 extern unsigned char const KEYCODE_SPACE;
 extern unsigned char const KEYCODE_ENTER;
+extern unsigned char const KEYCODE_BACKSPACEE;
 extern unsigned char const KEYCODE_LEFT_MOUSE;
 extern unsigned char const KEYCODE_RIGHT_MOUSE;
+extern unsigned char const KEYCODE_SHIFT;
+extern unsigned char const KEYCODE_EQUALS;
 
 //-----------------------------------------------------------------------------------------------------
 constexpr int NUM_KEYCODES = 256;
@@ -44,6 +47,7 @@ public:
 	void Shutdown();
 	void BeginFrame();
 	void EndFrame();
+
 	bool WasKeyJustPressed(unsigned char keyCode);
 	bool WasKeyJustReleased(unsigned char keyCode);
 	bool IsKeyDown(unsigned char keyCode);

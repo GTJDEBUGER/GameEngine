@@ -69,8 +69,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 		// App close requested via "X" button, or right-click "Close Window" on task bar, or "Close" from system menu, or Alt-F4
 		case WM_CLOSE:
 		{
-			//g_app->m_isQuitting = true;
-			ERROR_AND_DIE("X-out of the app is not currently supported!");
+			FireEvent("quit");
 			//return 0;
 			// "Consumes" this message (tells Windows "okay, we handled it")
 		}
@@ -78,16 +77,42 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 		// Raw physical keyboard "key-was-just-depressed" event (case-insensitive, not translated)
 		case WM_KEYDOWN:
 		{
-			unsigned char asKey = (unsigned char)wParam;
-			g_engine->m_input->HandleKeyPressed(asKey);
+			switch (wParam)
+			{
+			case VK_OEM_PLUS:
+				g_engine->m_input->HandleKeyPressed('=');
+				break;
+
+			case VK_OEM_MINUS:
+				g_engine->m_input->HandleKeyPressed('-');
+				break;
+
+			default:
+				g_engine->m_input->HandleKeyPressed((unsigned char)wParam);
+				break;
+			}
+
 			break;
 		}
 
 		// Raw physical keyboard "key-was-just-released" event (case-insensitive, not translated)
 		case WM_KEYUP:
 		{
-			unsigned char asKey = (unsigned char)wParam;
-			g_engine->m_input->HandleKeyReleased(asKey);
+			switch (wParam)
+			{
+			case VK_OEM_PLUS:
+				g_engine->m_input->HandleKeyReleased('=');
+				break;
+
+			case VK_OEM_MINUS:
+				g_engine->m_input->HandleKeyReleased('-');
+				break;
+
+			default:
+				g_engine->m_input->HandleKeyReleased((unsigned char)wParam);
+				break;
+			}
+
 			break;
 		}
 

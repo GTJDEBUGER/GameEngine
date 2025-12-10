@@ -2,9 +2,10 @@
 // Time.hpp
 //
 #pragma once
-
+#include <string>
 
 //-----------------------------------------------------------------------------------------------
 double GetCurrentTimeSeconds();
+std::string GetCurrentTimeStringHMSMS();
 
 	

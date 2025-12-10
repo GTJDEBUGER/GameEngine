@@ -278,3 +278,20 @@ BitmapFont* Renderer::CreateFontFromFile(char const* bitmapFontFilePathWithNoExt
 	Texture* fontTexture = CreateTextureFromFile(bitmapFontFilePathWithNoExtension);
 	return new BitmapFont(bitmapFontFilePathWithNoExtension, *fontTexture);
 }
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetBlendMode(BlendMode blendMode)
+{
+	switch (blendMode)
+	{
+	case BlendMode::ALPHA:
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		break;
+	case BlendMode::ADDITIVE:
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+		break;
+	default:
+		ERROR_AND_DIE(Stringf("Unknown / unsupported blend mode #%i", blendMode));
+		break;
+	}
+}

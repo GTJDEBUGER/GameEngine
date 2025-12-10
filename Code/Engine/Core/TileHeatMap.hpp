@@ -26,6 +26,7 @@ public:
 		float specialValue,
 		Rgba8 specialColor
 	);
+	void GeneratePath(std::vector<IntVec2>& path, IntVec2 startCoords, IntVec2 endCoords, float specialValue);
 
 public:
 	IntVec2 m_dimentions;

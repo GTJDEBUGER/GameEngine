@@ -14,6 +14,11 @@ class Texture;
 class BitmapFont;
 
 //-----------------------------------------------------------------------------------------------
+enum class BlendMode {
+	ALPHA,
+	ADDITIVE
+};
+
 struct RendererConfig {
 	bool m_isEnabled = true;
 };
@@ -45,6 +50,7 @@ public:
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
+	void SetBlendMode(BlendMode blendMode);
 
 public:
 	RendererConfig m_config;

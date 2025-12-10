@@ -9,7 +9,7 @@ void NamedStrings::PopulateFromXmlElementAttributes(XMLElement const& element) {
 
 //-----------------------------------------------------------------------------------------------
 void NamedStrings::SetValue(std::string const& keyName, std::string const& newValue) {
-	m_keyValuePairs.at(keyName) = newValue;
+	m_keyValuePairs[keyName] = newValue;
 }
 
 //-----------------------------------------------------------------------------------------------

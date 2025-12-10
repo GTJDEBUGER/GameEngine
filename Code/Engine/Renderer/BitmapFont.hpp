@@ -5,6 +5,11 @@
 #include "Engine/Renderer/SpriteSheet.hpp"
 #include <vector>
 
+enum TextBoxMode {
+	SHRINK_TO_FIT,
+	OVERRUN,
+};
+
 //-----------------------------------------------------------------------------------------------
 class BitmapFont {
 	friend class Renderer;
@@ -21,6 +26,17 @@ public:
 		std::string const& text,
 		Rgba8 tint = Rgba8(255, 255, 255, 255),
 		float cellAspectScale=1.f
+	);
+	void AddVertsForTextBox2D(
+		std::vector<Vertex>& verts,
+		std::string const& text,
+		AABB2 const& box,
+		float cellHeight,
+		Rgba8 tint = Rgba8(255, 255, 255, 255),
+		float cellAspectScale = 1.f,
+		Vec2 alignment = Vec2(0.5f, 0.5f),
+		TextBoxMode mode = SHRINK_TO_FIT,
+		int maxGlyphsToDraw = INT32_MAX
 	);
 	float GetTextWidth(float cellHeight, std::string const& text, float cellAspectScale = 1.f);
 

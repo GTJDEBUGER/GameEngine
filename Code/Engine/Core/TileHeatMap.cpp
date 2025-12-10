@@ -102,3 +102,37 @@ void TileHeatMap::AddVertsForDebugDraw(
 		verts.push_back(downRight);
 	}
 }
+
+//-----------------------------------------------------------------------------------------------
+void TileHeatMap::GeneratePath(std::vector<IntVec2>& path, IntVec2 startCoords, IntVec2 endCoords, float specialValue) {
+	std::vector<IntVec2> tempPath;
+	IntVec2 curCoords = startCoords;
+	IntVec2 directions[4] = { IntVec2(0,1), IntVec2(0,-1), IntVec2(1,0), IntVec2(-1,0) };
+
+	while (curCoords != endCoords) {
+		tempPath.push_back(curCoords);
+		IntVec2 smallestNeighbor = curCoords;
+		float smallestNeighborVal = GetValueAt(curCoords);
+		for (int i = 0; i < 4; i++) {
+			IntVec2 neighborCoords = curCoords + directions[i];
+			if (neighborCoords.x < 0 || neighborCoords.x > m_dimentions.x - 1 ||
+				neighborCoords.y < 0 || neighborCoords.y > m_dimentions.y - 1) continue;
+			float neighborVal = GetValueAt(neighborCoords);
+			if (neighborVal == specialValue) continue;
+			if (neighborVal < smallestNeighborVal) {
+				smallestNeighborVal = neighborVal;
+				smallestNeighbor = neighborCoords;
+			}
+		}
+		if (smallestNeighbor == curCoords) {
+			break;
+		}
+		curCoords = smallestNeighbor;
+	}
+
+	path.clear();
+	path.push_back(endCoords);
+	for (int i = static_cast<int>(tempPath.size()) - 1; i > -1; i--) {
+		path.push_back(tempPath[i]);
+	}
+}

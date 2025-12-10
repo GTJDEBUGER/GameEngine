@@ -120,6 +120,18 @@ void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgb
 }
 
 //-----------------------------------------------------------------------------------------------
+void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 tintColor, AABB2 spriteUV) {
+	Vec2 cornerPoints[4];
+	orientedBox.GetCornerPoints(cornerPoints);
+	verts.push_back(Vertex(cornerPoints[0].GetVec3(), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_maxs.y)));
+	verts.push_back(Vertex(cornerPoints[1].GetVec3(), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_maxs.y)));
+	verts.push_back(Vertex(cornerPoints[3].GetVec3(), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_mins.y)));
+	verts.push_back(Vertex(cornerPoints[3].GetVec3(), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_mins.y)));
+	verts.push_back(Vertex(cornerPoints[1].GetVec3(), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_maxs.y)));
+	verts.push_back(Vertex(cornerPoints[2].GetVec3(), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_mins.y)));
+}
+
+//-----------------------------------------------------------------------------------------------
 void AddVertexsForCapsule2D(std::vector<Vertex>& verts, Capsule2 const& capsule, Rgba8 color) {
 	const int numSegments = SHAPE_VERTEXS_SUBDIVISION;
 	Vec2 axis = (capsule.m_end - capsule.m_start).GetNormalized();
