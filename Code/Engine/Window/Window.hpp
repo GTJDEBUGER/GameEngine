@@ -5,6 +5,7 @@
 struct Rgba8;
 struct Vertex;
 struct Vec2;
+struct IntVec2;
 class Camera;
 
 //-----------------------------------------------------------------------------------------------
@@ -26,6 +27,8 @@ public:
 	void BeginFrame();
 	void EndFrame();
 	Vec2 GetNormalizedMouseUV();
+	void* GetHwnd() const;
+	IntVec2 GetClientDimensions() const;
 
 public:
 	WindowConfig m_config;

@@ -1,6 +1,7 @@
 #include "Engine/Window/Window.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Math/IntVec2.hpp"
 
 #define WIN32_LEAN_AND_MEAN		
 #include <Windows.h>
@@ -54,6 +55,23 @@ Vec2 Window::GetNormalizedMouseUV() {
 	float cursorY = static_cast<float>(cursorCoords.y) / static_cast<float>(clientRect.bottom);
 	
 	return Vec2(cursorX, 1.f-cursorY);
+}
+
+//-----------------------------------------------------------------------------------------------
+void* Window::GetHwnd() const
+{
+	return m_windowHandle;
+}
+
+//-----------------------------------------------------------------------------------------------
+IntVec2 Window::GetClientDimensions() const
+{
+	HWND windowHandle = static_cast<HWND>(m_windowHandle);
+	RECT clientRect;
+	GetClientRect(windowHandle, &clientRect);
+	int clientWidth = clientRect.right - clientRect.left;
+	int clientHeight = clientRect.bottom - clientRect.top;
+	return IntVec2(clientWidth, clientHeight);
 }
 
 //-----------------------------------------------------------------------------------------------

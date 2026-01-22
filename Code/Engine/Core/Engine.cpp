@@ -69,7 +69,7 @@ void Engine::EndFrame()
 	m_eventSystem->EndFrame();
 	m_window->EndFrame();
 	m_devConsole->EndFrame();
-	m_renderer->EndFrame();
+	//m_renderer->EndFrame();
 	m_input->EndFrame();
 	m_audio->EndFrame();
 }

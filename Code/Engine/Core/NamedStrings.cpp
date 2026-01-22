@@ -1,8 +1,8 @@
 #include "Engine/Core/NamedStrings.hpp"
 
 //-----------------------------------------------------------------------------------------------
-void NamedStrings::PopulateFromXmlElementAttributes(XMLElement const& element) {
-	for (XMLAttribute const* i = element.FirstAttribute(); i != nullptr; i = i->Next()) {
+void NamedStrings::PopulateFromXmlElementAttributes(TinyXMLElement const& element) {
+	for (TinyXMLAttribute const* i = element.FirstAttribute(); i != nullptr; i = i->Next()) {
 		m_keyValuePairs[i->Name()] = i->Value();
 	}
 }

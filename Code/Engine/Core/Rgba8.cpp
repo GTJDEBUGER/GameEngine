@@ -28,6 +28,14 @@ void Rgba8::SetFromText(char const* text) {
 }
 
 //-----------------------------------------------------------------------------------------------
+void Rgba8::GetAsFloats(float* colorAsFloats) const {
+	colorAsFloats[0] = static_cast<float>(r) / 255.f;
+	colorAsFloats[1] = static_cast<float>(g) / 255.f;
+	colorAsFloats[2] = static_cast<float>(b) / 255.f;
+	colorAsFloats[3] = static_cast<float>(a) / 255.f;
+}
+
+//-----------------------------------------------------------------------------------------------
 Rgba8 const Rgba8::Blend3Color(Rgba8 color1, Rgba8 color2, Rgba8 color3) {
 	float newR = static_cast<float>(color1.r) + static_cast<float>(color2.r) + static_cast<float>(color3.r);
 	float newG = static_cast<float>(color1.g) + static_cast<float>(color2.g) + static_cast<float>(color3.g);

@@ -9,7 +9,7 @@ public:
 	NamedStrings() = default;
 	~NamedStrings() = default;
 
-	void PopulateFromXmlElementAttributes(XMLElement const& element);
+	void PopulateFromXmlElementAttributes(TinyXMLElement const& element);
 	void SetValue(std::string const& keyName, std::string const& newValue);
 	std::string GetValue(std::string const& keyname, std::string const& defaultValue) const;
 	bool GetValue(std::string const& keyname, bool defaultValue) const;
