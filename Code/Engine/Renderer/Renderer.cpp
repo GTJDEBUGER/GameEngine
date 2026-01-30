@@ -151,7 +151,7 @@ void Renderer::Startup()
 	}
 
 	//Initial immediate VBO
-	m_immediateVBO = CreateVertexBuffer(sizeof(Vertex)*3000, sizeof(Vertex));
+	m_immediateVBO = CreateVertexBuffer(1, sizeof(Vertex));
 
 	//Set rasterizer state
 	D3D11_RASTERIZER_DESC rasterizerDesc = {};

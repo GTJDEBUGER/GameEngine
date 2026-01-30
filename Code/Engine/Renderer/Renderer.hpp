@@ -94,5 +94,5 @@ protected:
 #endif
 
 	std::vector<Shader*> m_loadedShaders;
-	Shader* m_currentShader;
+	Shader* m_currentShader = nullptr;
 };
