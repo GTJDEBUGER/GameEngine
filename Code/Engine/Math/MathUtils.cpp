@@ -92,6 +92,17 @@ float RangeMapClamped(float inValue, float inStart, float inEnd, float outStart,
 }
 
 //-----------------------------------------------------------------------------------------------
+float NormalizeByte(unsigned char byteValue) {
+	return static_cast<float>(byteValue) / 255.f;
+}
+
+//-----------------------------------------------------------------------------------------------
+unsigned char DenormalizeByte(float zeroToOne) {
+	int result = static_cast<int>(zeroToOne * 256.f);
+	return result >= 255 ? 255 : static_cast<unsigned char>(result);
+}
+
+//-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees) {
 	return degrees * ( static_cast<float>(M_PI) / 180.f);
 }
@@ -171,8 +182,22 @@ float DotProduct2D(Vec2 const& a, Vec2 const& b) {
 }
 
 //-----------------------------------------------------------------------------------------------
+float DotProduct3D(Vec3 const& a, Vec3 const& b) {
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+//-----------------------------------------------------------------------------------------------
 float CrossProduct2D(Vec2 const& a, Vec2 const& b) {
 	return a.x * b.y - a.y * b.x;
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 CrossProduct3D(Vec3 const& a, Vec3 const& b) {
+	return Vec3(
+		a.y * b.z - a.z * b.y,
+		a.z * b.x - a.x * b.z,
+		a.x * b.y - a.y * b.x
+	);
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -38,6 +38,8 @@ float GetFractionWithinRange(float value, float rangeStart, float rangeEnd);
 float RangeMap(float inValue, float inStart, float inEnd, float outStart, float outEnd);
 float RangeMapClamped(float inValue, float inStart, float inEnd, float outStart, float outEnd);
 int RoundDownToInt(float value);
+float NormalizeByte(unsigned char byteValue);
+unsigned char DenormalizeByte(float zeroToOne);
 
 //-----------------------------------------------------------------------------------------------
 float ConvertDegreesToRadians(float degrees);
@@ -52,7 +54,9 @@ float GetAngleDegreesBetweenVectors2D(Vec2 const& a, Vec2 const& b);
 
 //-----------------------------------------------------------------------------------------------
 float DotProduct2D(Vec2 const& a, Vec2 const& b);
+float DotProduct3D(Vec3 const& a, Vec3 const& b);
 float CrossProduct2D(Vec2 const& a, Vec2 const& b);
+Vec3 CrossProduct3D(Vec3 const& a, Vec3 const& b);
 float GetDistance2D(Vec2 const& positionA, Vec2 const& positionB);
 float GetDistanceSquared2D(Vec2 const& positionA, Vec2 const& positionB);
 float GetDistance3D(Vec3 const& positionA, Vec3 const& positionB);
