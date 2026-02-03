@@ -303,8 +303,8 @@ void Renderer::BeginCamera(Camera const& camera)
 	//Vec2 leftBottom = camera.GetOrthoBottomLeft();
 	//Vec2 rightTop = camera.GetOrthoTopRight();
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
+	
 	//Set viewport
-
 	D3D11_VIEWPORT viewport = {};
 	viewport.TopLeftX = 0.f;
 	viewport.TopLeftY = 0.f;
@@ -351,6 +351,13 @@ void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes)
 
 		glEnd();
 		*/
+		g_engine->m_renderer->CopyCPUToGPU(
+			vertexes,
+			numVertexes*sizeof(Vertex),
+			g_engine->m_renderer->m_immediateVBO
+		);
+		g_engine->m_renderer->BindVertexBuffer(g_engine->m_renderer->m_immediateVBO);
+		g_engine->m_renderer->DrawVertexBuffer(g_engine->m_renderer->m_immediateVBO, numVertexes);
 	}
 }
 
