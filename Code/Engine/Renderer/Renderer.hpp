@@ -16,16 +16,20 @@ struct ID3D11Device;
 struct ID3D11DeviceContext;
 struct IDXGISwapChain;
 struct ID3D11InputLayout;
+struct ID3D11BlendState;
 class Camera;
 class Texture;
 class BitmapFont;
 class Shader;
 class VertexBuffer;
+class ConstantBuffer;
 
 //-----------------------------------------------------------------------------------------------
 enum class BlendMode {
+	OPAQUE,
 	ALPHA,
-	ADDITIVE
+	ADDITIVE,
+	COUNT
 };
 
 struct RendererConfig {
@@ -61,6 +65,7 @@ public:
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	void SetBlendMode(BlendMode blendMode);
 
+	Shader* CreateShader(char const* shaderName);
 	Shader* CreateShader(char const* shaderName, char const* shaderSource);
 	bool CompileShaderToByteCode(
 		std::vector<unsigned char>& outByteCode,
@@ -75,11 +80,18 @@ public:
 	void CopyCPUToGPU(const void* data, unsigned int size, VertexBuffer* vbo);
 	void BindVertexBuffer(VertexBuffer* vbo);
 
+	ConstantBuffer* CreateConstantBuffer(size_t size);
+	void CopyCPUToGPU(const void* data, unsigned int size, ConstantBuffer* cbo);
+	void BindConstantBuffer(unsigned int slot, ConstantBuffer* cbo);
+
+	void SetStatesIfChanged();
+
 public:
 	RendererConfig m_config;
 	std::vector<Texture*> m_loadedTextures;
 	std::vector<BitmapFont*> m_loadedFonts;
 	VertexBuffer* m_immediateVBO = nullptr;
+	ConstantBuffer* m_cameraCBO = nullptr;
 
 protected:
 	ID3D11RasterizerState* m_rasterizerState = nullptr;
@@ -95,4 +107,9 @@ protected:
 
 	std::vector<Shader*> m_loadedShaders;
 	Shader* m_currentShader = nullptr;
+	Shader* m_defaultShader = nullptr;
+
+	ID3D11BlendState* m_blendState = nullptr;
+	BlendMode m_desiredBlendMode = BlendMode::ALPHA;
+	ID3D11BlendState* m_blendStates[(int)(BlendMode::COUNT)] = {};
 };

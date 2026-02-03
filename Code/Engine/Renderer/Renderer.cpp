@@ -11,6 +11,9 @@
 #include "Engine/Renderer/Shader.hpp"
 #include "Engine/Renderer/VertexBuffer.hpp"
 #include "ThirdParty/stb/stb_image.h"
+#include "Engine/Core/FileUtils.hpp"
+#include "Engine/Renderer/DefaultShader.hpp"
+#include "Engine/Renderer/ConstantBuffer.hpp"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -33,33 +36,25 @@
 
 #define DX_SAFE_RELEASE
 
-const char* defaultShaderSource = R"(
-	struct vs_input_t
-	{
-		float3 localPosition : POSITION;
-		float4 color : COLOR;
-		float2 uv : TEXCOORD;
-	};
+#if defined(OPAQUE)
+#undef OPAQUE
+#endif
 
-	struct v2p_t{
-		float4 position : SV_POSITION;
-		float4 color : COLOR;
-		float2 uv : TEXCOORD;
-	};
+//-----------------------------------------------------------------------------------------------
+//should be local here?
+struct CameraConstants
+{
+	float OrthoMinX;
+	float OrthoMinY;
+	float OrthoMinZ;
+	float OrthoMaxX;
+	float OrthoMaxY;
+	float OrthoMaxZ;
+	float pad0;
+	float pad1;
+};
 
-	v2p_t VertexMain(vs_input_t input){
-		v2p_t v2p;
-		v2p.position = float4(input.localPosition, 1);
-		v2p.color = input.color;
-		v2p.uv = input.uv;
-		return v2p;
-	}
-
-	float4 PixelMain(v2p_t input) : SV_Target0
-	{
-		return float4(input.color);
-	}
-)";
+static const int k_cameraConstantsSlot = 2;
 
 //-----------------------------------------------------------------------------------------------
 Renderer::Renderer(RendererConfig const& config)
@@ -144,6 +139,7 @@ void Renderer::Startup()
 
 	//Compile and bind default shader
 	m_currentShader = CreateShader("Default", defaultShaderSource);
+	m_defaultShader = m_currentShader;
 	BindShader(m_currentShader);
 
 	if (!SUCCEEDED(hr)) {
@@ -172,11 +168,70 @@ void Renderer::Startup()
 	}
 
 	m_deviceContext->RSSetState(m_rasterizerState);
+
+	//Create camera constant buffer
+	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
+
+	//Set each blend mode states
+	D3D11_BLEND_DESC blendDesc = {};
+	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_ZERO;
+	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = blendDesc.RenderTarget[0].SrcBlend;
+	blendDesc.RenderTarget[0].DestBlendAlpha = blendDesc.RenderTarget[0].DestBlend;
+	blendDesc.RenderTarget[0].BlendOpAlpha = blendDesc.RenderTarget[0].BlendOp;
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+	hr = m_device->CreateBlendState(
+		&blendDesc,
+		&m_blendStates[(int)(BlendMode::OPAQUE)]
+	);
+	if(!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create OPAQUE blend state");
+	}
+
+	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = blendDesc.RenderTarget[0].SrcBlend;
+	blendDesc.RenderTarget[0].DestBlendAlpha = blendDesc.RenderTarget[0].DestBlend;
+	blendDesc.RenderTarget[0].BlendOpAlpha = blendDesc.RenderTarget[0].BlendOp;
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+	hr = m_device->CreateBlendState(
+		&blendDesc,
+		&m_blendStates[(int)(BlendMode::ALPHA)]
+	);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create ALPHA blend state");
+	}
+
+	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
+	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = blendDesc.RenderTarget[0].SrcBlend;
+	blendDesc.RenderTarget[0].DestBlendAlpha = blendDesc.RenderTarget[0].DestBlend;
+	blendDesc.RenderTarget[0].BlendOpAlpha = blendDesc.RenderTarget[0].BlendOp;
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+	hr = m_device->CreateBlendState(
+		&blendDesc,
+		&m_blendStates[(int)(BlendMode::ADDITIVE)]
+	);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create OPAQUE blend state");
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::Shutdown()
 {
+	for (int i = 0; i < (int)BlendMode::COUNT; i++) {
+		m_blendStates[i]->Release();
+		m_blendStates[i] = nullptr;
+	}
+	m_blendState = nullptr;
+
 	delete m_immediateVBO;
 	m_immediateVBO = nullptr;
 
@@ -249,18 +304,26 @@ void Renderer::BeginCamera(Camera const& camera)
 	//Vec2 rightTop = camera.GetOrthoTopRight();
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
 	//Set viewport
-	float viewWidth = camera.GetOrthoBottomRight().x - camera.GetOrthoBottomLeft().x;
-	float viewHeight = camera.GetOrthoTopLeft().y - camera.GetOrthoBottomLeft().y;
 
 	D3D11_VIEWPORT viewport = {};
 	viewport.TopLeftX = 0.f;
 	viewport.TopLeftY = 0.f;
-	viewport.Width = viewWidth;
-	viewport.Height = viewHeight;
+	viewport.Width = (float) g_engine->m_window->GetClientDimensions().x;
+	viewport.Height = (float)g_engine->m_window->GetClientDimensions().y;
 	viewport.MinDepth = 0.f;
 	viewport.MaxDepth = 1.f;
 
 	m_deviceContext->RSSetViewports(1, &viewport);
+
+	CameraConstants cameraConstants;
+	cameraConstants.OrthoMinX = camera.GetOrthoBottomLeft().x;
+	cameraConstants.OrthoMinY = camera.GetOrthoBottomLeft().y;
+	cameraConstants.OrthoMinZ = 0.f;
+	cameraConstants.OrthoMaxX = camera.GetOrthoTopRight().x;
+	cameraConstants.OrthoMaxY = camera.GetOrthoTopRight().y;
+	cameraConstants.OrthoMaxZ = 1.f;
+	CopyCPUToGPU(&cameraConstants, sizeof(CameraConstants), m_cameraCBO);
+	BindConstantBuffer(k_cameraConstantsSlot, m_cameraCBO);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -299,6 +362,8 @@ void Renderer::DrawVertexArray(std::vector<Vertex> const& verts) {
 //-----------------------------------------------------------------------------------------------
 void Renderer::DrawVertexBuffer(VertexBuffer* vbo, int vertexCount)
 {
+	SetStatesIfChanged();
+
 	BindVertexBuffer(vbo);
 	m_deviceContext->Draw(vertexCount, 0);
 }
@@ -462,16 +527,31 @@ void Renderer::SetBlendMode(BlendMode blendMode)
 {
 	switch (blendMode)
 	{
+	case BlendMode::OPAQUE:
+		//glBlendFunc(GL_ONE, GL_ZERO);
+		m_desiredBlendMode = BlendMode::OPAQUE;
+		break;
 	case BlendMode::ALPHA:
 		//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		m_desiredBlendMode = BlendMode::ALPHA;
 		break;
 	case BlendMode::ADDITIVE:
 		//glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+		m_desiredBlendMode = BlendMode::ADDITIVE;
 		break;
 	default:
 		ERROR_AND_DIE(Stringf("Unknown / unsupported blend mode #%i", blendMode));
 		break;
 	}
+}
+
+Shader* Renderer::CreateShader(char const* shaderName) {
+	std::string shaderPath = "Data/Shaders/";
+	shaderPath.append(shaderName);
+	shaderPath.append(".hlsl");
+	std::string shaderSource; 
+	FileReadToString(shaderSource, shaderPath);
+	return CreateShader(shaderName, shaderSource.data());
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -603,9 +683,13 @@ bool Renderer::CompileShaderToByteCode(
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::BindShader(Shader* shader) {
-	m_deviceContext->IASetInputLayout(shader->m_inputLayout);
-	m_deviceContext->VSSetShader(shader->m_vertexShader, nullptr, 0);
-	m_deviceContext->PSSetShader(shader->m_pixelShader, nullptr, 0);
+	Shader* shaderToBind = shader;
+	if(shaderToBind == nullptr) {
+		shaderToBind = m_defaultShader;
+	}
+	m_deviceContext->IASetInputLayout(shaderToBind->m_inputLayout);
+	m_deviceContext->VSSetShader(shaderToBind->m_vertexShader, nullptr, 0);
+	m_deviceContext->PSSetShader(shaderToBind->m_pixelShader, nullptr, 0);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -633,4 +717,56 @@ void Renderer::BindVertexBuffer(VertexBuffer* vbo) {
 	unsigned int offset = 0;
 	m_deviceContext->IASetVertexBuffers(0, 1, &vbo->m_buffer, &vbo->m_stride, &offset);
 	m_deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+//-----------------------------------------------------------------------------------------------
+ConstantBuffer* Renderer::CreateConstantBuffer(size_t size) {
+	ConstantBuffer* newBuffer = new ConstantBuffer(size);
+	HRESULT hr;
+	D3D11_BUFFER_DESC bufferDesc = {};
+	bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
+	bufferDesc.ByteWidth = (UINT)size;
+	bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+	bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+
+	hr = m_device->CreateBuffer(&bufferDesc, nullptr, &newBuffer->m_buffer);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create constant buffer");
+	}
+
+	return newBuffer;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::CopyCPUToGPU(const void* data, unsigned int size, ConstantBuffer* cbo) {
+	if (size > cbo->m_size) {
+		ERROR_AND_DIE("Constant buffer size exceeded");
+	}
+	HRESULT hr;
+	D3D11_MAPPED_SUBRESOURCE resource;
+	hr = m_deviceContext->Map(cbo->m_buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to map constant buffer");
+	}
+	memcpy(resource.pData, data, size);
+	m_deviceContext->Unmap(cbo->m_buffer, 0);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::BindConstantBuffer(unsigned int slot, ConstantBuffer* cbo) {
+	m_deviceContext->VSSetConstantBuffers(slot, 1, &cbo->m_buffer);
+	m_deviceContext->PSSetConstantBuffers(slot, 1, &cbo->m_buffer);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetStatesIfChanged()
+{
+	// Blend state
+	ID3D11BlendState* desiredBlendState = m_blendStates[(int)m_desiredBlendMode];
+	if (m_blendState != desiredBlendState) {
+		float blendFactor[4] = { 0.f, 0.f, 0.f, 0.f };
+		UINT sampleMask = 0xffffffff;
+		m_deviceContext->OMSetBlendState(desiredBlendState, blendFactor, sampleMask);
+		m_blendState = desiredBlendState;
+	}
 }
