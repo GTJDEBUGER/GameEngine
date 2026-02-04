@@ -15,6 +15,7 @@ Image::~Image() {
 //-----------------------------------------------------------------------------------------------
 Image::Image(char const* imageFilePath) : m_imageFilePath(imageFilePath) {
 	int numComponents = 0;
+	stbi_set_flip_vertically_on_load(1);
 	unsigned char* imageDataBytes = stbi_load(imageFilePath, &m_dimentions.x, &m_dimentions.y, &numComponents, 0);
 	GUARANTEE_OR_DIE(imageDataBytes != nullptr, Stringf("failed to load image at %s", imageFilePath));
 	int numTexels = m_dimentions.x * m_dimentions.y;
