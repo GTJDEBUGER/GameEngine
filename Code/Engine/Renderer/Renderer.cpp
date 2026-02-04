@@ -14,6 +14,7 @@
 #include "Engine/Core/FileUtils.hpp"
 #include "Engine/Renderer/DefaultShader.hpp"
 #include "Engine/Renderer/ConstantBuffer.hpp"
+#include "Engine/Core/Image.hpp"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -190,14 +191,8 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create OPAQUE blend state");
 	}
 
-	blendDesc.RenderTarget[0].BlendEnable = TRUE;
 	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
 	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
-	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-	blendDesc.RenderTarget[0].SrcBlendAlpha = blendDesc.RenderTarget[0].SrcBlend;
-	blendDesc.RenderTarget[0].DestBlendAlpha = blendDesc.RenderTarget[0].DestBlend;
-	blendDesc.RenderTarget[0].BlendOpAlpha = blendDesc.RenderTarget[0].BlendOp;
-	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 	hr = m_device->CreateBlendState(
 		&blendDesc,
 		&m_blendStates[(int)(BlendMode::ALPHA)]
@@ -206,14 +201,8 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create ALPHA blend state");
 	}
 
-	blendDesc.RenderTarget[0].BlendEnable = TRUE;
 	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
 	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
-	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-	blendDesc.RenderTarget[0].SrcBlendAlpha = blendDesc.RenderTarget[0].SrcBlend;
-	blendDesc.RenderTarget[0].DestBlendAlpha = blendDesc.RenderTarget[0].DestBlend;
-	blendDesc.RenderTarget[0].BlendOpAlpha = blendDesc.RenderTarget[0].BlendOp;
-	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 	hr = m_device->CreateBlendState(
 		&blendDesc,
 		&m_blendStates[(int)(BlendMode::ADDITIVE)]
@@ -221,6 +210,35 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create OPAQUE blend state");
 	}
+
+	//Create default texture
+	Image defaultImage(IntVec2(2, 2), Rgba8(255, 255, 255, 255));
+	m_defaultTexture = CreateTextureFromImage(defaultImage);
+	BindTexture(m_defaultTexture);
+
+	//Set each sampler state
+	D3D11_SAMPLER_DESC samplerDesc = {};
+	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+	samplerDesc.MinLOD = D3D11_FLOAT32_MAX;
+	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::POINT_CLAMP)]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create POINT_CLAMP sampler state");
+	}
+
+	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::BILINEAR_WRAP)]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create BILINEAR_WRAP sampler state");
+	}
+
+	SetSamplerMode(m_desiredSamplerMode);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -335,7 +353,7 @@ void Renderer::EndCamera([[maybe_unused]] Camera const& camera)
 void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes)
 {
 	if (numVertexes > 0 && vertexes != nullptr) {
-		/*
+		/*OpenGl version
 		glBegin(GL_TRIANGLES);
 
 		for (int i = 0; i < numVertexes; i++) {
@@ -401,42 +419,13 @@ Texture* Renderer::CreateOrGetTextureFromFile(char const* imageFilePath)
 	return newTexture;
 }
 
-
 //------------------------------------------------------------------------------------------------
-Texture* Renderer::CreateTextureFromFile(char const* imageFilePath)
-{
-	IntVec2 dimensions = IntVec2(0, 0);		// This will be filled in for us to indicate image width & height
-	int bytesPerTexel = 0;					// ...and how many color components the image had (e.g. 3=RGB=24bit, 4=RGBA=32bit)
-
-	// Load (and decompress) the image RGB(A) bytes from a file on disk into a memory buffer (array of bytes)
-	stbi_set_flip_vertically_on_load(1); // We prefer uvTexCoords has origin (0,0) at BOTTOM LEFT
-	unsigned char* texelData = stbi_load(imageFilePath, &dimensions.x, &dimensions.y, &bytesPerTexel, 0);
-
-	// Check if the load was successful
-	GUARANTEE_OR_DIE(texelData, Stringf("Failed to load image \"%s\"", imageFilePath));
-
-	Texture* newTexture = CreateTextureFromData(imageFilePath, dimensions, bytesPerTexel, texelData);
-
-	// Free the raw image texel data now that we've sent a copy of it down to the GPU to be stored in video memory
-	stbi_image_free(texelData);
-
-	return newTexture;
-}
-
-
-//------------------------------------------------------------------------------------------------
-Texture* Renderer::CreateTextureFromData(char const* name, IntVec2 dimensions, int bytesPerTexel, uint8_t* texelData)
-{
-	// Check if the load was successful
-	GUARANTEE_OR_DIE(texelData, Stringf("CreateTextureFromData failed for \"%s\" - texelData was null!", name));
-	GUARANTEE_OR_DIE(bytesPerTexel >= 3 && bytesPerTexel <= 4, Stringf("CreateTextureFromData failed for \"%s\" - unsupported BPP=%i (must be 3 or 4)", name, bytesPerTexel));
-	GUARANTEE_OR_DIE(dimensions.x > 0 && dimensions.y > 0, Stringf("CreateTextureFromData failed for \"%s\" - illegal texture dimensions (%i x %i)", name, dimensions.x, dimensions.y));
-
+Texture* Renderer::CreateTextureFromImage(Image const& image) {
 	Texture* newTexture = new Texture();
-	newTexture->m_name = name; // NOTE: m_name must be a std::string, otherwise it may point to temporary data!
-	newTexture->m_dimensions = dimensions;
+	newTexture->m_name = image.GetImageFilePath();
+	newTexture->m_dimensions = image.GetDimentions();
 
-	/*
+	/*OpenGL version
 	// Enable OpenGL texturing
 	glEnable(GL_TEXTURE_2D);
 
@@ -476,11 +465,42 @@ Texture* Renderer::CreateTextureFromData(char const* name, IntVec2 dimensions, i
 		bufferFormat,		// Pixel format describing the composition of the pixel data in buffer
 		GL_UNSIGNED_BYTE,	// Pixel color components are unsigned bytes (one byte per color channel/component)
 		texelData);		// Address of the actual pixel data bytes/buffer in system memory
-
-	m_loadedTextures.push_back(newTexture);
 	*/
 
+	//DX11 version
+	D3D11_TEXTURE2D_DESC textureDesc = {};
+	textureDesc.Width = image.GetDimentions().x;
+	textureDesc.Height = image.GetDimentions().y;
+	textureDesc.MipLevels = 1;
+	textureDesc.ArraySize = 1;
+	textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	textureDesc.SampleDesc.Count = 1;
+	textureDesc.Usage = D3D11_USAGE_IMMUTABLE;
+	textureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+	D3D11_SUBRESOURCE_DATA textureData = {};
+	textureData.pSysMem = image.GetRawData();
+	textureData.SysMemPitch = image.GetDimentions().x * sizeof(Rgba8);
+
+	HRESULT hr = m_device->CreateTexture2D(&textureDesc, &textureData, &newTexture->m_texture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE(Stringf("Failed for create texture from image at %s", image.GetImageFilePath().c_str()));
+	}
+
+	hr = m_device->CreateShaderResourceView(newTexture->m_texture, nullptr, &newTexture->m_shaderResourceView);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE(Stringf("Failed for create shader resource view from image at %s", image.GetImageFilePath().c_str()));
+	}
+
+	m_loadedTextures.push_back(newTexture);
 	return newTexture;
+}
+
+//------------------------------------------------------------------------------------------------
+Texture* Renderer::CreateTextureFromFile(char const* imageFilePath)
+{
+	Image image(imageFilePath);
+	return CreateTextureFromImage(image);
 }
 
 
@@ -489,14 +509,16 @@ void Renderer::BindTexture(Texture* texture)
 {
 	if (texture)
 	{
-		/*
+		/* OpenGL version
 		glEnable(GL_TEXTURE_2D);
 		glBindTexture(GL_TEXTURE_2D, texture->m_textureID);
 		*/
+		m_deviceContext->PSSetShaderResources(0, 1, &texture->m_shaderResourceView);
 	}
 	else
 	{
 		//glDisable(GL_TEXTURE_2D);
+		m_deviceContext->PSSetShaderResources(0, 1, &m_defaultTexture->m_shaderResourceView);
 	}
 }
 
@@ -532,24 +554,24 @@ BitmapFont* Renderer::CreateFontFromFile(char const* bitmapFontFilePathWithNoExt
 //-----------------------------------------------------------------------------------------------
 void Renderer::SetBlendMode(BlendMode blendMode)
 {
+	/*OpenGL version
 	switch (blendMode)
 	{
 	case BlendMode::OPAQUE:
-		//glBlendFunc(GL_ONE, GL_ZERO);
-		m_desiredBlendMode = BlendMode::OPAQUE;
+		glBlendFunc(GL_ONE, GL_ZERO);
 		break;
 	case BlendMode::ALPHA:
-		//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		m_desiredBlendMode = BlendMode::ALPHA;
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 		break;
 	case BlendMode::ADDITIVE:
-		//glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-		m_desiredBlendMode = BlendMode::ADDITIVE;
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 		break;
 	default:
 		ERROR_AND_DIE(Stringf("Unknown / unsupported blend mode #%i", blendMode));
 		break;
-	}
+	}*/
+
+	m_desiredBlendMode = blendMode;
 }
 
 Shader* Renderer::CreateShader(char const* shaderName) {
@@ -776,4 +798,18 @@ void Renderer::SetStatesIfChanged()
 		m_deviceContext->OMSetBlendState(desiredBlendState, blendFactor, sampleMask);
 		m_blendState = desiredBlendState;
 	}
+
+	// Sampler state
+	ID3D11SamplerState* desiredSamplerState = m_samplerStates[(int)m_desiredSamplerMode];
+	if (m_samplerState != desiredSamplerState) {
+		m_deviceContext->PSSetSamplers(0, 1, &desiredSamplerState);
+		m_samplerState = desiredSamplerState;
+	}
+
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetSamplerMode(SamplerMode samplerMode)
+{
+	m_desiredSamplerMode = samplerMode;
 }

@@ -5,6 +5,14 @@
 #include "ThirdParty/stb/stb_image.h"
 
 //-----------------------------------------------------------------------------------------------
+Image::Image() {
+}
+
+//-----------------------------------------------------------------------------------------------
+Image::~Image() {
+}
+
+//-----------------------------------------------------------------------------------------------
 Image::Image(char const* imageFilePath) : m_imageFilePath(imageFilePath) {
 	int numComponents = 0;
 	unsigned char* imageDataBytes = stbi_load(imageFilePath, &m_dimentions.x, &m_dimentions.y, &numComponents, 0);
@@ -21,6 +29,12 @@ Image::Image(char const* imageFilePath) : m_imageFilePath(imageFilePath) {
 	}
 
 	stbi_image_free(imageDataBytes);
+}
+
+//----------------------------------------------------------------------------------------------
+Image::Image(IntVec2 size, Rgba8 color) : m_dimentions(size) {
+	int numTexels = m_dimentions.x * m_dimentions.y;
+	m_rgbaTexels.resize(numTexels, color);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -45,4 +59,9 @@ void Image::SetTexelColor(IntVec2 const& texelCoords, Rgba8 const& newColor) {
 	GUARANTEE_OR_DIE(texelCoords.x<m_dimentions.x && texelCoords.y < m_dimentions.y &&
 		texelCoords.x >-1 && texelCoords.y > -1, "Try set texel color out of range");
 	m_rgbaTexels[texelCoords.x + texelCoords.y * m_dimentions.x] = newColor;
+}
+
+//-----------------------------------------------------------------------------------------------
+const void* Image::GetRawData() const {
+	return (const void*)m_rgbaTexels.data();
 }

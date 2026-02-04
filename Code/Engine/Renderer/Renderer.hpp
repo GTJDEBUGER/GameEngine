@@ -17,18 +17,26 @@ struct ID3D11DeviceContext;
 struct IDXGISwapChain;
 struct ID3D11InputLayout;
 struct ID3D11BlendState;
+struct ID3D11SamplerState;
 class Camera;
 class Texture;
 class BitmapFont;
 class Shader;
 class VertexBuffer;
 class ConstantBuffer;
+class Image;
 
 //-----------------------------------------------------------------------------------------------
 enum class BlendMode {
 	OPAQUE,
 	ALPHA,
 	ADDITIVE,
+	COUNT
+};
+
+enum class SamplerMode {
+	POINT_CLAMP,
+	BILINEAR_WRAP,
 	COUNT
 };
 
@@ -57,8 +65,8 @@ public:
 
 	Texture* GetTextureForFileName(char const* imageFilePath);
 	Texture* CreateOrGetTextureFromFile(char const* imageFilePath);
+	Texture* CreateTextureFromImage(Image const& image);
 	Texture* CreateTextureFromFile(char const* imageFilePath);
-	Texture* CreateTextureFromData(char const* name, IntVec2 dimensions, int bytesPerTexel, uint8_t* texelData);
 	void BindTexture(Texture* texture);
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
@@ -85,6 +93,7 @@ public:
 	void BindConstantBuffer(unsigned int slot, ConstantBuffer* cbo);
 
 	void SetStatesIfChanged();
+	void SetSamplerMode(SamplerMode samplerMode);
 
 public:
 	RendererConfig m_config;
@@ -112,4 +121,10 @@ protected:
 	ID3D11BlendState* m_blendState = nullptr;
 	BlendMode m_desiredBlendMode = BlendMode::ALPHA;
 	ID3D11BlendState* m_blendStates[(int)(BlendMode::COUNT)] = {};
+	
+	Texture* m_defaultTexture = nullptr;
+	ID3D11SamplerState* m_samplerState = nullptr;
+	SamplerMode m_desiredSamplerMode = SamplerMode::POINT_CLAMP;
+	ID3D11SamplerState* m_samplerStates[(int)(SamplerMode::COUNT)] = {};
+
 };
