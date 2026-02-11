@@ -28,6 +28,7 @@ struct RaycastResult2D
 
 
 //-----------------------------------------------------------------------------------------------
+double GetClamped(double value, double minValue, double maxValue);
 float GetClamped(float value, float minValue, float maxValue);
 int GetClamped(int value, int minValue, int maxValue);
 float GetClampedZeroToOne(float value);

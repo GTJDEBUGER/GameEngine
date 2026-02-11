@@ -13,6 +13,18 @@
 #include <cmath>
 
 //-----------------------------------------------------------------------------------------------
+double GetClamped(double value, double minValue, double maxValue) {
+	if (value <= maxValue && value >= minValue) {
+		return value;
+	}
+	else if (value > maxValue) {
+		return maxValue;
+	}
+	else {
+		return minValue;
+	}
+}
+
 float GetClamped(float value, float minValue, float maxValue) {
 	if (value <= maxValue && value >= minValue) {
 		return value;

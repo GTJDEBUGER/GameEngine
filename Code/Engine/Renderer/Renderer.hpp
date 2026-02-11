@@ -3,7 +3,7 @@
 #include "Game/EngineBuildPreferences.hpp"
 #include <vector>
 
-#define DX_SAFE_RELEASE
+#define DX_SAFE_RELEASE(x) do { if((x) != nullptr) { (x)->Release(); (x) = nullptr; } } while(0)
 
 //-----------------------------------------------------------------------------------------------
 struct Rgba8;

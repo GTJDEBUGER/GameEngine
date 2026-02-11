@@ -10,13 +10,7 @@ Shader::Shader(const ShaderConfig& config) :
 
 //-----------------------------------------------------------------------------------------------
 Shader::~Shader() {
-	m_vertexShader->Release();
-	m_pixelShader->Release();
-	m_inputLayout->Release();
 
-	m_vertexShader = nullptr;
-	m_pixelShader = nullptr;
-	m_inputLayout = nullptr;
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -26,16 +26,10 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "d3dcompiler.lib")
 
-#if defined(_DEBUG)
-#define ENGINE_DEBUG_RENDER
-#endif
-
 #if defined(ENGINE_DEBUG_RENDER)
 #include <dxgidebug.h>
 #pragma comment(lib, "dxguid.lib")
 #endif
-
-#define DX_SAFE_RELEASE
 
 #if defined(OPAQUE)
 #undef OPAQUE
@@ -242,45 +236,111 @@ void Renderer::Startup()
 }
 
 //-----------------------------------------------------------------------------------------------
+//-----------------------------------------------------------------------------------------------
 void Renderer::Shutdown()
 {
+	// Unbind and flush GPU state first so context doesn't hold references
+	if (m_deviceContext) {
+		m_deviceContext->ClearState();
+		m_deviceContext->Flush();
+	}
+
+	// Release blend states
 	for (int i = 0; i < (int)BlendMode::COUNT; i++) {
-		m_blendStates[i]->Release();
+		DX_SAFE_RELEASE(m_blendStates[i]);
 		m_blendStates[i] = nullptr;
 	}
 	m_blendState = nullptr;
 
+	// Release sampler states
+	for (int i = 0; i < (int)SamplerMode::COUNT; ++i) {
+		DX_SAFE_RELEASE(m_samplerStates[i]);
+		m_samplerStates[i] = nullptr;
+	}
+	m_samplerState = nullptr;
+
+	// Release rasterizer state
+	DX_SAFE_RELEASE(m_rasterizerState);
+
+	// Release render target view
+	DX_SAFE_RELEASE(m_renderTargetView);
+
+	// Release textures (and their SRVs)
+	bool defaultTextureWasInList = false;
+	for (Texture* tex : m_loadedTextures) {
+		if (tex) {
+			if (tex == m_defaultTexture) {
+				defaultTextureWasInList = true;
+			}
+			DX_SAFE_RELEASE(tex->m_shaderResourceView);
+			DX_SAFE_RELEASE(tex->m_texture);
+			delete tex;
+		}
+	}
+	m_loadedTextures.clear();
+
+	// If default texture wasn't part of the list, release it now.
+	// If it was in the list, it has already been deleted above — avoid double-delete.
+	if (m_defaultTexture && !defaultTextureWasInList) {
+		DX_SAFE_RELEASE(m_defaultTexture->m_shaderResourceView);
+		DX_SAFE_RELEASE(m_defaultTexture->m_texture);
+		delete m_defaultTexture;
+	}
+	m_defaultTexture = nullptr;
+
+	// Release shaders (vertex/pixel/input layout) and delete Shader wrappers
+	for (Shader* sh : m_loadedShaders) {
+		if (sh) {
+			DX_SAFE_RELEASE(sh->m_inputLayout);
+			DX_SAFE_RELEASE(sh->m_vertexShader);
+			DX_SAFE_RELEASE(sh->m_pixelShader);
+			delete sh;
+		}
+	}
+	m_loadedShaders.clear();
+	m_currentShader = nullptr;
+	m_defaultShader = nullptr;
+
+	// Release constant buffer used for camera
+	if (m_cameraCBO) {
+		DX_SAFE_RELEASE(m_cameraCBO->m_buffer);
+		delete m_cameraCBO;
+		m_cameraCBO = nullptr;
+	}
+
+	// Delete immediate vertex buffer (assumes VertexBuffer destructor releases its ID3D11Buffer)
 	delete m_immediateVBO;
 	m_immediateVBO = nullptr;
 
-	for (int i = 0; i < m_loadedShaders.size(); i++) {
-		delete m_loadedShaders[i];
-		m_loadedShaders[i] = nullptr;
+	// Release fonts (which likely wrap textures/sprites)
+	for (BitmapFont* f : m_loadedFonts) {
+		delete f;
 	}
+	m_loadedFonts.clear();
 
-	m_rasterizerState->Release();
-	m_renderTargetView->Release();
-	m_swapChain->Release();
-	m_deviceContext->Release();
-	m_device->Release();
+	// Release other D3D objects
+	DX_SAFE_RELEASE(m_swapChain);
 
-	m_rasterizerState = nullptr;
-	m_renderTargetView = nullptr;
-	m_swapChain = nullptr;
-	m_deviceContext = nullptr;
-	m_device = nullptr;
+	// Release device context then device
+	DX_SAFE_RELEASE(m_deviceContext);
+	DX_SAFE_RELEASE(m_device);
 
 #if defined(ENGINE_DEBUG_RENDER)
-	((IDXGIDebug*)m_dxgiDebug)->ReportLiveObjects(
-		DXGI_DEBUG_ALL,
-		(DXGI_DEBUG_RLO_FLAGS)(DXGI_DEBUG_RLO_DETAIL | DXGI_DEBUG_RLO_IGNORE_INTERNAL)
-	);
+	// Report remaining live objects (should be none if release succeeded)
+	if (m_dxgiDebug) {
+		((IDXGIDebug*)m_dxgiDebug)->ReportLiveObjects(
+			DXGI_DEBUG_ALL,
+			(DXGI_DEBUG_RLO_FLAGS)(DXGI_DEBUG_RLO_DETAIL | DXGI_DEBUG_RLO_IGNORE_INTERNAL)
+		);
 
-	((IDXGIDebug*)m_dxgiDebug)->Release();
-	m_dxgiDebug = nullptr;
+		((IDXGIDebug*)m_dxgiDebug)->Release();
+		m_dxgiDebug = nullptr;
+	}
 
-	::FreeLibrary((HMODULE)m_dxgiDebugModule);
-	m_dxgiDebugModule = nullptr;
+	if (m_dxgiDebugModule) {
+		::FreeLibrary((HMODULE)m_dxgiDebugModule);
+		m_dxgiDebugModule = nullptr;
+	}
 #endif
 }
 

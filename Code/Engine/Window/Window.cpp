@@ -28,7 +28,7 @@ void Window::Startup()
 //-----------------------------------------------------------------------------------------------
 void Window::Shutdown()
 {
-
+	
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 		case WM_CLOSE:
 		{
 			FireEvent("quit");
-			//return 0;
+			return 0;
 			// "Consumes" this message (tells Windows "okay, we handled it")
 		}
 
