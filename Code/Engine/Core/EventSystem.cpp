@@ -33,9 +33,22 @@ void EventSystem::EndFrame()
 }
 
 //-----------------------------------------------------------------------------------------------
-void EventSystem::SubscribeEventCallbackFunction(std::string const& eventName, EnventCallbackFunction functionPtr)
+void EventSystem::SubscribeEventCallbackFunction(std::string const& eventName, EnventCallbackFunction functionPtr, std::string eventDescribe, bool isCommand)
 {
 	m_subscriptionListsByEventName[eventName].push_back(functionPtr);
+	if(!eventDescribe.empty()) {
+		m_eventDescribeByEventName[eventName] = eventDescribe;
+	}
+	else {
+		m_eventDescribeByEventName[eventName] = "No description for this event...";
+	}
+
+	if (isCommand) {
+		m_isRegistedAsCommand[eventName] = true;
+	}
+	else {
+		m_isRegistedAsCommand[eventName] = false;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -46,6 +59,11 @@ void EventSystem::UnsubscribeEventCallbackFunction(std::string const& eventName,
 			m_subscriptionListsByEventName[eventName].erase(iter);
 			break;
 		}
+	}
+	if(m_subscriptionListsByEventName[eventName].empty()) {
+		m_subscriptionListsByEventName.erase(eventName);
+		m_eventDescribeByEventName.erase(eventName);
+		m_isRegistedAsCommand.erase(eventName);
 	}
 }
 
@@ -71,6 +89,18 @@ std::map<std::string, SubscriptionList> const& EventSystem::GetAllEventSubscript
 }
 
 //-----------------------------------------------------------------------------------------------
+std::string const& EventSystem::GetEventDescribe(std::string const& eventName)
+{
+	return m_eventDescribeByEventName[eventName];
+}
+
+//-----------------------------------------------------------------------------------------------
+bool EventSystem::IsEventRegistedAsCommand(std::string const& eventName)
+{
+	return m_isRegistedAsCommand[eventName];
+}
+
+//-----------------------------------------------------------------------------------------------
 int EventSystem::FireEvent(std::string const& eventName)
 {
 	EventArgs args;
@@ -78,11 +108,11 @@ int EventSystem::FireEvent(std::string const& eventName)
 }
 
 //-----------------------------------------------------------------------------------------------
-void SubscribeEventCallbackFunction(std::string const& eventName, EnventCallbackFunction functionPtr)
+void SubscribeEventCallbackFunction(std::string const& eventName, EnventCallbackFunction functionPtr, std::string eventDescribe, bool isCommand)
 {
 	if(g_engine!=nullptr && g_engine->m_eventSystem!=nullptr)
 	{
-		g_engine->m_eventSystem->SubscribeEventCallbackFunction(eventName, functionPtr);
+		g_engine->m_eventSystem->SubscribeEventCallbackFunction(eventName, functionPtr, eventDescribe, isCommand);
 	}
 }
 

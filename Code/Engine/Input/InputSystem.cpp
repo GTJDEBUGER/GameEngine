@@ -1,5 +1,8 @@
 #include "Engine/Input/InputSystem.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/EventSystem.hpp"
+#include "Engine/Core/NamedStrings.hpp"
+#include "Engine/Core/Engine.hpp"
 
 #define WIN32_LEAN_AND_MEAN		
 #include <windows.h>
@@ -18,17 +21,23 @@ unsigned char const KEYCODE_F10 = VK_F10;
 unsigned char const KEYCODE_F11 = VK_F11;
 unsigned char const KEYCODE_F12 = VK_F12;
 unsigned char const KEYCODE_ESC = VK_ESCAPE;
-unsigned char const KEYCODE_UPARROW = VK_UP;
-unsigned char const KEYCODE_DOWNARROW = VK_DOWN;
-unsigned char const KEYCODE_LEFTARROW = VK_LEFT;
-unsigned char const KEYCODE_RIGHTARROW = VK_RIGHT;
 unsigned char const KEYCODE_SPACE = VK_SPACE;
-unsigned char const KEYCODE_ENTER = VK_RETURN;
-unsigned char const KEYCODE_BACKSPACEE = VK_BACK;
 unsigned char const KEYCODE_LEFT_MOUSE = VK_LBUTTON;
 unsigned char const KEYCODE_RIGHT_MOUSE = VK_RBUTTON;
 unsigned char const KEYCODE_SHIFT = VK_SHIFT;
 unsigned char const KEYCODE_EQUAL = VK_OEM_PLUS;
+unsigned char const KEYCODE_TILDE = 0xC0; //VK_OEM_3
+unsigned char const KEYCODE_UPARROW = VK_UP;
+unsigned char const KEYCODE_DOWNARROW = VK_DOWN;
+unsigned char const KEYCODE_LEFTARROW = VK_LEFT;
+unsigned char const KEYCODE_RIGHTARROW = VK_RIGHT;
+unsigned char const KEYCODE_ENTER = VK_RETURN;
+unsigned char const KEYCODE_BACKSPACEE = VK_BACK;
+unsigned char const KEYCODE_INSERT = VK_INSERT;
+unsigned char const KEYCODE_DELETE = VK_DELETE;
+unsigned char const KEYCODE_HOME = VK_HOME;
+unsigned char const KEYCODE_END = VK_END;
+
 //-----------------------------------------------------------------------------------------------------
 InputSystem::InputSystem(InputConfig const& config)
 	:m_config(config)
@@ -45,6 +54,8 @@ InputSystem::~InputSystem() {
 
 //-----------------------------------------------------------------------------------------------------
 void InputSystem::Startup() {
+	SubscribeEventCallbackFunction("KeyPressed", &InputSystem_HandleKeyPressed);
+	SubscribeEventCallbackFunction("KeyRelease", &InputSystem_HandleKeyReleased);
 }
 
 //-----------------------------------------------------------------------------------------------------
@@ -84,13 +95,17 @@ bool InputSystem::IsKeyDown(unsigned char keyCode) {
 }
 
 //-----------------------------------------------------------------------------------------------------
-void InputSystem::HandleKeyPressed(unsigned char keyCode) {
-	m_keyStates[keyCode].m_isPressed = true;
+bool InputSystem::InputSystem_HandleKeyPressed(NamedStrings& args) {
+	unsigned char keyCode = static_cast<unsigned char>(args.GetValue("KeyCode", 0));
+	g_engine->m_input->m_keyStates[keyCode].m_isPressed = true;
+	return false;
 }
 
 //-----------------------------------------------------------------------------------------------------
-void InputSystem::HandleKeyReleased(unsigned char keyCode) {
-	m_keyStates[keyCode].m_isPressed = false;
+bool InputSystem::InputSystem_HandleKeyReleased(NamedStrings& args) {
+	unsigned char keyCode = static_cast<unsigned char>(args.GetValue("KeyCode", 0));
+	g_engine->m_input->m_keyStates[keyCode].m_isPressed = false;
+	return false;
 }
 
 //-----------------------------------------------------------------------------------------------------

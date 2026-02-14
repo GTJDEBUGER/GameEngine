@@ -5,11 +5,24 @@
 #include <string>
 
 //-----------------------------------------------------------------------------------------------
+class Renderer;
+class Camera;
+class Timer;
+class NamedStrings;
+
+//-----------------------------------------------------------------------------------------------
 struct DevConsoleConfig {
 	bool m_isEnabled = true;
+	Camera* m_camera = nullptr; //Must have a valid camera
+	float m_fontAspect = 0.7f;
+	int m_lineOnScreen = 33;
+	int m_maxCommandHistory = 128;
+	bool m_startOpen = false;
+	std::string m_fontName = "SquirrelFixedFont";
 };
 
 enum class DevConsoleLineType {
+	INFO_MESSAGE,
 	INFO_DEBUG,
 	INFO_WARNING,
 	INFO_ERROR,
@@ -18,19 +31,13 @@ enum class DevConsoleLineType {
 
 struct DevConsoleLine {
 public:
-	DevConsoleLineType infoType;
-	std::string        text;
-	std::string        timestamp;
-	Rgba8              color = Rgba8(255,255,255,255);
+	DevConsoleLineType m_infoType;
+	std::string        m_text;
+	std::string        m_timestamp;
+	Rgba8              m_color = Rgba8(255,255,255,255);
 
 public:
 	DevConsoleLine(DevConsoleLineType const& type, std::string const& text);
-};
-
-enum class DevConsoleMode {
-	HIDDEN,
-	OPEN_FULL,
-	OPEN_FULL_INPUT,
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -43,36 +50,35 @@ public:
 	void BeginFrame();
 	void EndFrame();
 
+	bool Excute(std::string const& consoleCommandText);
 	void AddLine(DevConsoleLineType const& type, std::string const& text);
-	void Render(AABB2 const& bounds, BitmapFont& font) const;
-	void Excute(std::string const& consoleCommandText);
-	void ResetInputBuffer();
-	void InputToBuffer(char const& inputChar);
-	void RemoveFromInputBuffer();
-	void ExcuteInputBuffer();
-	DevConsoleMode GetMode() const;
-	void SetMode(DevConsoleMode mode);
-	void ToggleMode(DevConsoleMode mode);
+	void Render(AABB2 const& bounds) const;
+	void ToggleOpen();
+	bool IsOpen() const;
 
-	static const Rgba8 INFO_ERROR;
-	static const Rgba8 INFO_WARNING;
-	static const Rgba8 INFO_DEBUG;
-	static const Rgba8 INFO_COMMAND;
-	
-protected:
-	void Render_OpenFull(AABB2 const& bounds, BitmapFont& font, float fontAspect = 1.f) const;
-	void Render_OpenFullInput(AABB2 const& bounds, BitmapFont& font, float fontAspect = 1.f) const;
+	static bool DevConsole_HandleKeyPressed(NamedStrings& args);
+	static bool DevConsole_HandleCharInput(NamedStrings& args);
+	static bool DevConsole_HandlePaste(NamedStrings& args);
+	static bool HandleClearCommand(NamedStrings& args);
+	static bool HandleHelpCommand(NamedStrings& args);
+
+public:
+	static const Rgba8 INFO_ERROR_COLOR;
+	static const Rgba8 INFO_WARNING_COLOR;
+	static const Rgba8 INFO_DEBUG_COLOR;
+	static const Rgba8 INFO_COMMAND_COLOR;
 
 protected:
 	DevConsoleConfig               m_config;
-	DevConsoleMode                 m_mode = DevConsoleMode::HIDDEN;
+	bool                           m_isOpen = false;
 	std::vector<DevConsoleLine>    m_lines;
-	int                            m_curFrameNumber = 0;
-	int                            m_totalFrames = 2;
-	float                          m_secondsPerFrame = 0.5f;
 
 	int                            m_startLineIndex = 0;
 	int                            m_endLineIndex = 0;
-	int                            m_maxRenderLines = 33;
-	std::string                    m_inputBuffer;
+	std::string                    m_inputText;
+	int                            m_insertionPointPosition = 0;
+	bool                           m_insertionPointVisible = true;
+	Timer*                         m_insertionPointBlinkTimer = nullptr;
+	std::vector<std::string>       m_commandHistory;
+	int                            m_commandHistoryIndex = 0;
 };

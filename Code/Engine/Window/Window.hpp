@@ -29,6 +29,7 @@ public:
 	Vec2 GetNormalizedMouseUV();
 	void* GetHwnd() const;
 	IntVec2 GetClientDimensions() const;
+	std::string GetClipboardText() const;
 
 public:
 	WindowConfig m_config;

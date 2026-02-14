@@ -75,6 +75,34 @@ IntVec2 Window::GetClientDimensions() const
 }
 
 //-----------------------------------------------------------------------------------------------
+std::string Window::GetClipboardText() const
+{
+	if (!IsClipboardFormatAvailable(CF_TEXT)) {
+		return "";
+	}
+	
+	std::string clipboardText;
+	if (!OpenClipboard(static_cast<HWND>(m_windowHandle))) {
+		return "";
+	}
+
+	HANDLE clipboardDataHandle = GetClipboardData(CF_TEXT);
+
+	if (clipboardDataHandle != NULL) {
+		if (clipboardDataHandle != NULL) {
+			char* clipboardData = static_cast<char*>(GlobalLock(clipboardDataHandle));
+			if (clipboardData != NULL) {
+				clipboardText = clipboardData;
+				GlobalUnlock(clipboardDataHandle);
+			}
+		}
+	}
+	CloseClipboard();
+
+	return clipboardText;
+}
+
+//-----------------------------------------------------------------------------------------------
 // Handles Windows (Win32) messages/events; i.e. the OS is trying to tell us something happened.
 // This function is called back by Windows whenever we tell it to (by calling DispatchMessage).
 //
@@ -84,6 +112,14 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 {
 	switch (wmMessageCode)
 	{
+		// Raw translated character event (case-sensitive, translated by keyboard layout, respecting modifiers like Shift, etc.)
+		case WM_CHAR: {
+			EventArgs args;
+			args.SetValue("CharCode", Stringf("%d", (unsigned char)wParam));
+			FireEvent("CharInput", args);
+			break;
+		}
+
 		// App close requested via "X" button, or right-click "Close Window" on task bar, or "Close" from system menu, or Alt-F4
 		case WM_CLOSE:
 		{
@@ -95,66 +131,60 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 		// Raw physical keyboard "key-was-just-depressed" event (case-insensitive, not translated)
 		case WM_KEYDOWN:
 		{
-			switch (wParam)
+			//Detect Ctrl+V for paste event
+			bool ctrlDown = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+			if (ctrlDown && (wParam == 'V' || wParam == 'v' || wParam == 0x56))
 			{
-			case VK_OEM_PLUS:
-				g_engine->m_input->HandleKeyPressed('=');
-				break;
-
-			case VK_OEM_MINUS:
-				g_engine->m_input->HandleKeyPressed('-');
-				break;
-
-			default:
-				g_engine->m_input->HandleKeyPressed((unsigned char)wParam);
+				FireEvent("ClipboardPaste");
+				if (g_engine && g_engine->m_devConsole) {
+				}
 				break;
 			}
 
+			EventArgs args;
+			args.SetValue("KeyCode", Stringf("%d", (unsigned char)wParam));
+			FireEvent("KeyPressed", args);
 			break;
 		}
 
 		// Raw physical keyboard "key-was-just-released" event (case-insensitive, not translated)
 		case WM_KEYUP:
 		{
-			switch (wParam)
-			{
-			case VK_OEM_PLUS:
-				g_engine->m_input->HandleKeyReleased('=');
-				break;
-
-			case VK_OEM_MINUS:
-				g_engine->m_input->HandleKeyReleased('-');
-				break;
-
-			default:
-				g_engine->m_input->HandleKeyReleased((unsigned char)wParam);
-				break;
-			}
-
+			EventArgs args;
+			args.SetValue("KeyCode", Stringf("%d", (unsigned char)wParam));
+			FireEvent("KeyRelease", args);
 			break;
 		}
 
 		case WM_LBUTTONDOWN:
 		{
-			g_engine->m_input->HandleKeyPressed(KEYCODE_LEFT_MOUSE);
+			EventArgs args;
+			args.SetValue("KeyCode", Stringf("%d", (unsigned char)KEYCODE_LEFT_MOUSE));
+			FireEvent("KeyPressed", args);
 			break;
 		}
 
 		case WM_LBUTTONUP:
 		{
-			g_engine->m_input->HandleKeyReleased(KEYCODE_LEFT_MOUSE);
+			EventArgs args;
+			args.SetValue("KeyCode", Stringf("%d", (unsigned char)KEYCODE_LEFT_MOUSE));
+			FireEvent("KeyRelease", args);
 			break;
 		}
 
 		case WM_RBUTTONDOWN:
 		{
-			g_engine->m_input->HandleKeyPressed(KEYCODE_RIGHT_MOUSE);
+			EventArgs args;
+			args.SetValue("KeyCode", Stringf("%d", (unsigned char)KEYCODE_RIGHT_MOUSE));
+			FireEvent("KeyPressed", args);
 			break;
 		}
 
 		case WM_RBUTTONUP:
 		{
-			g_engine->m_input->HandleKeyReleased(KEYCODE_RIGHT_MOUSE);
+			EventArgs args;
+			args.SetValue("KeyCode", Stringf("%d", (unsigned char)KEYCODE_RIGHT_MOUSE));
+			FireEvent("KeyRelease", args);
 			break;
 		}
 	}

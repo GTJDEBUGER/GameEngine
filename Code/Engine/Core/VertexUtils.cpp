@@ -63,18 +63,38 @@ void AddVertexsForDisc2D(std::vector<Vertex>& verts, Vec2 discCenter, float disc
 
 //-----------------------------------------------------------------------------------------------
 void AddVertexsForRing2D(std::vector<Vertex>& verts, Vec2 ringCenter, float ringRadius, float thickness, Rgba8 color) {
-	float angleIncrement = 360.f / (float)SHAPE_VERTEXS_SUBDIVISION;
-	Vec2 vertexPos[SHAPE_VERTEXS_SUBDIVISION];
-	for (int i = 0; i < SHAPE_VERTEXS_SUBDIVISION; i++) {
-		float angleDegrees = i * angleIncrement;
-		float x = ringCenter.x + ringRadius * CosDegrees(angleDegrees);
-		float y = ringCenter.y + ringRadius * SinDegrees(angleDegrees);
-		vertexPos[i] = Vec2(x, y);
-		if (i > 0) {
-			AddVertexsForLineSegments2D(verts, LineSegment2(vertexPos[i - 1], vertexPos[i]), thickness, color);
-		}
+	float halfThickness = thickness * 0.5f;
+	float innerRadius = ringRadius - halfThickness;
+	float outerRadius = ringRadius + halfThickness;
+
+	int numSegments = SHAPE_VERTEXS_SUBDIVISION;
+	float angleIncrement = 360.f / (float)numSegments;
+
+	for (int i = 0; i < numSegments; i++) {
+		float currentAngle = i * angleIncrement;
+		float nextAngle = (i + 1) * angleIncrement;
+
+		float u1 = (float)i / (float)numSegments;
+		float u2 = (float)(i + 1) / (float)numSegments;
+
+		Vec3 p1_inner(ringCenter.x + innerRadius * CosDegrees(currentAngle), ringCenter.y + innerRadius * SinDegrees(currentAngle), 0.f);
+		Vec3 p1_outer(ringCenter.x + outerRadius * CosDegrees(currentAngle), ringCenter.y + outerRadius * SinDegrees(currentAngle),0.f);
+		Vec3 p2_inner(ringCenter.x + innerRadius * CosDegrees(nextAngle), ringCenter.y + innerRadius * SinDegrees(nextAngle),0.f);
+		Vec3 p2_outer(ringCenter.x + outerRadius * CosDegrees(nextAngle), ringCenter.y + outerRadius * SinDegrees(nextAngle),0.f);
+
+		Vec2 uv1_inner(u1, 0.f);
+		Vec2 uv1_outer(u1, 1.f);
+		Vec2 uv2_inner(u2, 0.f);
+		Vec2 uv2_outer(u2, 1.f);
+
+		verts.push_back(Vertex(p1_inner, color, uv1_inner));
+		verts.push_back(Vertex(p1_outer, color, uv1_outer));
+		verts.push_back(Vertex(p2_outer, color, uv2_outer));
+
+		verts.push_back(Vertex(p1_inner, color, uv1_inner));
+		verts.push_back(Vertex(p2_outer, color, uv2_outer));
+		verts.push_back(Vertex(p2_inner, color, uv2_inner));
 	}
-	AddVertexsForLineSegments2D(verts, LineSegment2(vertexPos[0], vertexPos[SHAPE_VERTEXS_SUBDIVISION-1]), thickness, color);
 }
 
 //-----------------------------------------------------------------------------------------------

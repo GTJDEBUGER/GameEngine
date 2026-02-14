@@ -2,6 +2,8 @@
 #include "Engine/Input/KeyButtonState.hpp"
 #include "Engine/Input/XboxController.hpp"
 
+class NamedStrings;
+
 
 //-----------------------------------------------------------------------------------------------------
 extern unsigned char const KEYCODE_F1;
@@ -17,17 +19,22 @@ extern unsigned char const KEYCODE_F10;
 extern unsigned char const KEYCODE_F11;
 extern unsigned char const KEYCODE_F12;
 extern unsigned char const KEYCODE_ESC;
-extern unsigned char const KEYCODE_UPARROW;
-extern unsigned char const KEYCODE_DOWNARROW;
-extern unsigned char const KEYCODE_LEFTARROW;
-extern unsigned char const KEYCODE_RIGHTARROW;
 extern unsigned char const KEYCODE_SPACE;
-extern unsigned char const KEYCODE_ENTER;
-extern unsigned char const KEYCODE_BACKSPACEE;
 extern unsigned char const KEYCODE_LEFT_MOUSE;
 extern unsigned char const KEYCODE_RIGHT_MOUSE;
 extern unsigned char const KEYCODE_SHIFT;
 extern unsigned char const KEYCODE_EQUALS;
+extern unsigned char const KEYCODE_TILDE; //VK_OEM_3
+extern unsigned char const KEYCODE_UPARROW;
+extern unsigned char const KEYCODE_DOWNARROW;
+extern unsigned char const KEYCODE_LEFTARROW;
+extern unsigned char const KEYCODE_RIGHTARROW;
+extern unsigned char const KEYCODE_ENTER;
+extern unsigned char const KEYCODE_BACKSPACEE;
+extern unsigned char const KEYCODE_INSERT;
+extern unsigned char const KEYCODE_DELETE;
+extern unsigned char const KEYCODE_HOME;
+extern unsigned char const KEYCODE_END;
 
 //-----------------------------------------------------------------------------------------------------
 constexpr int NUM_KEYCODES = 256;
@@ -51,8 +58,8 @@ public:
 	bool WasKeyJustPressed(unsigned char keyCode);
 	bool WasKeyJustReleased(unsigned char keyCode);
 	bool IsKeyDown(unsigned char keyCode);
-	void HandleKeyPressed(unsigned char keyCode);
-	void HandleKeyReleased(unsigned char keyCode);
+	static bool InputSystem_HandleKeyPressed(NamedStrings& args);
+	static bool InputSystem_HandleKeyReleased(NamedStrings& args);
 	XboxController const& GetController(int controllerID);
 
 	InputConfig m_config;

@@ -32,8 +32,8 @@ public:
 public:
 	EventSystem* m_eventSystem = nullptr;
 	Window*      m_window      = nullptr;
-	DevConsole*  m_devConsole  = nullptr;
 	Renderer*    m_renderer    = nullptr;
 	InputSystem* m_input       = nullptr;
+	DevConsole*  m_devConsole  = nullptr;
 	AudioSystem* m_audio       = nullptr;
-};
+}; 
