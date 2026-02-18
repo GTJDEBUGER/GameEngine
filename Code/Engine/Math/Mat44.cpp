@@ -133,6 +133,41 @@ Mat44 const Mat44::MakeXRotationDegrees(float rotationDegreesAboutX)
 }
 
 //-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakeOrthoProjection(float left, float right, float bottom, float top, float zNear, float zFar)
+{
+	Mat44 orthoProjMat;
+	orthoProjMat.m_values[Ix] = 2.f / (right - left);
+	orthoProjMat.m_values[Jy] = 2.f / (top - bottom);
+	orthoProjMat.m_values[Kz] = 1.f / (zFar - zNear);
+	orthoProjMat.m_values[Tx] = (left + right) / (left - right);
+	orthoProjMat.m_values[Ty] = (bottom + top) / (bottom - top);
+	orthoProjMat.m_values[Tz] = zNear / (zNear - zFar);
+	return orthoProjMat;
+}
+
+//-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakePerspectiveProjection(float fovYDegrees, float aspect, float zNear, float zFar)
+{
+	Mat44 perspectiveProjMat;
+	float c = CosDegrees(fovYDegrees * 0.5f);
+	float s = SinDegrees(fovYDegrees * 0.5f);
+	float scaleY = c / s;
+	float scaleX = scaleY / aspect;
+
+	float scaleZ = zFar / (zFar - zNear);
+	float translateZ = (zNear * zFar) / (zNear - zFar);
+
+	perspectiveProjMat.m_values[Ix] = scaleX;
+	perspectiveProjMat.m_values[Jy] = scaleY;
+	perspectiveProjMat.m_values[Kz] = scaleZ;
+	perspectiveProjMat.m_values[Kw] = 1.f;
+	perspectiveProjMat.m_values[Tz] = translateZ;
+	perspectiveProjMat.m_values[Tw] = 0.f;
+
+	return perspectiveProjMat;
+}
+
+//-----------------------------------------------------------------------------------------------
 Vec2 const Mat44::TransformVectorQuantity2D(Vec2 const& vectorQuantityXY) const
 {
 	float x = m_values[Ix] * vectorQuantityXY.x + m_values[Jx] * vectorQuantityXY.y;
@@ -255,6 +290,19 @@ Vec4 const Mat44::GetTranslation4D() const
 }
 
 //-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::GetOrthonormalInverse() const
+{
+	Mat44 inverse;
+	inverse.m_values[Ix] = m_values[Ix]; inverse.m_values[Iy] = m_values[Jx]; inverse.m_values[Iz] = m_values[Kx];
+	inverse.m_values[Jx] = m_values[Iy]; inverse.m_values[Jy] = m_values[Jy]; inverse.m_values[Jz] = m_values[Ky];
+	inverse.m_values[Kx] = m_values[Iz]; inverse.m_values[Ky] = m_values[Jz]; inverse.m_values[Kz] = m_values[Kz];
+	inverse.m_values[Tx] = -(inverse.m_values[Ix] * m_values[Tx] + inverse.m_values[Jx] * m_values[Ty] + inverse.m_values[Kx] * m_values[Tz]);
+	inverse.m_values[Ty] = -(inverse.m_values[Iy] * m_values[Tx] + inverse.m_values[Jy] * m_values[Ty] + inverse.m_values[Ky] * m_values[Tz]);
+	inverse.m_values[Tz] = -(inverse.m_values[Iz] * m_values[Tx] + inverse.m_values[Jz] * m_values[Ty] + inverse.m_values[Kz] * m_values[Tz]);
+	return inverse;
+}
+
+//-----------------------------------------------------------------------------------------------
 void Mat44::SetTranslation2D(Vec2 const& translationXY)
 {
 	m_values[Tx] = translationXY.x;
@@ -308,6 +356,31 @@ void Mat44::SetIJKT4D(Vec4 const& iBasis4D, Vec4 const& jBasis4D, Vec4 const& kB
 	m_values[Jx] = jBasis4D.x;      m_values[Jy] = jBasis4D.y;      m_values[Jz] = jBasis4D.z;      m_values[Jw] = jBasis4D.w;
 	m_values[Kx] = kBasis4D.x;      m_values[Ky] = kBasis4D.y;      m_values[Kz] = kBasis4D.z;      m_values[Kw] = kBasis4D.w;
 	m_values[Tx] = translation4D.x; m_values[Ty] = translation4D.y; m_values[Tz] = translation4D.z; m_values[Tw] = translation4D.w;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Mat44::Transpose()
+{
+	float temp;
+	temp = m_values[Iy]; m_values[Iy] = m_values[Jx]; m_values[Jx] = temp;
+	temp = m_values[Iz]; m_values[Iz] = m_values[Kx]; m_values[Kx] = temp;
+	temp = m_values[Iw]; m_values[Iw] = m_values[Tx]; m_values[Tx] = temp;
+
+	temp = m_values[Jz]; m_values[Jz] = m_values[Ky]; m_values[Ky] = temp;
+	temp = m_values[Jw]; m_values[Jw] = m_values[Ty]; m_values[Ty] = temp;
+	temp = m_values[Kw]; m_values[Kw] = m_values[Tz]; m_values[Tz] = temp;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Mat44::Orthonormalize_XFwd_YLeft_ZUp()
+{
+	Vec3 iBasis3D = GetIBasis3D();
+	Vec3 jBasis3D = GetJBasis3D();
+	Vec3 kBasis3D = GetKBasis3D();
+	iBasis3D = iBasis3D.GetNormalized();
+	kBasis3D = (kBasis3D - DotProduct3D(kBasis3D, iBasis3D)*iBasis3D).GetNormalized();
+	jBasis3D = (jBasis3D - DotProduct3D(jBasis3D, iBasis3D)*iBasis3D - DotProduct3D(jBasis3D, kBasis3D)*kBasis3D).GetNormalized();
+	SetIJK3D(iBasis3D, jBasis3D, kBasis3D);
 }
 
 //-----------------------------------------------------------------------------------------------
