@@ -62,3 +62,13 @@ Rgba8 const Rgba8::Blend4Color(Rgba8 color1, Rgba8 color2, Rgba8 color3, Rgba8 c
 		static_cast<unsigned char>(newA * 0.25f)
 	);
 }
+
+//-----------------------------------------------------------------------------------------------
+Rgba8 const Rgba8::WHITE   = Rgba8(255, 255, 255);
+Rgba8 const Rgba8::BLACK   = Rgba8(0,   0,   0);
+Rgba8 const Rgba8::RED     = Rgba8(255, 0,   0);
+Rgba8 const Rgba8::YELLOW  = Rgba8(255, 255, 0);
+Rgba8 const Rgba8::GREEN   = Rgba8(0,   255, 0);
+Rgba8 const Rgba8::CYAN    = Rgba8(0,   255, 255);
+Rgba8 const Rgba8::BLUE    = Rgba8(0,   0,   255);
+Rgba8 const Rgba8::MEGENTA = Rgba8(255, 0,   255);

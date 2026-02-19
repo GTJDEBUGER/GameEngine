@@ -13,6 +13,7 @@ public:
 	Mat44 GetAsMatrix_IFwd_JLeft_KUp() const;
 
 	void operator += (EulerAngles const& anglesToAdd);
+	EulerAngles const operator *(float uniformScale) const;
 	friend EulerAngles const Interpolate(EulerAngles const& from, EulerAngles const& to, float lerpFraction);
 	
 public:

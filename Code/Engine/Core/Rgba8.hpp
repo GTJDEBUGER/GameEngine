@@ -19,4 +19,13 @@ public:
 
 	static Rgba8 const Blend3Color(Rgba8 color1, Rgba8 color2, Rgba8 color3);
 	static Rgba8 const Blend4Color(Rgba8 color1, Rgba8 color2, Rgba8 color3, Rgba8 color4);
+
+	static Rgba8 const WHITE;
+	static Rgba8 const BLACK;
+	static Rgba8 const RED;
+	static Rgba8 const YELLOW;
+	static Rgba8 const GREEN;
+	static Rgba8 const CYAN;
+	static Rgba8 const BLUE;
+	static Rgba8 const MEGENTA;
 };

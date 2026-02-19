@@ -26,4 +26,6 @@ public:
 	void SetCenter(Vec2 const& newCenter);
 	void SetDimensions(Vec2 const& newDimensions);
 	void StretchToIncludePoint(Vec2 const& point);
+
+	static AABB2 const ZERO_TO_ONE;
 };

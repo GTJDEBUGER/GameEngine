@@ -93,3 +93,6 @@ void AABB2::StretchToIncludePoint(Vec2 const& point) {
 		m_maxs.y = point.y;
 	}
 }
+
+//-----------------------------------------------------------------------------------------------
+AABB2 const AABB2::ZERO_TO_ONE = AABB2(0,0,1,1);

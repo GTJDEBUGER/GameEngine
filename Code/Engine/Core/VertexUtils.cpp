@@ -3,7 +3,6 @@
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/LineSegment2.hpp"
-#include "Engine/Math/AABB2.hpp"
 #include "Engine/Math/OBB2.hpp"
 #include "Engine/Math/Capsule2.hpp"
 #include "Engine/Math/Triangle2.hpp"
@@ -246,4 +245,19 @@ void AddVertsForArrow2D(std::vector<Vertex>& verts, Vec2 tailPos, Vec2 tipPos, f
 	verts.push_back(arrowTriangle1);
 	verts.push_back(arrowTriangle2);
 	verts.push_back(arrowTriangle3);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForQuad3D(std::vector<Vertex>& verts, const Vec3& bottomLeft, const Vec3& bottomRight, const Vec3& topRight, const Vec3& topLeft, const Rgba8& color, const AABB2& UVs) {
+	Vertex bottomLeftVertex(bottomLeft, color, UVs.m_mins);
+	Vertex bottomRightVertex(bottomRight, color, Vec2(UVs.m_maxs.x,UVs.m_mins.y));
+	Vertex topRightVertex(topRight, color, UVs.m_maxs);
+	Vertex topLeftVertex(topLeft, color, Vec2(UVs.m_mins.x,UVs.m_maxs.y));
+
+	verts.push_back(topLeftVertex);
+	verts.push_back(topRightVertex);
+	verts.push_back(bottomLeftVertex);
+	verts.push_back(bottomLeftVertex);
+	verts.push_back(topRightVertex);
+	verts.push_back(bottomRightVertex);
 }

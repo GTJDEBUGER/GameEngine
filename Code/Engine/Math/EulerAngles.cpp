@@ -71,6 +71,11 @@ void EulerAngles::operator += (EulerAngles const& anglesToAdd)
 }
 
 //-----------------------------------------------------------------------------------------------
+EulerAngles const EulerAngles::operator *(float uniformScale) const {
+	return EulerAngles(m_yawDegrees*uniformScale, m_pitchDegrees*uniformScale, m_rollDegrees*uniformScale);
+}
+
+//-----------------------------------------------------------------------------------------------
 EulerAngles const Interpolate(EulerAngles const& from, EulerAngles const& to, float lerpFraction)
 {
 	float shortestYawDisp = GetShortestAngularDispDegrees(from.m_yawDegrees, to.m_yawDegrees);
