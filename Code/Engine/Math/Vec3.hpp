@@ -15,6 +15,10 @@ public:
 	Vec3(Vec3 const& copyFrom);							    // copy constructor (from another vec3)
 	explicit Vec3(float initialX, float initialY, float initialZ);	// explicit constructor (from x, y, z)
 	
+	// Static methods
+	static Vec3 const MakeFromPolarDegrees(float pitchDegrees, float yawDegrees, float length = 1.f);
+	static Vec3 const MakeFromPolarRadians(float pitchRadians, float yawRadians, float length=1.f);
+
 	// Accessors (const)
 	float		GetLength() const;
 	float       GetLengthXY() const;

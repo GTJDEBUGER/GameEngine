@@ -25,7 +25,8 @@ struct Mat44 {
 	static Mat44 const MakeYRotationDegrees(float rotationDegreesAboutY);
 	static Mat44 const MakeXRotationDegrees(float rotationDegreesAboutX);
 	static Mat44 const MakeOrthoProjection(float left, float right, float bottom, float top, float zNear, float zFar);
-	static Mat44 const MakePerspectiveProjection(float fovYDegrees, float aspect, float zNear, float zFar);
+	static Mat44 const MakePerspProjection(float fovYDegrees, float aspect, float zNear, float zFar);
+	static Mat44 const MakeDXRendererMat();
 
 	Vec2 const         TransformVectorQuantity2D(Vec2 const& vectorQuantityXY) const;
 	Vec3 const         TransformVectorQuantity3D(Vec3 const& vectorQuantityXYZ) const;

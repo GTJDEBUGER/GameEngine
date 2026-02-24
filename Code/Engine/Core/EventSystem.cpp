@@ -70,6 +70,9 @@ void EventSystem::UnsubscribeEventCallbackFunction(std::string const& eventName,
 //-----------------------------------------------------------------------------------------------
 int EventSystem::FireEvent(std::string const& eventName, EventArgs& args)
 {
+	if (m_subscriptionListsByEventName.find(eventName) == m_subscriptionListsByEventName.end()) {
+		return 0;
+	}
 	int returnCount = 0;
 	for (int i = 0; i < m_subscriptionListsByEventName[eventName].size(); i++) {
 		if (m_subscriptionListsByEventName[eventName][i] != nullptr) {

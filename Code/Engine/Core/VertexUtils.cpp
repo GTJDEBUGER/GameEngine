@@ -6,6 +6,7 @@
 #include "Engine/Math/OBB2.hpp"
 #include "Engine/Math/Capsule2.hpp"
 #include "Engine/Math/Triangle2.hpp"
+#include "Engine/Math/AABB3.hpp"
 
 //-----------------------------------------------------------------------------------------------
 void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
@@ -112,7 +113,7 @@ void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rg
 }
 
 //-----------------------------------------------------------------------------------------------
-void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 tintColor, AABB2 spriteUV) {
+void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 tintColor, AABB2 const& spriteUV) {
 	Vertex topLeft(Vec3(alignedBox.m_mins.x, alignedBox.m_maxs.y, 0.f), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_maxs.y));
 	Vertex topRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_maxs.y, 0.f), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_maxs.y));
 	Vertex downRight(Vec3(alignedBox.m_maxs.x, alignedBox.m_mins.y, 0.f), tintColor, Vec2(spriteUV.m_maxs.x, spriteUV.m_mins.y));
@@ -139,7 +140,7 @@ void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgb
 }
 
 //-----------------------------------------------------------------------------------------------
-void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 tintColor, AABB2 spriteUV) {
+void AddVertexsForOBB2D(std::vector<Vertex>& verts, OBB2 const& orientedBox, Rgba8 tintColor, AABB2 const& spriteUV) {
 	Vec2 cornerPoints[4];
 	orientedBox.GetCornerPoints(cornerPoints);
 	verts.push_back(Vertex(cornerPoints[0].GetVec3(), tintColor, Vec2(spriteUV.m_mins.x, spriteUV.m_maxs.y)));
@@ -248,7 +249,7 @@ void AddVertsForArrow2D(std::vector<Vertex>& verts, Vec2 tailPos, Vec2 tipPos, f
 }
 
 //----------------------------------------------------------------------------------------------
-void AddVertexForQuad3D(std::vector<Vertex>& verts, const Vec3& bottomLeft, const Vec3& bottomRight, const Vec3& topRight, const Vec3& topLeft, const Rgba8& color, const AABB2& UVs) {
+void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft, Rgba8 const& color, AABB2 const& UVs) {
 	Vertex bottomLeftVertex(bottomLeft, color, UVs.m_mins);
 	Vertex bottomRightVertex(bottomRight, color, Vec2(UVs.m_maxs.x,UVs.m_mins.y));
 	Vertex topRightVertex(topRight, color, UVs.m_maxs);
@@ -260,4 +261,111 @@ void AddVertexForQuad3D(std::vector<Vertex>& verts, const Vec3& bottomLeft, cons
 	verts.push_back(bottomLeftVertex);
 	verts.push_back(topRightVertex);
 	verts.push_back(bottomRightVertex);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 nXnYnZ = bounds.m_mins;
+	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 nXpYnZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 nXpYpZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 pXnYpZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 pXnYnZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 pXpYnZ = Vec3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 pXpYpZ = bounds.m_maxs;
+	
+	//+X
+	AddVertexForQuad3D(
+		verts,
+		pXnYpZ,
+		pXnYnZ,
+		pXpYnZ,
+		pXpYpZ,
+		color,
+		UVs
+	);
+	//-X
+	AddVertexForQuad3D(
+		verts,
+		nXnYnZ,
+		nXnYpZ,
+		nXpYpZ,
+		nXpYnZ,
+		color,
+		UVs
+	);
+	//+Y
+	AddVertexForQuad3D(
+		verts,
+		nXpYpZ,
+		pXpYpZ,
+		pXpYnZ,
+		nXpYnZ,
+		color,
+		UVs
+	);
+	//-Y
+	AddVertexForQuad3D(
+		verts,
+		nXnYnZ,
+		pXnYnZ,
+		pXnYpZ,
+		nXnYpZ,
+		color,
+		UVs
+	);
+	//+Z
+	AddVertexForQuad3D(
+		verts,
+		nXnYpZ,
+		pXnYpZ,
+		pXpYpZ,
+		nXpYpZ,
+		color,
+		UVs
+	);
+	//-Z
+	AddVertexForQuad3D(
+		verts,
+		pXnYnZ,
+		nXnYnZ,
+		nXpYnZ,
+		pXpYnZ,
+		color,
+		UVs
+	);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, Rgba8 const& color, AABB2 const& Uvs, int numSlices, int numStacks) {
+	float pitchStep = 180.0f / (float)numStacks;
+	float yawStep = 360.0f / (float)numSlices;
+
+	for (int stackIdx = 0; stackIdx < numStacks; ++stackIdx) {
+		float latStart = -90.0f + (float)stackIdx * pitchStep;
+		float latEnd = latStart + pitchStep;
+
+		for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+			float lonStart = (float)sliceIdx * yawStep;
+			float lonEnd = lonStart + yawStep;
+
+			Vec3 posBL = center + Vec3::MakeFromPolarDegrees(latStart, lonStart, radius);
+			Vec3 posBR = center + Vec3::MakeFromPolarDegrees(latStart, lonEnd, radius);
+			Vec3 posTL = center + Vec3::MakeFromPolarDegrees(latEnd, lonStart, radius);
+			Vec3 posTR = center + Vec3::MakeFromPolarDegrees(latEnd, lonEnd, radius);
+
+			float uLeft = RangeMap((float)sliceIdx, 0.f, (float)numSlices, Uvs.m_mins.x, Uvs.m_maxs.x);
+			float uRight = RangeMap((float)sliceIdx + 1, 0.f, (float)numSlices, Uvs.m_mins.x, Uvs.m_maxs.x);
+			float vBot = RangeMap((float)stackIdx, 0.f, (float)numStacks, Uvs.m_mins.y, Uvs.m_maxs.y);
+			float vTop = RangeMap((float)stackIdx + 1, 0.f, (float)numStacks, Uvs.m_mins.y, Uvs.m_maxs.y);
+
+			verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+			verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+			verts.push_back(Vertex(posBR, color, Vec2(uRight, vBot)));
+
+			verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+			verts.push_back(Vertex(posTL, color, Vec2(uLeft, vTop)));
+			verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+		}
+	}
 }

@@ -44,20 +44,6 @@ void Window::EndFrame()
 }
 
 //-----------------------------------------------------------------------------------------------
-Vec2 Window::GetNormalizedMouseUV() {
-	HWND windowHandle = static_cast<HWND>(m_windowHandle);
-	POINT cursorCoords;
-	RECT clientRect;
-	GetCursorPos(&cursorCoords);
-	ScreenToClient(windowHandle, &cursorCoords);
-	GetClientRect(windowHandle, &clientRect);
-	float cursorX = static_cast<float>(cursorCoords.x) / static_cast<float>(clientRect.right);
-	float cursorY = static_cast<float>(cursorCoords.y) / static_cast<float>(clientRect.bottom);
-	
-	return Vec2(cursorX, 1.f-cursorY);
-}
-
-//-----------------------------------------------------------------------------------------------
 void* Window::GetHwnd() const
 {
 	return m_windowHandle;
@@ -187,6 +173,12 @@ LRESULT CALLBACK WindowsMessageHandlingProcedure(HWND windowHandle, UINT wmMessa
 			FireEvent("KeyRelease", args);
 			break;
 		}
+
+		case WM_ACTIVATE:
+		{
+			g_engine->m_window->m_isWindowFocus = (LOWORD(wParam) != WA_INACTIVE);
+		}
+		break;
 	}
 
 	// Send back to Windows any unhandled/unconsumed messages we want other apps to see (e.g. play/pause in music apps, etc.)

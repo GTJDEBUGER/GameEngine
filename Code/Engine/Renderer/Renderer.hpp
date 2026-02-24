@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Game/EngineBuildPreferences.hpp"
+#include "Engine/Math/Mat44.hpp"
+#include "Engine/Core/Rgba8.hpp"
 #include <vector>
 
 #define DX_SAFE_RELEASE(x) do { if((x) != nullptr) { (x)->Release(); (x) = nullptr; } } while(0)
@@ -10,6 +12,7 @@ struct Rgba8;
 struct Vertex;
 struct Vec2;
 struct IntVec2;
+struct Mat44;
 struct ID3D11RasterizerState;
 struct ID3D11RenderTargetView;
 struct ID3D11Device;
@@ -18,6 +21,9 @@ struct IDXGISwapChain;
 struct ID3D11InputLayout;
 struct ID3D11BlendState;
 struct ID3D11SamplerState;
+struct ID3D11DepthStencilState;
+struct ID3D11DepthStencilView;
+struct ID3D11Texture2D;
 class Camera;
 class Texture;
 class BitmapFont;
@@ -40,8 +46,25 @@ enum class SamplerMode {
 	COUNT
 };
 
+enum class RasterizerMode {
+	SOLID_CULL_NONE,
+	SOLID_CULL_BACK,
+	WIREFRAME_CULL_NONE,
+	WIREFRAME_CULL_BACK,
+	COUNT
+};
+
+enum class DepthMode {
+	DISABLED,
+	READ_ONLY_ALWAYS,
+	READ_ONLY_LESS_EQUAL,
+	READ_WRITE_LESS_EQUAL,
+	COUNT
+};
+
 struct RendererConfig {
 	bool m_isEnabled = true;
+	int m_msaaLevel = 8;
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -71,7 +94,7 @@ public:
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
-	void SetBlendMode(BlendMode blendMode);
+	
 
 	Shader* CreateShader(char const* shaderName);
 	Shader* CreateShader(char const* shaderName, char const* shaderSource);
@@ -93,7 +116,14 @@ public:
 	void BindConstantBuffer(unsigned int slot, ConstantBuffer* cbo);
 
 	void SetStatesIfChanged();
+	void SetBlendMode(BlendMode blendMode);
 	void SetSamplerMode(SamplerMode samplerMode);
+	void SetRasterizerMode(RasterizerMode rasterizerMode);
+	void SetDepthMode(DepthMode depthMode);
+	void SetModelConstants(
+		const Mat44& modelToWorldTransform = Mat44(),
+		const Rgba8& modelColor = Rgba8::WHITE
+	);
 
 public:
 	RendererConfig m_config;
@@ -101,9 +131,9 @@ public:
 	std::vector<BitmapFont*> m_loadedFonts;
 	VertexBuffer* m_immediateVBO = nullptr;
 	ConstantBuffer* m_cameraCBO = nullptr;
+	ConstantBuffer* m_modelCBO = nullptr;
 
 protected:
-	ID3D11RasterizerState* m_rasterizerState = nullptr;
 	ID3D11RenderTargetView* m_renderTargetView = nullptr;
 	ID3D11Device* m_device = nullptr;
 	ID3D11DeviceContext* m_deviceContext = nullptr;
@@ -127,4 +157,16 @@ protected:
 	SamplerMode m_desiredSamplerMode = SamplerMode::POINT_CLAMP;
 	ID3D11SamplerState* m_samplerStates[(int)(SamplerMode::COUNT)] = {};
 
+	ID3D11RasterizerState* m_rasterizerState = nullptr;
+	RasterizerMode m_desiredRasterizerMode = RasterizerMode::SOLID_CULL_BACK;
+	ID3D11RasterizerState* m_rasterizerStates[(int)(RasterizerMode::COUNT)] = {};
+
+	ID3D11Texture2D* m_depthStencilTexture = nullptr;
+	ID3D11DepthStencilView* m_depthStencilDSV = nullptr;
+	ID3D11DepthStencilState* m_depthStencilState = nullptr;
+	DepthMode m_desiredDepthMode = DepthMode::READ_WRITE_LESS_EQUAL;
+	ID3D11DepthStencilState* m_depthStencilStates[(int)(DepthMode::COUNT)] = {};
+
+	ID3D11Texture2D* m_msaaRenderTargetTexture = nullptr;
+	ID3D11RenderTargetView* m_msaaRenderTargetView = nullptr;
 };

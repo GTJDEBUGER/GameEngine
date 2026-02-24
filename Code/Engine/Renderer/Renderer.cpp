@@ -10,11 +10,11 @@
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Shader.hpp"
 #include "Engine/Renderer/VertexBuffer.hpp"
-#include "ThirdParty/stb/stb_image.h"
 #include "Engine/Core/FileUtils.hpp"
 #include "Engine/Renderer/DefaultShader.hpp"
 #include "Engine/Renderer/ConstantBuffer.hpp"
 #include "Engine/Core/Image.hpp"
+#include "ThirdParty/stb/stb_image.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -36,20 +36,23 @@
 #endif
 
 //-----------------------------------------------------------------------------------------------
-//should be local here?
+//should be here?
 struct CameraConstants
 {
-	float OrthoMinX;
-	float OrthoMinY;
-	float OrthoMinZ;
-	float OrthoMaxX;
-	float OrthoMaxY;
-	float OrthoMaxZ;
-	float pad0;
-	float pad1;
+	Mat44 WorldToCameraTransform;
+	Mat44 CameraToRendererTransform;
+	Mat44 RendererToClipTransform;
 };
 
-static const int k_cameraConstantsSlot = 2;
+static const int cameraConstantsSlot = 2;
+
+struct ModelConstants
+{
+	Mat44 ModelToWorldTransform;
+	float ModelColor[4];
+};
+
+static const int modelConstantsSlot = 3;
 
 //-----------------------------------------------------------------------------------------------
 Renderer::Renderer(RendererConfig const& config)
@@ -154,18 +157,38 @@ void Renderer::Startup()
 	rasterizerDesc.SlopeScaledDepthBias = 0.f;
 	rasterizerDesc.DepthClipEnable = true;
 	rasterizerDesc.ScissorEnable = false;
-	rasterizerDesc.MultisampleEnable = false;
+	rasterizerDesc.MultisampleEnable = true;
 	rasterizerDesc.AntialiasedLineEnable = true;
 
-	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerState);
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::SOLID_CULL_NONE]);
 	if (!SUCCEEDED(hr)) {
-		ERROR_AND_DIE("Failed to create rasterizer state");
+		ERROR_AND_DIE("Failed to create SOLID_CULL_NONE rasterizer state");
 	}
 
-	m_deviceContext->RSSetState(m_rasterizerState);
+	rasterizerDesc.CullMode = D3D11_CULL_BACK;
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::SOLID_CULL_BACK]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create SOLID_CULL_BACK rasterizer state");
+	}
 
-	//Create camera constant buffer
+	rasterizerDesc.FillMode = D3D11_FILL_WIREFRAME;
+	rasterizerDesc.CullMode = D3D11_CULL_NONE;
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::WIREFRAME_CULL_NONE]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create WIREFRAME_CULL_NONE rasterizer state");
+	}
+
+	rasterizerDesc.CullMode = D3D11_CULL_BACK;
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::WIREFRAME_CULL_BACK]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create WIREFRAME_CULL_BACK rasterizer state");
+	}
+
+	SetRasterizerMode(m_desiredRasterizerMode);
+
+	//Constant buffers
 	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
+	m_modelCBO = CreateConstantBuffer(sizeof(ModelConstants));
 
 	//Set each blend mode states
 	D3D11_BLEND_DESC blendDesc = {};
@@ -202,8 +225,10 @@ void Renderer::Startup()
 		&m_blendStates[(int)(BlendMode::ADDITIVE)]
 	);
 	if (!SUCCEEDED(hr)) {
-		ERROR_AND_DIE("Failed to create OPAQUE blend state");
+		ERROR_AND_DIE("Failed to create ADDITIVE blend state");
 	}
+
+	SetBlendMode(m_desiredBlendMode);
 
 	//Create default texture
 	Image defaultImage(IntVec2(2, 2), Rgba8(255, 255, 255, 255));
@@ -233,12 +258,93 @@ void Renderer::Startup()
 	}
 
 	SetSamplerMode(m_desiredSamplerMode);
+
+	//Create depth stencil texture and view
+	D3D11_TEXTURE2D_DESC depthTextureDesc = {};
+	depthTextureDesc.Width = g_engine->m_window->GetClientDimensions().x;
+	depthTextureDesc.Height = g_engine->m_window->GetClientDimensions().y;
+	depthTextureDesc.MipLevels = 1;
+	depthTextureDesc.ArraySize = 1;
+	depthTextureDesc.Usage = D3D11_USAGE_DEFAULT;
+	depthTextureDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthTextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+	depthTextureDesc.SampleDesc.Count = m_config.m_msaaLevel;
+
+	hr = m_device->CreateTexture2D(&depthTextureDesc, nullptr, &m_depthStencilTexture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil texture");
+	}
+
+	hr = m_device->CreateDepthStencilView(m_depthStencilTexture, nullptr, &m_depthStencilDSV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil view");
+	}
+
+	//Create depth stencil states
+	D3D11_DEPTH_STENCIL_DESC depthStencilDesc = {};
+	hr = m_device->CreateDepthStencilState(&depthStencilDesc, &m_depthStencilStates[(int)DepthMode::DISABLED]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil state: DISABLE");
+	}
+	depthStencilDesc.DepthEnable = true;
+	depthStencilDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+	depthStencilDesc.DepthFunc = D3D11_COMPARISON_ALWAYS;
+	hr = m_device->CreateDepthStencilState(&depthStencilDesc, &m_depthStencilStates[(int)DepthMode::READ_ONLY_ALWAYS]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil state: READ_ONLY_ALWAYS");
+	}
+
+	depthStencilDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+	hr = m_device->CreateDepthStencilState(&depthStencilDesc, &m_depthStencilStates[(int)DepthMode::READ_ONLY_LESS_EQUAL]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil state: READ_ONLY_LESS_EQUAL");
+	}
+
+	depthStencilDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+	hr = m_device->CreateDepthStencilState(&depthStencilDesc, &m_depthStencilStates[(int)DepthMode::READ_WRITE_LESS_EQUAL]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil state: READ_WRITE_LESS_EQUAL");
+	}
+
+	SetDepthMode(m_desiredDepthMode);
+
+	//Create MSAA render target texture and view
+	D3D11_TEXTURE2D_DESC msaaDesc = {};
+	msaaDesc.Width = g_engine->m_window->GetClientDimensions().x;
+	msaaDesc.Height = g_engine->m_window->GetClientDimensions().y;
+	msaaDesc.MipLevels = 1;
+	msaaDesc.ArraySize = 1;
+	msaaDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	msaaDesc.SampleDesc.Count = m_config.m_msaaLevel;      //4x MSAA
+	msaaDesc.SampleDesc.Quality = 0;
+	msaaDesc.Usage = D3D11_USAGE_DEFAULT;
+	msaaDesc.BindFlags = D3D11_BIND_RENDER_TARGET;
+
+	hr = m_device->CreateTexture2D(&msaaDesc, nullptr, &m_msaaRenderTargetTexture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create msaa render target texture");
+	}
+	hr = m_device->CreateRenderTargetView(m_msaaRenderTargetTexture, nullptr, &m_msaaRenderTargetView);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create msaa render target view");
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
-//-----------------------------------------------------------------------------------------------
 void Renderer::Shutdown()
 {
+	//Remove MSAA render target texture and view
+	DX_SAFE_RELEASE(m_msaaRenderTargetTexture);
+	m_msaaRenderTargetTexture = nullptr;
+	DX_SAFE_RELEASE(m_msaaRenderTargetView);
+	m_msaaRenderTargetView = nullptr;
+
+	//Remove depth texture and view
+	DX_SAFE_RELEASE(m_depthStencilTexture);
+	m_depthStencilTexture = nullptr;
+	DX_SAFE_RELEASE(m_depthStencilDSV);
+	m_depthStencilDSV = nullptr;
+
 	// Unbind and flush GPU state first so context doesn't hold references
 	if (m_deviceContext) {
 		m_deviceContext->ClearState();
@@ -253,14 +359,25 @@ void Renderer::Shutdown()
 	m_blendState = nullptr;
 
 	// Release sampler states
-	for (int i = 0; i < (int)SamplerMode::COUNT; ++i) {
+	for (int i = 0; i < (int)SamplerMode::COUNT; i++) {
 		DX_SAFE_RELEASE(m_samplerStates[i]);
 		m_samplerStates[i] = nullptr;
 	}
 	m_samplerState = nullptr;
 
 	// Release rasterizer state
-	DX_SAFE_RELEASE(m_rasterizerState);
+	for (int i = 0; i < (int)RasterizerMode::COUNT; i++) {
+		DX_SAFE_RELEASE(m_rasterizerStates[i]);
+		m_rasterizerStates[i] = nullptr;
+	}
+	m_rasterizerState = nullptr;
+
+	//Release depth stencil state
+	for (int i = 0; i < (int)DepthMode::COUNT; i++) {
+		DX_SAFE_RELEASE(m_depthStencilStates[i]);
+		m_depthStencilStates[i] = nullptr;
+	}
+	m_depthStencilState = nullptr;
 
 	// Release render target view
 	DX_SAFE_RELEASE(m_renderTargetView);
@@ -301,11 +418,16 @@ void Renderer::Shutdown()
 	m_currentShader = nullptr;
 	m_defaultShader = nullptr;
 
-	// Release constant buffer used for camera
+	// Release constant buffers
 	if (m_cameraCBO) {
 		DX_SAFE_RELEASE(m_cameraCBO->m_buffer);
 		delete m_cameraCBO;
 		m_cameraCBO = nullptr;
+	}
+	if (m_modelCBO) {
+		DX_SAFE_RELEASE(m_modelCBO->m_buffer);
+		delete m_modelCBO;
+		m_modelCBO = nullptr;
 	}
 
 	// Delete immediate vertex buffer (assumes VertexBuffer destructor releases its ID3D11Buffer)
@@ -348,15 +470,27 @@ void Renderer::Shutdown()
 void Renderer::BeginFrame()
 {
 	ClearScreen(Rgba8(255, 0, 255, 255));
-	m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, nullptr);
+	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
 }
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::EndFrame()
 {
+	ID3D11Texture2D* backBuffer = nullptr;
+	HRESULT hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to get back buffer from swap chain");
+	}
+	m_deviceContext->ResolveSubresource(
+		backBuffer, 0,
+		m_msaaRenderTargetTexture, 0,
+		DXGI_FORMAT_R8G8B8A8_UNORM
+	);
+
+	backBuffer->Release();
+
 	//Present
-	HRESULT hr;
-	hr = m_swapChain->Present(0, 0);
+	hr = m_swapChain->Present(0, 0); //1-> V-sync
 	if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
 		ERROR_AND_DIE("Device has been lost, application will now terminate.");
 	}
@@ -366,12 +500,13 @@ void Renderer::EndFrame()
 void Renderer::ClearScreen(Rgba8 const& clearColor)
 {
 	//Set render target
-	m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, nullptr);
+	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
 
 	//Clear the screen
 	float colorAsFloats[4];
 	clearColor.GetAsFloats(colorAsFloats);
-	m_deviceContext->ClearRenderTargetView(m_renderTargetView, colorAsFloats);
+	m_deviceContext->ClearRenderTargetView(m_msaaRenderTargetView, colorAsFloats);
+	m_deviceContext->ClearDepthStencilView(m_depthStencilDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.f, 0);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -394,14 +529,20 @@ void Renderer::BeginCamera(Camera const& camera)
 	m_deviceContext->RSSetViewports(1, &viewport);
 
 	CameraConstants cameraConstants;
-	cameraConstants.OrthoMinX = camera.GetOrthoBottomLeft().x;
-	cameraConstants.OrthoMinY = camera.GetOrthoBottomLeft().y;
-	cameraConstants.OrthoMinZ = 0.f;
-	cameraConstants.OrthoMaxX = camera.GetOrthoTopRight().x;
-	cameraConstants.OrthoMaxY = camera.GetOrthoTopRight().y;
-	cameraConstants.OrthoMaxZ = 1.f;
+	if (camera.GetCameraMode() == CameraMode::PERSPERCTIVE) {
+		SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
+		cameraConstants.WorldToCameraTransform = camera.GetWorldToCameraTransform();
+		cameraConstants.CameraToRendererTransform = camera.GetCameraToRendererTransform();
+	}
+	else if (camera.GetCameraMode() == CameraMode::ORTHOGRAPHIC) {
+		SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
+	}
+	cameraConstants.RendererToClipTransform = camera.GetRendererToClipTransform();
+
 	CopyCPUToGPU(&cameraConstants, sizeof(CameraConstants), m_cameraCBO);
-	BindConstantBuffer(k_cameraConstantsSlot, m_cameraCBO);
+	BindConstantBuffer(cameraConstantsSlot, m_cameraCBO);
+
+	SetModelConstants(Mat44(), Rgba8::WHITE);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -866,10 +1007,52 @@ void Renderer::SetStatesIfChanged()
 		m_samplerState = desiredSamplerState;
 	}
 
+	//Rasterizer state
+	ID3D11RasterizerState* desiredRasterizerState = m_rasterizerStates[(int)m_desiredRasterizerMode];
+	if (m_rasterizerState != desiredRasterizerState) {
+		m_deviceContext->RSSetState(desiredRasterizerState);
+		m_rasterizerState = desiredRasterizerState;
+	}
+
+	//Depth mode
+	ID3D11DepthStencilState* desiredDepthState = m_depthStencilStates[(int)m_desiredDepthMode];
+	if (m_depthStencilState != desiredDepthState) {
+		m_deviceContext->OMSetDepthStencilState(desiredDepthState, 0); //not sure if 0 is working
+		m_depthStencilState = desiredDepthState;
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::SetSamplerMode(SamplerMode samplerMode)
 {
 	m_desiredSamplerMode = samplerMode;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetRasterizerMode(RasterizerMode rasterizerMode) {
+	m_desiredRasterizerMode = rasterizerMode;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetDepthMode(DepthMode depthMode) {
+	m_desiredDepthMode = depthMode;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetModelConstants(
+	const Mat44& modelToWorldTransform,
+	const Rgba8& modelColor) {
+	float modelColorAsFloats[4];
+	modelColor.GetAsFloats(modelColorAsFloats);
+	ModelConstants modelConstants = { 
+		modelToWorldTransform, 
+		{
+			modelColorAsFloats[0],
+			modelColorAsFloats[1],
+			modelColorAsFloats[2],
+			modelColorAsFloats[3],
+		} 
+	};
+	CopyCPUToGPU(&modelConstants, sizeof(ModelConstants), m_modelCBO);
+	BindConstantBuffer(modelConstantsSlot, m_modelCBO);
 }

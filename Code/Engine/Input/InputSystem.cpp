@@ -3,6 +3,8 @@
 #include "Engine/Core/EventSystem.hpp"
 #include "Engine/Core/NamedStrings.hpp"
 #include "Engine/Core/Engine.hpp"
+#include "Engine/Window/Window.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
 
 #define WIN32_LEAN_AND_MEAN		
 #include <windows.h>
@@ -65,6 +67,26 @@ void InputSystem::Shutdown() {
 
 //-----------------------------------------------------------------------------------------------------
 void InputSystem::BeginFrame() {
+	m_cursorState.m_privousCursorClientPosition = m_cursorState.m_cusorClientPosition;
+	m_cursorState.m_cusorClientPosition = GetCursorClientPosition();
+	m_cursorState.m_cusorClientDelta = m_cursorState.m_privousCursorClientPosition - m_cursorState.m_cusorClientPosition;
+
+	switch (m_cursorState.m_currentMode)
+	{
+	case CursorMode::POINTER:
+		while (ShowCursor(TRUE) < 0);
+		m_cursorState.m_cusorClientDelta = Vec2(0,0);
+		break;
+	case CursorMode::FPS:
+		while (ShowCursor(FALSE) >= 0);
+		SetCursorToClientCenter();
+		m_cursorState.m_cusorClientPosition = GetCursorClientPosition();
+		break;
+	default:
+		ERROR_AND_DIE("Unknown cursor mode");
+		break;
+	}
+
 
 	for (int i = 0; i < NUM_XBOX_CONTROLLERS; i++) {
 		m_controllers[i].Update();
@@ -112,4 +134,51 @@ bool InputSystem::InputSystem_HandleKeyReleased(NamedStrings& args) {
 XboxController const& InputSystem::GetController(int controllerID){
 	controllerID = GetClamped(controllerID, 0, NUM_XBOX_CONTROLLERS - 1);
 	return m_controllers[controllerID];
+}
+
+//-----------------------------------------------------------------------------------------------------
+void InputSystem::SetCursorMode(CursorMode cursorMode) {
+	m_cursorState.m_currentMode = cursorMode;
+}
+
+//-----------------------------------------------------------------------------------------------------
+Vec2 InputSystem::GetCursorClientDelta() const {
+	return m_cursorState.m_cusorClientDelta;
+}
+
+//-----------------------------------------------------------------------------------------------------
+Vec2 InputSystem::GetCursorClientPosition() const {
+	HWND windowHandle = static_cast<HWND>(g_engine->m_window->m_windowHandle);
+
+	POINT cursorCoords;
+	GetCursorPos(&cursorCoords);
+	ScreenToClient(windowHandle, &cursorCoords);
+	
+	return Vec2(static_cast<float>(cursorCoords.x), static_cast<float>(cursorCoords.y));
+}
+
+//-----------------------------------------------------------------------------------------------------
+Vec2 InputSystem::GetCursorNormalizedPosition() const {
+	HWND windowHandle = static_cast<HWND>(g_engine->m_window->m_windowHandle);
+	POINT cursorCoords;
+	RECT clientRect;
+	GetCursorPos(&cursorCoords);
+	ScreenToClient(windowHandle, &cursorCoords);
+	GetClientRect(windowHandle, &clientRect);
+	float normalizedCursorX = static_cast<float>(cursorCoords.x) / static_cast<float>(clientRect.right);
+	float normalizedCursorY = static_cast<float>(cursorCoords.y) / static_cast<float>(clientRect.bottom);
+
+	return Vec2(normalizedCursorX, 1.f - normalizedCursorY);
+}
+
+//-----------------------------------------------------------------------------------------------------
+void InputSystem::SetCursorToClientCenter() const {
+	HWND windowHandle = static_cast<HWND>(g_engine->m_window->m_windowHandle);
+	RECT rect;
+	GetClientRect(windowHandle, &rect);
+
+	POINT center = { (rect.right - rect.left) / 2, (rect.bottom - rect.top) / 2 };
+	ClientToScreen(windowHandle, &center);
+
+	SetCursorPos(center.x, center.y);
 }

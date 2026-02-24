@@ -21,6 +21,34 @@ Vec3::Vec3(float initialX, float initialY, float initialZ) // explicit construct
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec3 const Vec3::MakeFromPolarDegrees(float pitchDegrees, float yawDegrees, float length) {
+	float cosPitch = CosDegrees(pitchDegrees);
+	float sinPitch = SinDegrees(pitchDegrees);
+	float cosYaw = CosDegrees(yawDegrees);
+	float sinYaw = SinDegrees(yawDegrees);
+
+	return Vec3(
+		length * cosPitch * cosYaw,
+		length * cosPitch * sinYaw,
+		length * sinPitch
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 const Vec3::MakeFromPolarRadians(float pitchRadians, float yawRadians, float length) {
+	float cosPitch = cosf(pitchRadians);
+	float sinPitch = sinf(pitchRadians);
+	float cosYaw = cosf(yawRadians);
+	float sinYaw = sinf(yawRadians);
+
+	return Vec3(
+		length * cosPitch * cosYaw,
+		length * cosPitch * sinYaw,
+		length * sinPitch
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
 float Vec3::GetLength() const
 {
 	return sqrtf((x * x) + (y * y) + (z * z));

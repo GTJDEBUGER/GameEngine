@@ -1,19 +1,39 @@
 #include "Engine/Renderer/Camera.hpp"
+#include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Math/MathUtils.hpp"
 
 //---------------------------------------------------------------------------------
-Camera::Camera(Vec2 const& bottomLeft, Vec2 const& topRight)
+Camera::Camera(Vec2 const& bottomLeft, Vec2 const& topRight, float near, float far)
 	: m_orthoBottomLeft(bottomLeft)
-	, m_orthoTopRight(topRight) {
+	, m_orthoTopRight(topRight)
+	, m_orthoNear(near)
+	, m_orthoFar(far){
 	m_baseOrthoBottomLeft = bottomLeft;
 	m_baseOrthoTopRight = topRight;
+	m_mode = CameraMode::ORTHOGRAPHIC;
+	m_cameraToRendererTransform = Mat44::MakeDXRendererMat();
 }
 
 //---------------------------------------------------------------------------------
-void Camera::SetOrthoView(Vec2 const& bottomLeft, Vec2 const& topRight){
+Camera::Camera(float aspect, float fov, float near, float far)
+	: m_perspAspect(aspect)
+	, m_perspFOV(fov)
+	, m_perspNear(near)
+	, m_perspFar(far) {
+	m_mode = CameraMode::PERSPERCTIVE;
+	m_cameraToRendererTransform = Mat44::MakeDXRendererMat();
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetOrthoView(Vec2 const& bottomLeft, Vec2 const& topRight, float near, float far){
 	m_orthoBottomLeft = bottomLeft;
 	m_orthoTopRight = topRight;
 	m_baseOrthoBottomLeft = bottomLeft;
 	m_baseOrthoTopRight = topRight;
+	m_orthoNear = near;
+	m_orthoFar = far;
+
+	m_mode = CameraMode::ORTHOGRAPHIC;
 }
 
 //---------------------------------------------------------------------------------
@@ -77,4 +97,127 @@ void Camera::ConstrainOrthoView(Vec2 const& boundaryBottomLeft, Vec2 const& boun
 		newViewBottomLeft.y = boundaryTopRight.y - viewHeight;
 	}
 	SetOrthoView(newViewBottomLeft, newViewTopRight);
+}
+
+//---------------------------------------------------------------------------------
+
+CameraMode Camera::GetCameraMode() const {
+	return m_mode;
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetPerspView(float aspect, float fov, float near, float far) {
+	m_perspAspect = aspect;
+	m_perspFOV = fov;
+	m_perspNear = near;
+	m_perspFar = far;
+
+	m_mode = CameraMode::PERSPERCTIVE;
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetPositionAndOrientation(const Vec3& position, const EulerAngles& orientation) {
+	m_position = position;
+	m_orientation = orientation;
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetPosition(const Vec3& position) {
+	m_position = position;
+}
+
+//---------------------------------------------------------------------------------
+Vec3 Camera::GetPosition() const{
+	return m_position;
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetOrientation(const EulerAngles& orientation) {
+	m_orientation = orientation;
+}
+
+//---------------------------------------------------------------------------------
+EulerAngles Camera::GetOrientation() const {
+	return m_orientation;
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetCameraToWorldTransform() const {
+	Vec3 iBias;
+	Vec3 jBias;
+	Vec3 kBias;
+	m_orientation.GetAsVectors_IFwd_JLeft_KUp(iBias, jBias, kBias);
+	return Mat44(iBias, jBias, kBias, m_position);
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetWorldToCameraTransform() const {
+	Vec3 iBias;
+	Vec3 jBias; 
+	Vec3 kBias; 
+	m_orientation.GetAsVectors_IFwd_JLeft_KUp(iBias, jBias, kBias);
+
+	float tx = -DotProduct3D(m_position, iBias);
+	float ty = -DotProduct3D(m_position, jBias);
+	float tz = -DotProduct3D(m_position, kBias);
+
+	return Mat44(
+		Vec4(iBias.x, jBias.x, kBias.x, 0.f),
+		Vec4(iBias.y, jBias.y, kBias.y, 0.f), 
+		Vec4(iBias.z, jBias.z, kBias.z, 0.f), 
+		Vec4(tx, ty, tz, 1.f)
+	);
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetCameraToRendererTransform(const Mat44& m) {
+	m_cameraToRendererTransform = m;
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetCameraToRendererTransform() const {
+	return m_cameraToRendererTransform;
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetRendererToClipTransform() const {
+	return GetProjectionMat();
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetOrthoMat() const {
+	return Mat44::MakeOrthoProjection(
+		m_orthoBottomLeft.x,
+		m_orthoTopRight.x,
+		m_orthoBottomLeft.y,
+		m_orthoTopRight.y,
+		m_orthoNear,
+		m_orthoFar
+	);
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetPerspMat() const {
+	return Mat44::MakePerspProjection(
+		m_perspFOV,
+		m_perspAspect,
+		m_perspNear,
+		m_perspFar
+	);
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetProjectionMat() const {
+	switch (m_mode)
+	{
+	case CameraMode::ORTHOGRAPHIC:
+		return GetOrthoMat();
+		break;
+	case CameraMode::PERSPERCTIVE:
+		return GetPerspMat();
+		break;
+	default:
+		ERROR_AND_DIE("Unknown camera mode!");
+		break;
+	}
 }

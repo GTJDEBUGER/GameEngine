@@ -117,6 +117,8 @@ void DevConsole::Render(AABB2 const& bounds) const
 	std::vector<Vertex> backgroundVerts;
 	AddVertexsForAABB2D(backgroundVerts, bounds, Rgba8(0, 0, 0, 128));
 	AddVertexsForAABB2D(backgroundVerts, AABB2(Vec2(0,0), Vec2(bounds.m_maxs.x, 24.f)), Rgba8(0, 0, 0, 128));
+
+	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->BindTexture(nullptr);
 	g_engine->m_renderer->DrawVertexArray(static_cast<int>(backgroundVerts.size()), backgroundVerts.data());
 
@@ -243,7 +245,7 @@ bool DevConsole::Excute(std::string const& consoleCommandText) {
 						continue;
 					}
 					args.SetValue(parameterPair[0].data(), parameterPair[1].data());
-					AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("\t%s -> %s", parameterPair[0].data(), parameterPair[1].data()));
+					AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("    %s -> %s", parameterPair[0].data(), parameterPair[1].data()));
 				}
 				if (invalidParameterFound) {
 					AddLine(DevConsoleLineType::INFO_ERROR, Stringf("Command \"%s\" failed due to invalid parameter format!", splitedCommand[0].data()));
@@ -436,7 +438,7 @@ bool DevConsole::HandleHelpCommand([[maybe_unused]]  NamedStrings& args)
 		}
 		g_engine->m_devConsole->AddLine(
 			DevConsoleLineType::INFO_MESSAGE, 
-			Stringf("\t%s:\t%s", iter.first.data(), g_engine->m_eventSystem->GetEventDescribe(iter.first).data()
+			Stringf("    %s: %s", iter.first.data(), g_engine->m_eventSystem->GetEventDescribe(iter.first).data()
 			)
 		);
 	}

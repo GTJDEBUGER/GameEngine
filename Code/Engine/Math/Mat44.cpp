@@ -146,7 +146,7 @@ Mat44 const Mat44::MakeOrthoProjection(float left, float right, float bottom, fl
 }
 
 //-----------------------------------------------------------------------------------------------
-Mat44 const Mat44::MakePerspectiveProjection(float fovYDegrees, float aspect, float zNear, float zFar)
+Mat44 const Mat44::MakePerspProjection(float fovYDegrees, float aspect, float zNear, float zFar)
 {
 	Mat44 perspectiveProjMat;
 	float c = CosDegrees(fovYDegrees * 0.5f);
@@ -165,6 +165,16 @@ Mat44 const Mat44::MakePerspectiveProjection(float fovYDegrees, float aspect, fl
 	perspectiveProjMat.m_values[Tw] = 0.f;
 
 	return perspectiveProjMat;
+}
+
+//-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakeDXRendererMat() {
+	return Mat44(
+		Vec3(0,0,1),
+		Vec3(-1,0,0),
+		Vec3(0,1,0),
+		Vec3(0,0,0)
+	);
 }
 
 //-----------------------------------------------------------------------------------------------

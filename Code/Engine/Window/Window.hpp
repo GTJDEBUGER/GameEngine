@@ -26,7 +26,6 @@ public:
 	void Shutdown();
 	void BeginFrame();
 	void EndFrame();
-	Vec2 GetNormalizedMouseUV();
 	void* GetHwnd() const;
 	IntVec2 GetClientDimensions() const;
 	std::string GetClipboardText() const;
@@ -35,6 +34,7 @@ public:
 	WindowConfig m_config;
 	void*        m_displayDeviceContext = 0;
 	void*		 m_windowHandle = 0;
+	bool         m_isWindowFocus = true;
 
 private:
 	void CreateOSWindow();

@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/Input/KeyButtonState.hpp"
 #include "Engine/Input/XboxController.hpp"
+#include "Engine/Math/Vec2.hpp"
 
 class NamedStrings;
 
@@ -41,6 +42,20 @@ constexpr int NUM_KEYCODES = 256;
 constexpr int NUM_XBOX_CONTROLLERS = 4;
 
 //-----------------------------------------------------------------------------------------------------
+enum class CursorMode {
+	POINTER,
+	FPS,
+	COUNT
+};
+
+struct CursorState {
+	Vec2 m_cusorClientDelta;
+	Vec2 m_cusorClientPosition;
+	Vec2 m_privousCursorClientPosition;
+
+	CursorMode m_currentMode = CursorMode::POINTER;
+};
+
 struct InputConfig {
 	bool	m_isEnabled = true;
 };
@@ -62,9 +77,18 @@ public:
 	static bool InputSystem_HandleKeyReleased(NamedStrings& args);
 	XboxController const& GetController(int controllerID);
 
+	void SetCursorMode(CursorMode cursorMode);
+	Vec2 GetCursorClientDelta() const;
+	Vec2 GetCursorClientPosition() const;
+	Vec2 GetCursorNormalizedPosition() const;
+
+	void SetCursorToClientCenter() const;
+
+public:
 	InputConfig m_config;
 
 protected:
 	KeyButtonState m_keyStates[NUM_KEYCODES];
 	XboxController m_controllers[NUM_XBOX_CONTROLLERS] = {0, 1, 2, 3};
+	CursorState m_cursorState;
 };
