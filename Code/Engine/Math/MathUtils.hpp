@@ -12,6 +12,7 @@ struct Capsule2;
 struct Triangle2;
 struct LineSegment2;
 struct Rgba8;
+struct Mat44;
 
 //-----------------------------------------------------------------------------------------------
 struct RaycastResult2D
@@ -27,6 +28,14 @@ struct RaycastResult2D
 	float	m_rayMaxLength = 1.f;
 };
 
+enum class BillboardType {
+	NONE=-1,
+	WORLD_UP_FACING,
+	WORLD_UP_OPPOSING,
+	FULL_FACING,
+	FULL_OPPOSING,
+	COUNT
+};
 
 //-----------------------------------------------------------------------------------------------
 double GetClamped(double value, double minValue, double maxValue);
@@ -104,3 +113,5 @@ void TransformPositionXY3D(Vec3& posToTransform, float xyScale, float zRotationD
 void TransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation);
 void TransformPositionXY3D(Vec3& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation);
 void ReverseTransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation);
+
+Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTransform, Vec3 const& billboardPosition, Vec2 const& billboardScale = Vec2(1.f,1.f));

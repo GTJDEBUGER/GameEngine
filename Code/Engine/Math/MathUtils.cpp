@@ -9,6 +9,7 @@
 #include "Engine/Math/OBB2.hpp"
 #include "Engine/Math/Triangle2.hpp"
 #include "Engine/Core/Rgba8.hpp"
+#include "Engine/Math/Mat44.hpp"
 
 #define _USE_MATH_DEFINES
 #include <cmath>
@@ -610,4 +611,36 @@ void ReverseTransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 c
 	float newY = iBasis.y * posToTransform.x + jBasis.y * posToTransform.y;
 	posToTransform.x = newX;
 	posToTransform.y = newY;
+}
+
+Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTransform, Vec3 const& billboardPosition, Vec2 const& billboardScale) {
+	Mat44 billboardTransform;
+	billboardTransform.SetTranslation3D(billboardPosition);
+
+	if (billboardType == BillboardType::WORLD_UP_FACING) {
+		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
+		Vec3 billboardForward = CrossProduct3D(Vec3(0.f, 0.f, 1.f), targetRight).GetNormalized();
+		billboardTransform.SetIJK3D(-targetRight,  -billboardForward, Vec3(0.f, 0.f, 1.f));
+	}
+	else if (billboardType == BillboardType::WORLD_UP_OPPOSING) {
+		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
+		Vec3 billboardForward = CrossProduct3D(Vec3(0.f, 0.f, 1.f), targetRight).GetNormalized();
+		billboardTransform.SetIJK3D(targetRight, billboardForward, Vec3(0.f, 0.f, 1.f));
+	}
+	else if (billboardType == BillboardType::FULL_FACING) {
+		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
+		Vec3 targetUp = targetTransform.GetJBasis3D().GetNormalized();
+		Vec3 billboardForward = CrossProduct3D(targetUp, targetRight).GetNormalized();
+		billboardTransform.SetIJK3D(-targetRight, -targetUp, -billboardForward);
+	}
+	else if (billboardType == BillboardType::FULL_OPPOSING) {
+		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
+		Vec3 targetUp = targetTransform.GetJBasis3D().GetNormalized();
+		Vec3 billboardForward = CrossProduct3D(targetUp, targetRight).GetNormalized();
+		billboardTransform.SetIJK3D(targetRight, targetUp, -billboardForward);
+	}
+
+	billboardTransform.AppendScaleNonUniform3D(Vec3(0.f, billboardScale.x, billboardScale.y));
+
+	return billboardTransform;
 }

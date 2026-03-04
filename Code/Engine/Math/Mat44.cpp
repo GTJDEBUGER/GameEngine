@@ -178,6 +178,41 @@ Mat44 const Mat44::MakeDXRendererMat() {
 }
 
 //-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakeTransform3D(Vec3 translate, EulerAngles orientation, Vec3 scale)
+{
+	float cy = CosDegrees(orientation.m_yawDegrees);
+	float sy = SinDegrees(orientation.m_yawDegrees);
+	float cp = CosDegrees(orientation.m_pitchDegrees);
+	float sp = SinDegrees(orientation.m_pitchDegrees);
+	float cr = CosDegrees(orientation.m_rollDegrees);
+	float sr = SinDegrees(orientation.m_rollDegrees);
+
+	Mat44 transform;
+
+	transform.m_values[Ix] = (cy * cp) * scale.x;
+	transform.m_values[Iy] = (sy * cp) * scale.x;
+	transform.m_values[Iz] = (-sp) * scale.x;
+	transform.m_values[Iw] = 0.f;
+
+	transform.m_values[Jx] = (cy * sp * sr - sy * cr) * scale.y;
+	transform.m_values[Jy] = (sy * sp * sr + cy * cr) * scale.y;
+	transform.m_values[Jz] = (cp * sr) * scale.y;
+	transform.m_values[Jw] = 0.f;
+
+	transform.m_values[Kx] = (cy * sp * cr + sy * sr) * scale.z;
+	transform.m_values[Ky] = (sy * sp * cr - cy * sr) * scale.z;
+	transform.m_values[Kz] = (cp * cr) * scale.z;
+	transform.m_values[Kw] = 0.f;
+
+	transform.m_values[Tx] = translate.x;
+	transform.m_values[Ty] = translate.y;
+	transform.m_values[Tz] = translate.z;
+	transform.m_values[Tw] = 1.f;
+
+	return transform;
+}
+
+//-----------------------------------------------------------------------------------------------
 Vec2 const Mat44::TransformVectorQuantity2D(Vec2 const& vectorQuantityXY) const
 {
 	float x = m_values[Ix] * vectorQuantityXY.x + m_values[Jx] * vectorQuantityXY.y;

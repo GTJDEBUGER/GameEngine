@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Math/Vec2.hpp"
 
 //-----------------------------------------------------------------------------------------------
 struct Vec3
@@ -30,6 +31,8 @@ public:
 	Vec3 const	GetRotatedAboutZRadians(float rotationRadiansAboutZ) const;
 	Vec3 const	GetClampedToMaxLength(float maxLength) const;
 	Vec3 const	GetNormalized() const;
+	Vec2 const	GetXY() const;
+	Vec3 const  GetePerpendicular3D() const;
 
 	// Mutators
 	void        SetFromText(char const* text);

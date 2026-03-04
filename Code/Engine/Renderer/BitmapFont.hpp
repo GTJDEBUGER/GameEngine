@@ -20,11 +20,11 @@ private:
 public:
 	Texture& GetTexture();
 	void AddVertsForText2D(
-		std::vector<Vertex>& vertexArray,
+		std::vector<Vertex>& verts,
 		Vec2 textMins,
 		float cellHeight,
 		std::string const& text,
-		Rgba8 tint = Rgba8(255, 255, 255, 255),
+		Rgba8 tint = Rgba8::WHITE,
 		float cellAspectScale=1.f
 	);
 	void AddVertsForTextBox2D(
@@ -32,10 +32,19 @@ public:
 		std::string const& text,
 		AABB2 const& box,
 		float cellHeight,
-		Rgba8 tint = Rgba8(255, 255, 255, 255),
+		Rgba8 tint = Rgba8::WHITE,
 		float cellAspectScale = 1.f,
 		Vec2 alignment = Vec2(0.5f, 0.5f),
 		TextBoxMode mode = SHRINK_TO_FIT,
+		int maxGlyphsToDraw = INT32_MAX
+	);
+	void AddVertsForText3DAtOriginXForward(
+		std::vector<Vertex>& verts,
+		float cellHeight,
+		std::string const& text,
+		Rgba8 tint = Rgba8::WHITE,
+		float cellAspectScale = 1.f,
+		Vec2 alignment = Vec2(0.5f, 0.5f),
 		int maxGlyphsToDraw = INT32_MAX
 	);
 	float GetTextWidth(float cellHeight, std::string const& text, float cellAspectScale = 1.f);

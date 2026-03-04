@@ -7,6 +7,7 @@
 #include "Engine/Math/Capsule2.hpp"
 #include "Engine/Math/Triangle2.hpp"
 #include "Engine/Math/AABB3.hpp"
+#include "Engine/Math/Mat44.hpp"
 
 //-----------------------------------------------------------------------------------------------
 void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
@@ -15,6 +16,25 @@ void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY,
 	for (int i = 0; i < numVerts; i++) {
 		TransformPositionXY3D(verts[i].m_position, iBias, jBias, translationXY);
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void TransformVertexArray3D(std::vector<Vertex>& verts, Mat44 const& transform) {
+	for (size_t i = 0; i < verts.size(); i++) {
+		verts[i].m_position = transform.TransformPosition3D(verts[i].m_position);
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+AABB2 GetVertexBounds2D(std::vector<Vertex> const& verts) {
+	AABB2 bounds;
+	for (int i = 0; i < verts.size(); i++) {
+		Vec2 vertPos = verts[i].m_position.GetXY();
+		if (!bounds.IsPointInside(vertPos)) {
+			bounds.StretchToIncludePoint(vertPos);
+		}
+	}
+	return bounds;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -258,6 +278,7 @@ void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3
 	verts.push_back(topLeftVertex);
 	verts.push_back(topRightVertex);
 	verts.push_back(bottomLeftVertex);
+
 	verts.push_back(bottomLeftVertex);
 	verts.push_back(topRightVertex);
 	verts.push_back(bottomRightVertex);
@@ -337,7 +358,7 @@ void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, Rgba8 c
 }
 
 //----------------------------------------------------------------------------------------------
-void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, Rgba8 const& color, AABB2 const& Uvs, int numSlices, int numStacks) {
+void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, Rgba8 const& color, AABB2 const& Uvs, int numSlices, int numStacks, bool isReverseTriangle) {
 	float pitchStep = 180.0f / (float)numStacks;
 	float yawStep = 360.0f / (float)numSlices;
 
@@ -359,13 +380,126 @@ void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float 
 			float vBot = RangeMap((float)stackIdx, 0.f, (float)numStacks, Uvs.m_mins.y, Uvs.m_maxs.y);
 			float vTop = RangeMap((float)stackIdx + 1, 0.f, (float)numStacks, Uvs.m_mins.y, Uvs.m_maxs.y);
 
-			verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
-			verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
-			verts.push_back(Vertex(posBR, color, Vec2(uRight, vBot)));
+			if (!isReverseTriangle) {
+				verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+				verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+				verts.push_back(Vertex(posBR, color, Vec2(uRight, vBot)));
 
-			verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
-			verts.push_back(Vertex(posTL, color, Vec2(uLeft, vTop)));
-			verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+				verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+				verts.push_back(Vertex(posTL, color, Vec2(uLeft, vTop)));
+				verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+			}
+			else {
+				verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+				verts.push_back(Vertex(posBR, color, Vec2(uRight, vBot)));
+				verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+
+				verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+				verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+				verts.push_back(Vertex(posTL, color, Vec2(uLeft, vTop)));
+			}
 		}
 	}
+}
+
+void AddVertexForCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 fwd = (end - start).GetNormalized();
+
+	Vec3 worldUp = (abs(fwd.z) < 0.9999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 right = CrossProduct3D(worldUp, fwd).GetNormalized();
+	Vec3 up = CrossProduct3D(fwd, right).GetNormalized();
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float angleStart = (float)sliceIdx * 360.f / (float)numSlices;
+		float angleEnd = ((float)(sliceIdx + 1)) * 360.f / (float)numSlices;
+
+		float cosStart = CosDegrees(angleStart);
+		float sinStart = SinDegrees(angleStart);
+		float cosEnd = CosDegrees(angleEnd);
+		float sinEnd = SinDegrees(angleEnd);
+
+		Vec3 offsetStart = (right * cosStart + up * sinStart) * radius;
+		Vec3 offsetEnd = (right * cosEnd + up * sinEnd) * radius;
+
+		Vec3 posBL = start + offsetStart;
+		Vec3 posBR = start + offsetEnd;
+		Vec3 posTL = end + offsetStart;
+		Vec3 posTR = end + offsetEnd;
+
+		float uLeft = RangeMap((float)sliceIdx, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float uRight = RangeMap((float)sliceIdx + 1, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float vBot = UVs.m_mins.y;
+		float vTop = UVs.m_maxs.y;
+
+		verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+		verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+		verts.push_back(Vertex(posBR, color, Vec2(uRight, vBot)));
+
+		verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+		verts.push_back(Vertex(posTL, color, Vec2(uLeft, vTop)));
+		verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
+
+		float uLeft_circle = 0.5f + 0.5f * cosStart;
+		float vLeft_circle = 0.5f + 0.5f * sinStart;
+		float uRight_circle = 0.5f + 0.5f * cosEnd;
+		float vRight_circle = 0.5f + 0.5f * sinEnd;
+
+		verts.push_back(Vertex(posBL, color, Vec2(uLeft_circle, vLeft_circle)));
+		verts.push_back(Vertex(posBR, color, Vec2(uRight_circle, vRight_circle)));
+		verts.push_back(Vertex(start, color, Vec2(0.5f, 0.5f)));
+
+		verts.push_back(Vertex(posTR, color, Vec2(uRight_circle, vRight_circle)));
+		verts.push_back(Vertex(posTL, color, Vec2(uLeft_circle, vLeft_circle)));
+		verts.push_back(Vertex(end, color, Vec2(0.5f, 0.5f)));
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForCone3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 fwd = (end - start).GetNormalized();
+
+	Vec3 worldUp = (abs(fwd.z) < 0.999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 right = CrossProduct3D(worldUp, fwd).GetNormalized();
+	Vec3 up = CrossProduct3D(fwd, right).GetNormalized();
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float angleStart = (float)sliceIdx * 360.f / (float)numSlices;
+		float angleEnd = ((float)sliceIdx + 1) * 360.f / (float)numSlices;
+
+		float cosStart = CosDegrees(angleStart);
+		float sinStart = SinDegrees(angleStart);
+		float cosEnd = CosDegrees(angleEnd);
+		float sinEnd = SinDegrees(angleEnd);
+
+		Vec3 offsetStart = (right * cosStart + up * sinStart) * radius;
+		Vec3 offsetEnd = (right * cosEnd + up * sinEnd) * radius;
+
+		Vec3 posBL = start + offsetStart;
+		Vec3 posBR = start + offsetEnd;
+
+		float uLeft = RangeMap((float)sliceIdx, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float uRight = RangeMap((float)sliceIdx + 1, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float vBot = UVs.m_mins.y;
+		float vTop = UVs.m_maxs.y;
+
+		verts.push_back(Vertex(posBL, color, Vec2(uLeft, vBot)));
+		verts.push_back(Vertex(end, color, Vec2((uLeft + uRight) * 0.5f, vTop)));
+		verts.push_back(Vertex(posBR, color, Vec2(uRight, vBot)));
+
+		float uLeft_circle = 0.5f + 0.5f * cosStart;
+		float vLeft_circle = 0.5f + 0.5f * sinStart;
+		float uRight_circle = 0.5f + 0.5f * cosEnd;
+		float vRight_circle = 0.5f + 0.5f * sinEnd;
+
+		verts.push_back(Vertex(posBL, color, Vec2(uLeft_circle, vLeft_circle)));
+		verts.push_back(Vertex(posBR, color, Vec2(uRight_circle, vRight_circle)));
+		verts.push_back(Vertex(start, color, Vec2(0.5f, 0.5f)));
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForArrow3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, int numSlices) {
+	Vec3 axis = (end - start).GetNormalized();
+	AddVertexForCylinder3D(verts, start, end - axis * 2.f * radius, radius * 0.5f, color, AABB2::ZERO_TO_ONE, numSlices);
+	AddVertexForCone3D(verts, end - axis * 2.f * radius, end, radius, color, AABB2::ZERO_TO_ONE, numSlices);
 }

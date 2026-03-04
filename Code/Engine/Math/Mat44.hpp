@@ -2,6 +2,7 @@
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Math/Vec4.hpp"
+#include "Engine/Math/EulerAngles.hpp"
 
 
 //-----------------------------------------------------------------------------------------------
@@ -27,6 +28,7 @@ struct Mat44 {
 	static Mat44 const MakeOrthoProjection(float left, float right, float bottom, float top, float zNear, float zFar);
 	static Mat44 const MakePerspProjection(float fovYDegrees, float aspect, float zNear, float zFar);
 	static Mat44 const MakeDXRendererMat();
+	static Mat44 const MakeTransform3D(Vec3 translate, EulerAngles orientation, Vec3 scale);
 
 	Vec2 const         TransformVectorQuantity2D(Vec2 const& vectorQuantityXY) const;
 	Vec3 const         TransformVectorQuantity3D(Vec3 const& vectorQuantityXYZ) const;

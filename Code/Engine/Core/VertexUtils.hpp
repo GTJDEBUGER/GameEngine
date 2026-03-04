@@ -12,13 +12,17 @@ struct Triangle2;
 struct Disc2;
 struct Rgba8;
 struct AABB3;
+struct Mat44;
 
 constexpr int SHAPE_VERTEXS_SUBDIVISION = 32;
 
 //-----------------------------------------------------------------------------------------------
 void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY);
+void TransformVertexArray3D(std::vector<Vertex>& verts, Mat44 const& transform);
 
 //-----------------------------------------------------------------------------------------------
+AABB2 GetVertexBounds2D(std::vector<Vertex> const& verts);
+
 void AddVertexsForDisc2D(std::vector<Vertex>& verts, Vec2 discCenter, float discRadius, Rgba8 color);
 void AddVertexsForRing2D(std::vector<Vertex>& verts, Vec2 ringCenter, float ringRadius, float thickness, Rgba8 color);
 void AddVertexsForAABB2D(std::vector<Vertex>& verts, AABB2 const& alignedBox, Rgba8 color);
@@ -35,4 +39,7 @@ void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3
 void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, 
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, 
-						Rgba8 const& color = Rgba8::WHITE, AABB2 const& Uvs = AABB2::ZERO_TO_ONE, int numSlices = 32, int numStacks = 16);
+						Rgba8 const& color = Rgba8::WHITE, AABB2 const& Uvs = AABB2::ZERO_TO_ONE, int numSlices = 32, int numStacks = 16, bool isReverseTriangle = false);
+void AddVertexForCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color=Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 32);
+void AddVertexForCone3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE, int numSlices = 32);
+void AddVertexForArrow3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color = Rgba8::WHITE, int numSlices = 32);

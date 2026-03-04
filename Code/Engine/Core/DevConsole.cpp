@@ -245,7 +245,7 @@ bool DevConsole::Excute(std::string const& consoleCommandText) {
 						continue;
 					}
 					args.SetValue(parameterPair[0].data(), parameterPair[1].data());
-					AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("    %s -> %s", parameterPair[0].data(), parameterPair[1].data()));
+					AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("\t%s -> %s", parameterPair[0].data(), parameterPair[1].data()));
 				}
 				if (invalidParameterFound) {
 					AddLine(DevConsoleLineType::INFO_ERROR, Stringf("Command \"%s\" failed due to invalid parameter format!", splitedCommand[0].data()));
@@ -438,7 +438,7 @@ bool DevConsole::HandleHelpCommand([[maybe_unused]]  NamedStrings& args)
 		}
 		g_engine->m_devConsole->AddLine(
 			DevConsoleLineType::INFO_MESSAGE, 
-			Stringf("    %s: %s", iter.first.data(), g_engine->m_eventSystem->GetEventDescribe(iter.first).data()
+			Stringf("\t%s: %s", iter.first.data(), g_engine->m_eventSystem->GetEventDescribe(iter.first).data()
 			)
 		);
 	}

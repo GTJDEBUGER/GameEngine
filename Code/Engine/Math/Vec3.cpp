@@ -124,6 +124,19 @@ Vec3 const Vec3::GetNormalized() const
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec2 const Vec3::GetXY() const
+{
+	return Vec2(x, y);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 const Vec3::GetePerpendicular3D() const
+{
+	Vec3 aidVec(0,0,1.f);
+	return CrossProduct3D(aidVec, *this).GetNormalized();
+}
+
+//-----------------------------------------------------------------------------------------------
 void Vec3::SetFromText(char const* text) {
 	Strings splitedStrings = SplitStringOnDelimiter(text, ',');
 	if (splitedStrings.size() == 3) {
