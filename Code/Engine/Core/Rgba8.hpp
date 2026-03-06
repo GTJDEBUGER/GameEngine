@@ -28,4 +28,7 @@ public:
 	static Rgba8 const CYAN;
 	static Rgba8 const BLUE;
 	static Rgba8 const MEGENTA;
+
+	Rgba8 const	operator*(float uniformScale) const;
+	void		operator*=(const float uniformScale);
 };

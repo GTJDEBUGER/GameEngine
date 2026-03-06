@@ -72,3 +72,21 @@ Rgba8 const Rgba8::GREEN   = Rgba8(0,   255, 0);
 Rgba8 const Rgba8::CYAN    = Rgba8(0,   255, 255);
 Rgba8 const Rgba8::BLUE    = Rgba8(0,   0,   255);
 Rgba8 const Rgba8::MEGENTA = Rgba8(255, 0,   255);
+
+//-----------------------------------------------------------------------------------------------
+Rgba8 const Rgba8::operator*(float uniformScale) const {
+	return Rgba8(
+		static_cast<unsigned char>(static_cast<float>(r) * uniformScale),
+		static_cast<unsigned char>(static_cast<float>(g) * uniformScale),
+		static_cast<unsigned char>(static_cast<float>(b) * uniformScale),
+		static_cast<unsigned char>(static_cast<float>(a) * uniformScale)
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Rgba8::operator*=(const float uniformScale) {
+	r = static_cast<unsigned char>(static_cast<float>(r) * uniformScale);
+	g = static_cast<unsigned char>(static_cast<float>(g) * uniformScale);
+	b = static_cast<unsigned char>(static_cast<float>(b) * uniformScale);
+	a = static_cast<unsigned char>(static_cast<float>(a) * uniformScale);
+}

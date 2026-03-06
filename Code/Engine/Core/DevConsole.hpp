@@ -59,8 +59,8 @@ public:
 	static bool DevConsole_HandleKeyPressed(NamedStrings& args);
 	static bool DevConsole_HandleCharInput(NamedStrings& args);
 	static bool DevConsole_HandlePaste(NamedStrings& args);
-	static bool HandleClearCommand(NamedStrings& args);
-	static bool HandleHelpCommand(NamedStrings& args);
+	static bool Command_Clear(NamedStrings& args);
+	static bool Command_Help(NamedStrings& args);
 
 public:
 	static const Rgba8 INFO_ERROR_COLOR;

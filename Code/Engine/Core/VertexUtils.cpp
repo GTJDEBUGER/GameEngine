@@ -8,6 +8,7 @@
 #include "Engine/Math/Triangle2.hpp"
 #include "Engine/Math/AABB3.hpp"
 #include "Engine/Math/Mat44.hpp"
+#include <math.h>
 
 //-----------------------------------------------------------------------------------------------
 void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY) {
@@ -499,7 +500,63 @@ void AddVertexForCone3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 cons
 
 //----------------------------------------------------------------------------------------------
 void AddVertexForArrow3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, int numSlices) {
-	Vec3 axis = (end - start).GetNormalized();
-	AddVertexForCylinder3D(verts, start, end - axis * 2.f * radius, radius * 0.5f, color, AABB2::ZERO_TO_ONE, numSlices);
-	AddVertexForCone3D(verts, end - axis * 2.f * radius, end, radius, color, AABB2::ZERO_TO_ONE, numSlices);
+	const float MIN_LENGTH = 0.0001f;
+
+	Vec3 dir = end - start;
+	float length = dir.GetLength();
+
+	if (length < MIN_LENGTH)
+		return;
+
+	Vec3 axis = dir / length;
+
+	float headRadius = radius;
+	float shaftRadius = radius * 0.4f;
+
+	float headLength = radius * 2.0f;
+
+	float minHead = length * 0.1f;
+	float maxHead = length * 0.35f;
+
+	headLength = GetClamped(headLength, minHead, maxHead);
+
+	float shaftLength = length - headLength;
+
+	if (shaftLength <= MIN_LENGTH)
+	{
+		AddVertexForCone3D(
+			verts,
+			start,
+			end,
+			headRadius,
+			color,
+			AABB2::ZERO_TO_ONE,
+			numSlices);
+
+		return;
+	}
+
+	Vec3 shaftEnd = start + axis * shaftLength;
+	int slices = numSlices;
+
+	if (length < radius * 4.f)
+		slices = 6 > numSlices * 0.5f ? 6 : (int) (numSlices * 0.5f);
+
+	AddVertexForCylinder3D(
+		verts,
+		start,
+		shaftEnd,
+		shaftRadius,
+		color,
+		AABB2::ZERO_TO_ONE,
+		slices);
+
+	AddVertexForCone3D(
+		verts,
+		shaftEnd,
+		end,
+		headRadius,
+		color,
+		AABB2::ZERO_TO_ONE,
+		slices);
 }

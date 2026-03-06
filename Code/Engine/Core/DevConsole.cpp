@@ -62,8 +62,8 @@ void DevConsole::Startup()
 	SubscribeEventCallbackFunction("KeyPressed", &DevConsole_HandleKeyPressed);
 	SubscribeEventCallbackFunction("CharInput", &DevConsole_HandleCharInput);
 	SubscribeEventCallbackFunction("ClipboardPaste", &DevConsole_HandlePaste);
-	SubscribeEventCallbackFunction("clear", &HandleClearCommand, "Clear Dev-console lines on screen.", true);
-	SubscribeEventCallbackFunction("help", &HandleHelpCommand, "Show all registered command", true);
+	SubscribeEventCallbackFunction("clear", &Command_Clear, "Clear Dev-console lines on screen.", true);
+	SubscribeEventCallbackFunction("help", &Command_Help, "Show all registered command", true);
 
 	AddLine(DevConsoleLineType::INFO_MESSAGE, "Dev Console Initialize...");
 
@@ -416,7 +416,7 @@ bool DevConsole::DevConsole_HandlePaste([[maybe_unused]] NamedStrings& args)
 }
 
 //-----------------------------------------------------------------------------------------------
-bool DevConsole::HandleClearCommand([[maybe_unused]] NamedStrings& args)
+bool DevConsole::Command_Clear([[maybe_unused]] NamedStrings& args)
 {
 	if (!g_engine->m_devConsole->IsOpen()) {
 		return false;
@@ -429,7 +429,7 @@ bool DevConsole::HandleClearCommand([[maybe_unused]] NamedStrings& args)
 }
 
 //-----------------------------------------------------------------------------------------------
-bool DevConsole::HandleHelpCommand([[maybe_unused]]  NamedStrings& args)
+bool DevConsole::Command_Help([[maybe_unused]]  NamedStrings& args)
 {
 	g_engine->m_devConsole->AddLine(DevConsoleLineType::INFO_MESSAGE, "Available commands:");
 	for (auto iter : g_engine->m_eventSystem->GetAllEventSubscriptions()) {
