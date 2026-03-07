@@ -557,6 +557,116 @@ RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Ve
 }
 
 //-----------------------------------------------------------------------------------------------
+RaycastResult2D RaycastVsLineSegment2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, LineSegment2 const& lineSegment) {
+	RaycastResult2D result;
+
+	Vec2 endPos = startPos + fwdNormal * maxDist;
+
+	float rayMinX = startPos.x > endPos.x ? endPos.x : startPos.x;
+	float rayMaxX = startPos.x > endPos.x ? startPos.x : endPos.x;
+	float rayMinY = startPos.y > endPos.y ? endPos.y : startPos.y;
+	float rayMaxY = startPos.y > endPos.y ? startPos.y : endPos.y;
+
+	float segMinX = lineSegment.m_start.x > lineSegment.m_end.x ? lineSegment.m_end.x : lineSegment.m_start.x;
+	float segMaxX = lineSegment.m_start.x > lineSegment.m_end.x ? lineSegment.m_start.x : lineSegment.m_end.x;
+	float segMinY = lineSegment.m_start.y > lineSegment.m_end.y ? lineSegment.m_end.y : lineSegment.m_start.y;
+	float segMaxY = lineSegment.m_start.y > lineSegment.m_end.y ? lineSegment.m_start.y : lineSegment.m_end.y;
+
+	if (rayMaxX < segMinX || rayMinX > segMaxX || rayMaxY < segMinY || rayMinY > segMaxY) {
+		return result;
+	}
+
+	Vec2 r = fwdNormal * maxDist;
+	Vec2 s = lineSegment.m_end - lineSegment.m_start;
+	Vec2 qp = lineSegment.m_start - startPos;
+
+	float rxs = r.x * s.y - r.y * s.x;
+
+	if (std::abs(rxs) < 1e-7f) {
+		return result;
+	}
+
+	float t = (qp.x * s.y - qp.y * s.x) / rxs;
+	if (t < 0.f || t > 1.f) {
+		return result;
+	}
+
+	float u = (qp.x * r.y - qp.y * r.x) / rxs;
+	if (u < 0.f || u > 1.f) {
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = t * maxDist;
+	result.m_impactPos = startPos + fwdNormal * result.m_impactDist;
+
+	Vec2 normal(-s.y, s.x);
+	if (DotProduct2D(normal, fwdNormal) > 0) {
+		normal *= -1.f;
+	}
+	result.m_impactNormal = normal.GetNormalized();
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult2D RaycastVsAABB2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, AABB2 const& aabb) {
+	RaycastResult2D result;
+
+	float invDirX = 1.0f / fwdNormal.x;
+	float invDirY = 1.0f / fwdNormal.y;
+
+	float tx1 = (aabb.m_mins.x - startPos.x) * invDirX;
+	float tx2 = (aabb.m_maxs.x - startPos.x) * invDirX;
+	float txMin = (tx1 < tx2) ? tx1 : tx2;
+	float txMax = (tx1 < tx2) ? tx2 : tx1;
+
+	float ty1 = (aabb.m_mins.y - startPos.y) * invDirY;
+	float ty2 = (aabb.m_maxs.y - startPos.y) * invDirY;
+	float tyMin = (ty1 < ty2) ? ty1 : ty2;
+	float tyMax = (ty1 < ty2) ? ty2 : ty1;
+
+	float tNear = (txMin > tyMin) ? txMin : tyMin;
+	float tFar = (txMax < tyMax) ? txMax : tyMax;
+
+	if (tNear > tFar || tFar < 0.f || tNear > maxDist) {
+		return result;
+	}
+
+	if (tNear < 0.f) {
+		result.m_didImpact = true;
+		result.m_impactDist = 0.f;
+		result.m_impactPos = startPos;
+		result.m_impactNormal = -fwdNormal;
+		result.m_rayStartPos = startPos;
+		result.m_rayFwdNormal = fwdNormal;
+		result.m_rayMaxLength = maxDist;
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = tNear;
+	result.m_impactPos.x = startPos.x + fwdNormal.x * tNear;
+	result.m_impactPos.y = startPos.y + fwdNormal.y * tNear;
+
+	if (tNear == txMin) {
+		result.m_impactNormal = (invDirX > 0.f) ? Vec2{ -1.f, 0.f } : Vec2{ 1.f, 0.f };
+	}
+	else {
+		result.m_impactNormal = (invDirY > 0.f) ? Vec2{ 0.f, -1.f } : Vec2{ 0.f, 1.f };
+	}
+
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, float uniformScale, float rotationDegrees, Vec2 const& translation) {
 	posToTransform.x *= uniformScale;
 	posToTransform.y *= uniformScale;
