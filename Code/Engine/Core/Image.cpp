@@ -56,6 +56,11 @@ Rgba8 Image::GetTexelColor(IntVec2 const& texelCoords) const {
 }
 
 //-----------------------------------------------------------------------------------------------
+Rgba8 Image::GetTexelColor(int x, int y) const {
+	return GetTexelColor(IntVec2(x, y));
+}
+
+//-----------------------------------------------------------------------------------------------
 void Image::SetTexelColor(IntVec2 const& texelCoords, Rgba8 const& newColor) {
 	GUARANTEE_OR_DIE(texelCoords.x<m_dimentions.x && texelCoords.y < m_dimentions.y &&
 		texelCoords.x >-1 && texelCoords.y > -1, "Try set texel color out of range");

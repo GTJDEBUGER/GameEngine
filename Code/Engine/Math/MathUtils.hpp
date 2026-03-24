@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/Math/IntVec2.hpp"
+#include "Engine/Math/Vec3.hpp"
 
 //-----------------------------------------------------------------------------------------------
 struct Vec2;
@@ -25,6 +26,18 @@ struct RaycastResult2D
 
 	Vec2	m_rayStartPos;
 	Vec2	m_rayFwdNormal;
+	float	m_rayMaxLength = 1.f;
+};
+
+struct RaycastResult3D
+{
+	bool	m_didImpact = false;
+	float	m_impactDist = -1;
+	Vec3	m_impactPos;
+	Vec3	m_impactNormal;
+
+	Vec3	m_rayStartPos;
+	Vec3	m_rayFwdNormal;
 	float	m_rayMaxLength = 1.f;
 };
 

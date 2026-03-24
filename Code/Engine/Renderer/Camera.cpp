@@ -63,6 +63,11 @@ void Camera::Translate2D(const Vec2& translation2D) {
 }
 
 //---------------------------------------------------------------------------------
+void Camera::Translate3D(const Vec3& translation3D) {
+	m_position += translation3D;
+}
+
+//---------------------------------------------------------------------------------
 void Camera::ResetOrthoViewToBase() {
 	m_orthoBottomLeft = m_baseOrthoBottomLeft;
 	m_orthoTopRight = m_baseOrthoTopRight;

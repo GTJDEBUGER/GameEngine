@@ -29,6 +29,7 @@ struct Mat44 {
 	static Mat44 const MakePerspProjection(float fovYDegrees, float aspect, float zNear, float zFar);
 	static Mat44 const MakeDXRendererMat();
 	static Mat44 const MakeTransform3D(Vec3 translate, EulerAngles orientation, Vec3 scale);
+	static Mat44 const MakeLookAt(Vec3 const& position, Vec3 const& target, Vec3 const& up);
 
 	Vec2 const         TransformVectorQuantity2D(Vec2 const& vectorQuantityXY) const;
 	Vec3 const         TransformVectorQuantity3D(Vec3 const& vectorQuantityXYZ) const;

@@ -13,8 +13,8 @@ SpriteSheet::SpriteSheet(Texture& texture, IntVec2 const& simplerGridLayout)
 	int spriteCountY = simplerGridLayout.y;
 	int totalSprites = spriteCountX * spriteCountY;
 	
-	float uCorrection = 1.f / (2*texture.GetDimensions().x);
-	float vCorrection = 1.f / (2*texture.GetDimensions().y);
+	float uCorrection = 1.f / (4.f*texture.GetDimensions().x);
+	float vCorrection = 1.f / (4.f*texture.GetDimensions().y);
 	for (int spriteIndex = totalSprites - 1; spriteIndex > -1; spriteIndex--) {
 		int spriteX = spriteCountX - 1 - spriteIndex % spriteCountX;
 		int spriteY = spriteIndex / spriteCountX;

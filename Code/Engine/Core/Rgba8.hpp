@@ -31,4 +31,5 @@ public:
 
 	Rgba8 const	operator*(float uniformScale) const;
 	void		operator*=(const float uniformScale);
+	bool        operator==(const Rgba8& compare) const;
 };

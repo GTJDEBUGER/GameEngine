@@ -213,6 +213,20 @@ Mat44 const Mat44::MakeTransform3D(Vec3 translate, EulerAngles orientation, Vec3
 }
 
 //-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakeLookAt(Vec3 const& position, Vec3 const& target, Vec3 const& up)
+{
+	Vec3 forward = (target - position).GetNormalized();
+	Vec3 right = CrossProduct3D(up, forward).GetNormalized();
+	Vec3 orthoUp = CrossProduct3D(forward, right);
+	Mat44 lookAt;
+	lookAt.m_values[Ix] = right.x;   lookAt.m_values[Iy] = right.y;   lookAt.m_values[Iz] = right.z;   lookAt.m_values[Iw] = 0.f;
+	lookAt.m_values[Jx] = orthoUp.x; lookAt.m_values[Jy] = orthoUp.y; lookAt.m_values[Jz] = orthoUp.z; lookAt.m_values[Jw] = 0.f;
+	lookAt.m_values[Kx] = forward.x; lookAt.m_values[Ky] = forward.y; lookAt.m_values[Kz] = forward.z; lookAt.m_values[Kw] = 0.f;
+	lookAt.m_values[Tx] = position.x; lookAt.m_values[Ty] = position.y; lookAt.m_values[Tz] = position.z; lookAt.m_values[Tw] = 1.f;
+	return lookAt;
+}
+
+//-----------------------------------------------------------------------------------------------
 Vec2 const Mat44::TransformVectorQuantity2D(Vec2 const& vectorQuantityXY) const
 {
 	float x = m_values[Ix] * vectorQuantityXY.x + m_values[Jx] * vectorQuantityXY.y;

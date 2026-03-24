@@ -51,8 +51,26 @@ Vec2 ParseXmlAttribute(XmlElement const& element, char const* attributeName, Vec
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec3 ParseXmlAttribute(XmlElement const& element, char const* attributeName, Vec3 const& defaultValue) {
+	Vec3 retVal = defaultValue;
+	const char* valFromXML = element.Attribute(attributeName);
+	if (valFromXML != nullptr)
+		retVal.SetFromText(valFromXML);
+	return retVal;
+}
+
+//-----------------------------------------------------------------------------------------------
 IntVec2 ParseXmlAttribute(XmlElement const& element, char const* attributeName, IntVec2 const& defaultValue) {
 	IntVec2 retVal = defaultValue;
+	const char* valFromXML = element.Attribute(attributeName);
+	if (valFromXML != nullptr)
+		retVal.SetFromText(valFromXML);
+	return retVal;
+}
+
+//-----------------------------------------------------------------------------------------------
+EulerAngles ParseXmlAttribute(XmlElement const& element, char const* attributeName, EulerAngles const& defaultValue) {
+	EulerAngles retVal = defaultValue;
 	const char* valFromXML = element.Attribute(attributeName);
 	if (valFromXML != nullptr)
 		retVal.SetFromText(valFromXML);

@@ -286,6 +286,35 @@ void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3
 }
 
 //----------------------------------------------------------------------------------------------
+void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes,
+	Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
+	Rgba8 const& color, AABB2 const& UVs) {
+
+	unsigned int startIndex = static_cast<unsigned int>(verts.size());
+
+	Vec3 e1 = bottomRight - bottomLeft;
+	Vec3 e2 = topLeft - bottomLeft;
+
+	Vec3 normal = CrossProduct3D(e1, e2).GetNormalized();
+
+	Vec3 tangent = e1.GetNormalized();
+	Vec3 bitangent = e2.GetNormalized();
+
+	verts.push_back(Vertex_TBN(bottomLeft, color, Vec2(UVs.m_mins.x, UVs.m_mins.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(bottomRight, color, Vec2(UVs.m_maxs.x, UVs.m_mins.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(topRight, color, Vec2(UVs.m_maxs.x, UVs.m_maxs.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(topLeft, color, Vec2(UVs.m_mins.x, UVs.m_maxs.y), tangent, bitangent, normal));
+
+	indexes.push_back(startIndex + 0);
+	indexes.push_back(startIndex + 2);
+	indexes.push_back(startIndex + 1);
+
+	indexes.push_back(startIndex + 0);
+	indexes.push_back(startIndex + 3);
+	indexes.push_back(startIndex + 2);
+}
+
+//----------------------------------------------------------------------------------------------
 void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
 	Vec3 nXnYnZ = bounds.m_mins;
 	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);

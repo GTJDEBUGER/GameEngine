@@ -10,6 +10,7 @@
 #include "Engine/Renderer/BitmapFont.hpp"
 #include "Engine/Renderer/Shader.hpp"
 #include "Engine/Renderer/VertexBuffer.hpp"
+#include "Engine/Renderer/IndexBuffer.hpp"
 #include "Engine/Core/FileUtils.hpp"
 #include "Engine/Renderer/DefaultShader.hpp"
 #include "Engine/Renderer/ConstantBuffer.hpp"
@@ -34,25 +35,6 @@
 #if defined(OPAQUE)
 #undef OPAQUE
 #endif
-
-//-----------------------------------------------------------------------------------------------
-//should be here?
-struct CameraConstants
-{
-	Mat44 WorldToCameraTransform;
-	Mat44 CameraToRendererTransform;
-	Mat44 RendererToClipTransform;
-};
-
-static const int cameraConstantsSlot = 2;
-
-struct ModelConstants
-{
-	Mat44 ModelToWorldTransform;
-	float ModelColor[4];
-};
-
-static const int modelConstantsSlot = 3;
 
 //-----------------------------------------------------------------------------------------------
 Renderer::Renderer(RendererConfig const& config)
@@ -187,6 +169,7 @@ void Renderer::Startup()
 	SetRasterizerMode(m_desiredRasterizerMode);
 
 	//Constant buffers
+	m_lightCBO = CreateConstantBuffer(sizeof(LightConstants));
 	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
 	m_modelCBO = CreateConstantBuffer(sizeof(ModelConstants));
 
@@ -242,7 +225,9 @@ void Renderer::Startup()
 	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
 	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
 	samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
-	samplerDesc.MinLOD = D3D11_FLOAT32_MAX;
+	samplerDesc.MaxAnisotropy = 0;
+	samplerDesc.MinLOD = 0;
+	samplerDesc.MaxLOD = 0;
 	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::POINT_CLAMP)]);
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create POINT_CLAMP sampler state");
@@ -257,7 +242,29 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create BILINEAR_WRAP sampler state");
 	}
 
-	SetSamplerMode(m_desiredSamplerMode);
+	samplerDesc.Filter = D3D11_FILTER_ANISOTROPIC;
+	samplerDesc.MaxAnisotropy = 8;
+	samplerDesc.MinLOD = 0;
+	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::ANISOTROPIC_WARP)]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create ANISOTROPIC_WARP sampler state");
+	}
+
+	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_POINT_MIP_LINEAR;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.MinLOD = 0;
+	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::POINT_CLAMP_MIP_LINEAR)]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create POINT_MIP_LINEAR sampler state");
+	}
+
+	for (int i = 0; i < (int)SamplerSlot::COUNT; i++) {
+		m_desiredSamplerMode[(SamplerSlot)i] = SamplerMode::POINT_CLAMP;
+	}
 
 	//Create depth stencil texture and view
 	D3D11_TEXTURE2D_DESC depthTextureDesc = {};
@@ -363,7 +370,6 @@ void Renderer::Shutdown()
 		DX_SAFE_RELEASE(m_samplerStates[i]);
 		m_samplerStates[i] = nullptr;
 	}
-	m_samplerState = nullptr;
 
 	// Release rasterizer state
 	for (int i = 0; i < (int)RasterizerMode::COUNT; i++) {
@@ -419,6 +425,11 @@ void Renderer::Shutdown()
 	m_defaultShader = nullptr;
 
 	// Release constant buffers
+	if (m_lightCBO) {
+		DX_SAFE_RELEASE(m_lightCBO->m_buffer);
+		delete m_lightCBO;
+		m_lightCBO = nullptr;
+	}
 	if (m_cameraCBO) {
 		DX_SAFE_RELEASE(m_cameraCBO->m_buffer);
 		delete m_cameraCBO;
@@ -551,9 +562,10 @@ void Renderer::EndCamera([[maybe_unused]] Camera const& camera)
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes)
+void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes, unsigned int const* indexes)
 {
-	if (numVertexes > 0 && vertexes != nullptr) {
+	g_engine->m_renderer->BindShader(nullptr);
+	if (numVertexes > 0 && vertexes != nullptr && indexes == nullptr) {
 		/*OpenGl version
 		glBegin(GL_TRIANGLES);
 
@@ -578,11 +590,35 @@ void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes)
 		g_engine->m_renderer->BindVertexBuffer(g_engine->m_renderer->m_immediateVBO);
 		g_engine->m_renderer->DrawVertexBuffer(g_engine->m_renderer->m_immediateVBO, numVertexes);
 	}
+	else if (numVertexes > 0 && vertexes != nullptr && numIndexes > 0 && indexes != nullptr) {
+		g_engine->m_renderer->CopyCPUToGPU(
+			vertexes,
+			numVertexes * sizeof(Vertex),
+			g_engine->m_renderer->m_immediateVBO
+		);
+		g_engine->m_renderer->BindVertexBuffer(g_engine->m_renderer->m_immediateVBO);
+		g_engine->m_renderer->CopyCPUToGPU(
+			indexes,
+			numIndexes * sizeof(unsigned int),
+			g_engine->m_renderer->m_immediateIBO
+		);
+		g_engine->m_renderer->BindIndexBuffer(g_engine->m_renderer->m_immediateIBO);
+		g_engine->m_renderer->DrawIndexedVertexBuffer(
+			g_engine->m_renderer->m_immediateVBO,
+			g_engine->m_renderer->m_immediateIBO,
+			numIndexes
+		);
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::DrawVertexArray(std::vector<Vertex> const& verts) {
 	DrawVertexArray(static_cast<int>(verts.size()), verts.data());
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::DrawVertexArray(std::vector<Vertex> const& verts, std::vector<unsigned int> const& indexes) {
+	DrawVertexArray(static_cast<int>(verts.size()), verts.data(), static_cast<int>(indexes.size()), indexes.data());
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -592,6 +628,15 @@ void Renderer::DrawVertexBuffer(VertexBuffer* vbo, int vertexCount)
 
 	BindVertexBuffer(vbo);
 	m_deviceContext->Draw(vertexCount, 0);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::DrawIndexedVertexBuffer(VertexBuffer* vbo, IndexBuffer* ibo, unsigned int indexCount)
+{
+	SetStatesIfChanged();
+	BindVertexBuffer(vbo);
+	BindIndexBuffer(ibo);
+	m_deviceContext->DrawIndexed(indexCount, 0, 0);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -672,26 +717,41 @@ Texture* Renderer::CreateTextureFromImage(Image const& image) {
 	D3D11_TEXTURE2D_DESC textureDesc = {};
 	textureDesc.Width = image.GetDimentions().x;
 	textureDesc.Height = image.GetDimentions().y;
-	textureDesc.MipLevels = 1;
+	textureDesc.MipLevels = 0;
 	textureDesc.ArraySize = 1;
 	textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 	textureDesc.SampleDesc.Count = 1;
-	textureDesc.Usage = D3D11_USAGE_IMMUTABLE;
-	textureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	textureDesc.Usage = D3D11_USAGE_DEFAULT;
+	textureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;;
+	textureDesc.CPUAccessFlags = 0;
+	textureDesc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
 
-	D3D11_SUBRESOURCE_DATA textureData = {};
-	textureData.pSysMem = image.GetRawData();
-	textureData.SysMemPitch = image.GetDimentions().x * sizeof(Rgba8);
-
-	HRESULT hr = m_device->CreateTexture2D(&textureDesc, &textureData, &newTexture->m_texture);
+	HRESULT hr = m_device->CreateTexture2D(&textureDesc, nullptr, &newTexture->m_texture);
 	if (!SUCCEEDED(hr)) {
-		ERROR_AND_DIE(Stringf("Failed for create texture from image at %s", image.GetImageFilePath().c_str()));
+		ERROR_AND_DIE(Stringf("Failed to create texture for mipmaps at %s", image.GetImageFilePath().c_str()));
 	}
+	m_deviceContext->UpdateSubresource(
+		newTexture->m_texture,
+		0, // write to level 0 mipmap
+		nullptr,
+		image.GetRawData(),
+		image.GetDimentions().x * sizeof(Rgba8),
+		0
+	);
 
-	hr = m_device->CreateShaderResourceView(newTexture->m_texture, nullptr, &newTexture->m_shaderResourceView);
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = textureDesc.Format;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MostDetailedMip = 0;
+	srvDesc.Texture2D.MipLevels = (UINT) - 1;
+
+	hr = m_device->CreateShaderResourceView(newTexture->m_texture, &srvDesc, &newTexture->m_shaderResourceView);
 	if (!SUCCEEDED(hr)) {
-		ERROR_AND_DIE(Stringf("Failed for create shader resource view from image at %s", image.GetImageFilePath().c_str()));
+		ERROR_AND_DIE(Stringf("Failed to create SRV for %s", image.GetImageFilePath().c_str()));
 	}
+	
+	//Auto-generate mipmaps
+	m_deviceContext->GenerateMips(newTexture->m_shaderResourceView);
 
 	m_loadedTextures.push_back(newTexture);
 	return newTexture;
@@ -706,7 +766,7 @@ Texture* Renderer::CreateTextureFromFile(char const* imageFilePath)
 
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::BindTexture(Texture* texture)
+void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 {
 	if (texture)
 	{
@@ -714,12 +774,48 @@ void Renderer::BindTexture(Texture* texture)
 		glEnable(GL_TEXTURE_2D);
 		glBindTexture(GL_TEXTURE_2D, texture->m_textureID);
 		*/
-		m_deviceContext->PSSetShaderResources(0, 1, &texture->m_shaderResourceView);
+		switch (slot) {
+		case TextureSlot::DIFFUSE:
+			m_deviceContext->PSSetShaderResources(0, 1, &texture->m_shaderResourceView);
+			break;
+		case TextureSlot::NORMAL:
+			m_deviceContext->PSSetShaderResources(1, 1, &texture->m_shaderResourceView);
+			break;
+		case TextureSlot::AO:
+			m_deviceContext->PSSetShaderResources(2, 1, &texture->m_shaderResourceView);
+		case TextureSlot::DISPLACEMENT:
+			m_deviceContext->PSSetShaderResources(3, 1, &texture->m_shaderResourceView);
+		case TextureSlot::ROUGHNESS:
+			m_deviceContext->PSSetShaderResources(4, 1, &texture->m_shaderResourceView);
+		case TextureSlot::METALLIC:
+			m_deviceContext->PSSetShaderResources(5, 1, &texture->m_shaderResourceView);
+		default:
+			ERROR_AND_DIE(Stringf("Unknown / unsupported texture slot #%i", slot));
+			break;
+		}
 	}
 	else
 	{
 		//glDisable(GL_TEXTURE_2D);
-		m_deviceContext->PSSetShaderResources(0, 1, &m_defaultTexture->m_shaderResourceView);
+		switch (slot) {
+		case TextureSlot::DIFFUSE:
+			m_deviceContext->PSSetShaderResources(0, 1, &m_defaultTexture->m_shaderResourceView);
+			break;										
+		case TextureSlot::NORMAL:						
+			m_deviceContext->PSSetShaderResources(1, 1, &m_defaultTexture->m_shaderResourceView);
+			break;										
+		case TextureSlot::AO:							
+			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultTexture->m_shaderResourceView);
+		case TextureSlot::DISPLACEMENT:					
+			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultTexture->m_shaderResourceView);
+		case TextureSlot::ROUGHNESS:					
+			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultTexture->m_shaderResourceView);
+		case TextureSlot::METALLIC:						
+			m_deviceContext->PSSetShaderResources(5, 1, &m_defaultTexture->m_shaderResourceView);
+		default:
+			ERROR_AND_DIE(Stringf("Unknown / unsupported texture slot #%i", slot));
+			break;
+		}
 	}
 }
 
@@ -775,17 +871,17 @@ void Renderer::SetBlendMode(BlendMode blendMode)
 	m_desiredBlendMode = blendMode;
 }
 
-Shader* Renderer::CreateShader(char const* shaderName) {
+Shader* Renderer::CreateShader(char const* shaderName, VertexType vertexType) {
 	std::string shaderPath = "Data/Shaders/";
 	shaderPath.append(shaderName);
 	shaderPath.append(".hlsl");
 	std::string shaderSource; 
 	FileReadToString(shaderSource, shaderPath);
-	return CreateShader(shaderName, shaderSource.data());
+	return CreateShader(shaderName, shaderSource.data(), vertexType);
 }
 
 //-----------------------------------------------------------------------------------------------
-Shader* Renderer::CreateShader(char const* shaderName, char const* shaderSource) {
+Shader* Renderer::CreateShader(char const* shaderName, char const* shaderSource, VertexType vertexType) {
 	ShaderConfig config;
 	config.m_name = shaderName;
 	Shader* newShader = new Shader(config);
@@ -836,24 +932,46 @@ Shader* Renderer::CreateShader(char const* shaderName, char const* shaderSource)
 		ERROR_AND_DIE("Failed to create pixel shader");
 	}
 
-	m_loadedShaders.push_back(newShader);
-
 	//Create input layout
-	D3D11_INPUT_ELEMENT_DESC inputElementDesc[] = {
-		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
-		{"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
-		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0}
-	};
+	if (vertexType == VertexType::PCU) {
+		D3D11_INPUT_ELEMENT_DESC inputElementDesc[] = {
+			{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0}
+		};
 
-	UINT numElements = ARRAYSIZE(inputElementDesc);
-	m_device->CreateInputLayout(
-		inputElementDesc,
-		numElements,
-		vertexByteCode.data(),
-		vertexByteCode.size(),
-		&newShader->m_inputLayout
-	);
+		UINT numElements = ARRAYSIZE(inputElementDesc);
+		m_device->CreateInputLayout(
+			inputElementDesc,
+			numElements,
+			vertexByteCode.data(),
+			vertexByteCode.size(),
+			&newShader->m_inputLayout
+		);
+	}
+	else if (vertexType == VertexType::PCUTBN) {
+		D3D11_INPUT_ELEMENT_DESC inputElementDesc[] = {
+			{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"BITANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+			{"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0}
+		};
+		UINT numElements = ARRAYSIZE(inputElementDesc);
+		m_device->CreateInputLayout(
+			inputElementDesc,
+			numElements,
+			vertexByteCode.data(),
+			vertexByteCode.size(),
+			&newShader->m_inputLayout
+		);
+	}
+	else {
+		ERROR_AND_DIE("Invalid vertex type");
+	}
 
+	m_loadedShaders.push_back(newShader);
 	return newShader;
 }
 
@@ -950,6 +1068,32 @@ void Renderer::BindVertexBuffer(VertexBuffer* vbo) {
 }
 
 //-----------------------------------------------------------------------------------------------
+IndexBuffer* Renderer::CreateIndexBuffer(unsigned int size) {
+	return new IndexBuffer(m_device, size);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::CopyCPUToGPU(const void* data, unsigned int size, IndexBuffer* ibo) {
+	if (size > ibo->GetSize()) {
+		ibo->Resize(size);
+	}
+	HRESULT hr;
+	D3D11_MAPPED_SUBRESOURCE resource;
+	hr = m_deviceContext->Map(ibo->m_buffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &resource);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to map index buffer");
+	}
+	memcpy(resource.pData, data, size);
+	m_deviceContext->Unmap(ibo->m_buffer, 0);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::BindIndexBuffer(IndexBuffer* ibo) {
+	m_deviceContext->IASetIndexBuffer(ibo->m_buffer, DXGI_FORMAT_R32_UINT, 0);
+	m_deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+//-----------------------------------------------------------------------------------------------
 ConstantBuffer* Renderer::CreateConstantBuffer(size_t size) {
 	ConstantBuffer* newBuffer = new ConstantBuffer(size);
 	HRESULT hr;
@@ -1001,10 +1145,12 @@ void Renderer::SetStatesIfChanged()
 	}
 
 	// Sampler state
-	ID3D11SamplerState* desiredSamplerState = m_samplerStates[(int)m_desiredSamplerMode];
-	if (m_samplerState != desiredSamplerState) {
-		m_deviceContext->PSSetSamplers(0, 1, &desiredSamplerState);
-		m_samplerState = desiredSamplerState;
+	for (int i = 0; i < (int)SamplerSlot::COUNT; i++) {
+		ID3D11SamplerState* desiredSamplerState = m_samplerStates[(int)m_desiredSamplerMode[(SamplerSlot)i]];
+		if (m_samplerState[(SamplerSlot)i] != desiredSamplerState) {
+			m_deviceContext->PSSetSamplers(i, 1, &desiredSamplerState);
+			m_samplerState[(SamplerSlot)i] = desiredSamplerState;
+		}
 	}
 
 	//Rasterizer state
@@ -1023,9 +1169,9 @@ void Renderer::SetStatesIfChanged()
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::SetSamplerMode(SamplerMode samplerMode)
+void Renderer::SetSamplerMode(SamplerMode samplerMode, SamplerSlot sampleSlot)
 {
-	m_desiredSamplerMode = samplerMode;
+	m_desiredSamplerMode[sampleSlot] = samplerMode;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1042,6 +1188,7 @@ void Renderer::SetDepthMode(DepthMode depthMode) {
 void Renderer::SetModelConstants(
 	const Mat44& modelToWorldTransform,
 	const Rgba8& modelColor) {
+
 	float modelColorAsFloats[4];
 	modelColor.GetAsFloats(modelColorAsFloats);
 	ModelConstants modelConstants = { 
@@ -1055,4 +1202,19 @@ void Renderer::SetModelConstants(
 	};
 	CopyCPUToGPU(&modelConstants, sizeof(ModelConstants), m_modelCBO);
 	BindConstantBuffer(modelConstantsSlot, m_modelCBO);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetLightConstants(
+	const Vec3& sunDirection, 
+	float sunIntensity, 
+	float ambientIntensity) {
+
+	LightConstants lightConstants = {
+		sunDirection,
+		sunIntensity,
+		ambientIntensity
+	};
+	CopyCPUToGPU(&lightConstants, sizeof(LightConstants), m_lightCBO);
+	BindConstantBuffer(lightConstantsSlot, m_lightCBO);
 }

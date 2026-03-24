@@ -15,6 +15,7 @@ public:
 	std::string const& GetImageFilePath() const;
 	IntVec2            GetDimentions() const;
 	Rgba8              GetTexelColor(IntVec2 const& texelCoords) const;
+	Rgba8              GetTexelColor(int x, int y) const;
 	void               SetTexelColor(IntVec2 const& texelCoords, Rgba8 const& newColor);
 	const void*        GetRawData() const;
 private:

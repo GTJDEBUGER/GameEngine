@@ -27,5 +27,8 @@ public:
 	void SetDimensions(Vec2 const& newDimensions);
 	void StretchToIncludePoint(Vec2 const& point);
 
+	bool operator==(AABB2 const& compare) const;
+	bool operator!=(AABB2 const& compare) const;
+
 	static AABB2 const ZERO_TO_ONE;
 };

@@ -401,6 +401,15 @@ void DebugAddBasis(
 }
 
 //-----------------------------------------------------------------------------------------------
+void DebugAddWorldBasis(
+	Mat44 const& transform,
+	float duration,
+	DebugRenderMode mode
+) {
+	DebugAddBasis(transform, duration, 1.f, 0.125f, 1.f, 1.f, mode);
+}
+
+//-----------------------------------------------------------------------------------------------
 void DebugAddWorldText(
 	std::string const& text,
 	Mat44 const& transform,

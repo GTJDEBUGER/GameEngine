@@ -24,6 +24,7 @@ public:
 	Vec2 GetOrthoBottomRight() const;
 	Vec2 GetOrthoTopLeft() const;
 	void Translate2D(const Vec2& translation2D);
+	void Translate3D(const Vec3& translation3D);
 	void ResetOrthoViewToBase();
 	void LookAt2D(const Vec2& target, Vec2 const& relatedBottomLeft, Vec2 const& relatedTopRight);
 	void ConstrainOrthoView(Vec2 const& boundaryBottomLeft, Vec2 const& boundaryTopRight);

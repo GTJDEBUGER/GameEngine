@@ -8,9 +8,10 @@ struct EulerAngles {
 public:
 	EulerAngles() = default;
 	EulerAngles(float yawDegrees, float pitchDegrees, float rollDegrees);
-	Vec3 GetForwardDir_IFwd_JLeft_KUp() const;
-	void GetAsVectors_IFwd_JLeft_KUp(Vec3& out_forwardIBasis, Vec3& out_leftJBasis, Vec3& out_upKBasis) const;
+	Vec3  GetForwardDir_IFwd_JLeft_KUp() const;
+	void  GetAsVectors_IFwd_JLeft_KUp(Vec3& out_forwardIBasis, Vec3& out_leftJBasis, Vec3& out_upKBasis) const;
 	Mat44 GetAsMatrix_IFwd_JLeft_KUp() const;
+	void  SetFromText(char const* text);
 
 	void operator += (EulerAngles const& anglesToAdd);
 	EulerAngles const operator *(float uniformScale) const;

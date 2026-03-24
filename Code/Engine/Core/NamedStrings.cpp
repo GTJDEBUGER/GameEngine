@@ -68,7 +68,7 @@ Vec2 NamedStrings::GetValue(std::string const& keyname, Vec2 const& defaultValue
 	if (m_keyValuePairs.find(keyname) != m_keyValuePairs.end()) {
 		retVal.SetFromText(m_keyValuePairs.at(keyname).data());
 	}
-	return defaultValue;
+	return retVal;
 }
 
 //-----------------------------------------------------------------------------------------------

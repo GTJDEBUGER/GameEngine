@@ -90,3 +90,8 @@ void Rgba8::operator*=(const float uniformScale) {
 	b = static_cast<unsigned char>(static_cast<float>(b) * uniformScale);
 	a = static_cast<unsigned char>(static_cast<float>(a) * uniformScale);
 }
+
+//-----------------------------------------------------------------------------------------------
+bool Rgba8::operator==(const Rgba8& compare) const {
+	return r == compare.r && g == compare.g && b == compare.b && a == compare.a;
+}

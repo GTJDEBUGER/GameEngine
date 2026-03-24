@@ -2,6 +2,7 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Math/Mat44.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/StringUtils.hpp"
 
 //-----------------------------------------------------------------------------------------------
 EulerAngles::EulerAngles(float yawDegrees, float pitchDegrees, float rollDegrees)
@@ -60,6 +61,17 @@ Mat44 EulerAngles::GetAsMatrix_IFwd_JLeft_KUp() const
 	Vec3 kBiasis;
 	GetAsVectors_IFwd_JLeft_KUp(iBiasis, jBiasis, kBiasis);
 	return Mat44(iBiasis, jBiasis, kBiasis, Vec3());
+}
+
+//-----------------------------------------------------------------------------------------------
+void EulerAngles::SetFromText(char const* text)
+{
+	Strings splitedStrings = SplitStringOnDelimiter(text, ',');
+	if (splitedStrings.size() == 3) {
+		m_yawDegrees = static_cast<float>(std::atof(splitedStrings[0].data()));
+		m_pitchDegrees = static_cast<float>(std::atof(splitedStrings[1].data()));
+		m_rollDegrees = static_cast<float>(std::atof(splitedStrings[2].data()));
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

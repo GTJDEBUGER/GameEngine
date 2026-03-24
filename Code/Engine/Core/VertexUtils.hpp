@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/Core/Vertex.hpp"
+#include "Engine/Core/Vertex_TBN.hpp"
 #include "Engine/Math/AABB2.hpp"
 
 #include <vector>
@@ -36,6 +37,8 @@ void AddVertsForArrow2D(std::vector<Vertex>& verts, Vec2 tailPos, Vec2 tipPos, f
 
 void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
 						Rgba8 const& color = Rgba8::WHITE,AABB2 const& UVs=AABB2::ZERO_TO_ONE);
+void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
+						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, 
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, 

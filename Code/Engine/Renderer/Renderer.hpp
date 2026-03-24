@@ -4,6 +4,7 @@
 #include "Engine/Math/Mat44.hpp"
 #include "Engine/Core/Rgba8.hpp"
 #include <vector>
+#include <map>
 
 #define DX_SAFE_RELEASE(x) do { if((x) != nullptr) { (x)->Release(); (x) = nullptr; } } while(0)
 
@@ -29,8 +30,40 @@ class Texture;
 class BitmapFont;
 class Shader;
 class VertexBuffer;
+class IndexBuffer;
 class ConstantBuffer;
 class Image;
+
+//-----------------------------------------------------------------------------------------------
+//should be here?
+struct LightConstants
+{
+	Vec3 SunDirection;
+	float SunIntensity;
+	float AmbientIntensity;
+	float padding[3]; //slot size have to be multiple of 16 bytes
+};
+static const int lightConstantsSlot = 1;
+
+struct CameraConstants
+{
+	Mat44 WorldToCameraTransform;
+	Mat44 CameraToRendererTransform;
+	Mat44 RendererToClipTransform;
+};
+static const int cameraConstantsSlot = 2;
+
+struct ModelConstants
+{
+	Mat44 ModelToWorldTransform;
+	float ModelColor[4];
+};
+static const int modelConstantsSlot = 3;
+
+struct RendererConfig {
+	bool m_isEnabled = true;
+	int m_msaaLevel = 8;
+};
 
 //-----------------------------------------------------------------------------------------------
 enum class BlendMode {
@@ -43,6 +76,8 @@ enum class BlendMode {
 enum class SamplerMode {
 	POINT_CLAMP,
 	BILINEAR_WRAP,
+	ANISOTROPIC_WARP,
+	POINT_CLAMP_MIP_LINEAR,
 	COUNT
 };
 
@@ -62,9 +97,26 @@ enum class DepthMode {
 	COUNT
 };
 
-struct RendererConfig {
-	bool m_isEnabled = true;
-	int m_msaaLevel = 8;
+enum class VertexType {
+	PCU,
+	PCUTBN,
+	COUNT
+};
+
+enum class TextureSlot {
+	DIFFUSE, 
+	NORMAL,
+	AO,
+	DISPLACEMENT,
+	ROUGHNESS,
+	METALLIC,
+	COUNT
+};
+
+enum class SamplerSlot{
+	SLOT1,
+	SLOT2,
+	COUNT
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -82,22 +134,24 @@ public:
 	void ClearScreen(Rgba8 const& clearColor);
 	void BeginCamera(Camera const& camera);
 	void EndCamera(Camera const& camera);
-	void DrawVertexArray(int numVertexes, Vertex const* vertexes);
+	void DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes=0, unsigned int const* indexes = nullptr);
 	void DrawVertexArray(std::vector<Vertex> const& verts);
+	void DrawVertexArray(std::vector<Vertex> const& verts, std::vector<unsigned int> const& indexes);
 	void DrawVertexBuffer(VertexBuffer* vbo, int vertexCount);
+	void DrawIndexedVertexBuffer(VertexBuffer* vbo, IndexBuffer* ibo,unsigned int indexCount);
 
 	Texture* GetTextureForFileName(char const* imageFilePath);
 	Texture* CreateOrGetTextureFromFile(char const* imageFilePath);
 	Texture* CreateTextureFromImage(Image const& image);
 	Texture* CreateTextureFromFile(char const* imageFilePath);
-	void BindTexture(Texture* texture);
+	void BindTexture(Texture* texture, TextureSlot slot = TextureSlot::DIFFUSE);
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	
 
-	Shader* CreateShader(char const* shaderName);
-	Shader* CreateShader(char const* shaderName, char const* shaderSource);
+	Shader* CreateShader(char const* shaderName, VertexType vertexType = VertexType::PCU);
+	Shader* CreateShader(char const* shaderName, char const* shaderSource, VertexType vertexType = VertexType::PCU);
 	bool CompileShaderToByteCode(
 		std::vector<unsigned char>& outByteCode,
 		char const* name,
@@ -111,18 +165,27 @@ public:
 	void CopyCPUToGPU(const void* data, unsigned int size, VertexBuffer* vbo);
 	void BindVertexBuffer(VertexBuffer* vbo);
 
+	IndexBuffer* CreateIndexBuffer(unsigned int size);
+	void CopyCPUToGPU(const void* data, unsigned int size, IndexBuffer* ibo);
+	void BindIndexBuffer(IndexBuffer* ibo);
+
 	ConstantBuffer* CreateConstantBuffer(size_t size);
 	void CopyCPUToGPU(const void* data, unsigned int size, ConstantBuffer* cbo);
 	void BindConstantBuffer(unsigned int slot, ConstantBuffer* cbo);
 
 	void SetStatesIfChanged();
 	void SetBlendMode(BlendMode blendMode);
-	void SetSamplerMode(SamplerMode samplerMode);
+	void SetSamplerMode(SamplerMode samplerMode, SamplerSlot sampleSlot = SamplerSlot::SLOT1);
 	void SetRasterizerMode(RasterizerMode rasterizerMode);
 	void SetDepthMode(DepthMode depthMode);
 	void SetModelConstants(
 		const Mat44& modelToWorldTransform = Mat44(),
 		const Rgba8& modelColor = Rgba8::WHITE
+	);
+	void SetLightConstants(
+		const Vec3& sunDirection = Vec3(0.f, 0.f, -1.f),
+		float sunIntensity = 0.85f,
+		float ambientIntensity = 0.35f
 	);
 
 public:
@@ -130,6 +193,8 @@ public:
 	std::vector<Texture*> m_loadedTextures;
 	std::vector<BitmapFont*> m_loadedFonts;
 	VertexBuffer* m_immediateVBO = nullptr;
+	IndexBuffer* m_immediateIBO = nullptr;
+	ConstantBuffer* m_lightCBO = nullptr;
 	ConstantBuffer* m_cameraCBO = nullptr;
 	ConstantBuffer* m_modelCBO = nullptr;
 
@@ -153,8 +218,8 @@ protected:
 	ID3D11BlendState* m_blendStates[(int)(BlendMode::COUNT)] = {};
 	
 	Texture* m_defaultTexture = nullptr;
-	ID3D11SamplerState* m_samplerState = nullptr;
-	SamplerMode m_desiredSamplerMode = SamplerMode::POINT_CLAMP;
+	std::map<SamplerSlot, ID3D11SamplerState*> m_samplerState;
+	std::map <SamplerSlot, SamplerMode> m_desiredSamplerMode;
 	ID3D11SamplerState* m_samplerStates[(int)(SamplerMode::COUNT)] = {};
 
 	ID3D11RasterizerState* m_rasterizerState = nullptr;
