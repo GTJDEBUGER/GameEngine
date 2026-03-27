@@ -432,6 +432,65 @@ void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float 
 	}
 }
 
+//----------------------------------------------------------------------------------------------
+void AddVertexForSphere3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes, Vec3 const& center, float radius,
+	Rgba8 const& color, AABB2 const& Uvs, int numSlices, int numStacks, bool isReverseTriangle) {
+
+	unsigned int baseIndex = (unsigned int)verts.size();
+
+	for (int stackIdx = 0; stackIdx <= numStacks; ++stackIdx) {
+		float lat = -90.0f + (float)stackIdx * (180.0f / (float)numStacks);
+		float v = RangeMap((float)stackIdx, 0.f, (float)numStacks, Uvs.m_mins.y, Uvs.m_maxs.y);
+
+		for (int sliceIdx = 0; sliceIdx <= numSlices; ++sliceIdx) {
+			float lon = (float)sliceIdx * (360.0f / (float)numSlices);
+			float u = RangeMap((float)sliceIdx, 0.f, (float)numSlices, Uvs.m_mins.x, Uvs.m_maxs.x);
+
+			Vec3 localPos = Vec3::MakeFromPolarDegrees(lat, lon, radius);
+			Vec3 worldPos = center + localPos;
+
+			Vec3 normal = localPos.GetNormalized();
+
+			Vec3 tangent = Vec3::MakeFromPolarDegrees(0.0f, lon + 90.0f, 1.0f);
+
+			Vec3 bitangent = CrossProduct3D(normal, tangent).GetNormalized();
+
+			verts.push_back(Vertex_TBN(worldPos, color, Vec2(u, v), tangent, bitangent, normal));
+		}
+	}
+
+	int stride = numSlices + 1;
+
+	for (int stackIdx = 0; stackIdx < numStacks; ++stackIdx) {
+		for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+			unsigned int botLeft = baseIndex + (stackIdx * stride) + sliceIdx;
+			unsigned int botRight = botLeft + 1;
+			unsigned int topLeft = botLeft + stride;
+			unsigned int topRight = topLeft + 1;
+
+			if (!isReverseTriangle) {
+				indexes.push_back(botLeft);
+				indexes.push_back(topLeft);
+				indexes.push_back(topRight);
+
+				indexes.push_back(botLeft);
+				indexes.push_back(topRight);
+				indexes.push_back(botRight);
+			}
+			else {
+				indexes.push_back(botLeft);
+				indexes.push_back(topRight);
+				indexes.push_back(topLeft);
+
+				indexes.push_back(botLeft);
+				indexes.push_back(botRight);
+				indexes.push_back(topRight);
+			}
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------
 void AddVertexForCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
 	Vec3 fwd = (end - start).GetNormalized();
 

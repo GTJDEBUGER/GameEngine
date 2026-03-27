@@ -13,7 +13,6 @@ struct Rgba8;
 struct Vertex;
 struct Vec2;
 struct IntVec2;
-struct Mat44;
 struct ID3D11RasterizerState;
 struct ID3D11RenderTargetView;
 struct ID3D11Device;
@@ -25,6 +24,7 @@ struct ID3D11SamplerState;
 struct ID3D11DepthStencilState;
 struct ID3D11DepthStencilView;
 struct ID3D11Texture2D;
+struct ID3D11ShaderResourceView;
 class Camera;
 class Texture;
 class BitmapFont;
@@ -41,7 +41,8 @@ struct LightConstants
 	Vec3 SunDirection;
 	float SunIntensity;
 	float AmbientIntensity;
-	float padding[3]; //slot size have to be multiple of 16 bytes
+	float padding[3]; //slot size have to be multiple of 16 bytes	
+	Mat44 SunViewProjMatrix;
 };
 static const int lightConstantsSlot = 1;
 
@@ -50,6 +51,8 @@ struct CameraConstants
 	Mat44 WorldToCameraTransform;
 	Mat44 CameraToRendererTransform;
 	Mat44 RendererToClipTransform;
+	Vec3 CameraWorldPosition;
+	float padding; //slot size have to be multiple of 16 bytes
 };
 static const int cameraConstantsSlot = 2;
 
@@ -78,6 +81,7 @@ enum class SamplerMode {
 	BILINEAR_WRAP,
 	ANISOTROPIC_WARP,
 	POINT_CLAMP_MIP_LINEAR,
+	SHADOWMAP,
 	COUNT
 };
 
@@ -110,10 +114,12 @@ enum class TextureSlot {
 	DISPLACEMENT,
 	ROUGHNESS,
 	METALLIC,
+	SHADOWMAP,
 	COUNT
 };
 
 enum class SamplerSlot{
+	SLOT0,
 	SLOT1,
 	SLOT2,
 	COUNT
@@ -132,6 +138,8 @@ public:
 	void EndFrame();
 
 	void ClearScreen(Rgba8 const& clearColor);
+	void BeginShadowCamera(Camera const& shadowCamera);
+	void EndShadowCamera(Camera const& shadowCamera);
 	void BeginCamera(Camera const& camera);
 	void EndCamera(Camera const& camera);
 	void DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes=0, unsigned int const* indexes = nullptr);
@@ -159,7 +167,7 @@ public:
 		char const* entryPoint,
 		char const* target
 	);
-	void BindShader(Shader* shader);
+	void BindShader(Shader* shader, bool bindVertex=true, bool bindPixel=true);
 
 	VertexBuffer* CreateVertexBuffer(unsigned int size, unsigned int stride);
 	void CopyCPUToGPU(const void* data, unsigned int size, VertexBuffer* vbo);
@@ -175,7 +183,7 @@ public:
 
 	void SetStatesIfChanged();
 	void SetBlendMode(BlendMode blendMode);
-	void SetSamplerMode(SamplerMode samplerMode, SamplerSlot sampleSlot = SamplerSlot::SLOT1);
+	void SetSamplerMode(SamplerMode samplerMode, SamplerSlot sampleSlot = SamplerSlot::SLOT0);
 	void SetRasterizerMode(RasterizerMode rasterizerMode);
 	void SetDepthMode(DepthMode depthMode);
 	void SetModelConstants(
@@ -185,7 +193,8 @@ public:
 	void SetLightConstants(
 		const Vec3& sunDirection = Vec3(0.f, 0.f, -1.f),
 		float sunIntensity = 0.85f,
-		float ambientIntensity = 0.35f
+		float ambientIntensity = 0.35f,
+		const Mat44& sunViewProjMatrix = Mat44()
 	);
 
 public:
@@ -234,4 +243,8 @@ protected:
 
 	ID3D11Texture2D* m_msaaRenderTargetTexture = nullptr;
 	ID3D11RenderTargetView* m_msaaRenderTargetView = nullptr;
+
+	ID3D11Texture2D* m_sunShadowMapTexture = nullptr;
+	ID3D11DepthStencilView* m_sunShadowMapDSV = nullptr;
+	ID3D11ShaderResourceView* m_sunShadowMapSRV = nullptr;
 };

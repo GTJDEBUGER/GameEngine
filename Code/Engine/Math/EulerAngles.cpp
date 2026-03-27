@@ -97,3 +97,11 @@ EulerAngles const Interpolate(EulerAngles const& from, EulerAngles const& to, fl
 		from.m_rollDegrees + (to.m_rollDegrees - from.m_rollDegrees) * lerpFraction
 	);
 }
+
+//-----------------------------------------------------------------------------------------------
+EulerAngles const EulerAngles::MakeLookDirectionEulerAngles(Vec3 const& lookDirection)
+{
+	float yawDegrees = Atan2Degrees(lookDirection.y, lookDirection.x);
+	float pitchDegrees = Atan2Degrees(-lookDirection.z, Vec2(lookDirection.x, lookDirection.y).GetLength());
+	return EulerAngles(yawDegrees, pitchDegrees, 0.f);
+}

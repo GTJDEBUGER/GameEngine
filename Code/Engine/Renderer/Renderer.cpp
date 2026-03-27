@@ -262,6 +262,20 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create POINT_MIP_LINEAR sampler state");
 	}
 
+	samplerDesc.Filter = D3D11_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_LESS_EQUAL;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.BorderColor[0] = 1.0f;
+	samplerDesc.BorderColor[1] = 1.0f;
+	samplerDesc.BorderColor[2] = 1.0f;
+	samplerDesc.BorderColor[3] = 1.0f;
+	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::SHADOWMAP)]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create SHADOWMAP sampler state");
+	}
+
 	for (int i = 0; i < (int)SamplerSlot::COUNT; i++) {
 		m_desiredSamplerMode[(SamplerSlot)i] = SamplerMode::POINT_CLAMP;
 	}
@@ -335,11 +349,52 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create msaa render target view");
 	}
+
+	//Create shadow map render target texture and view
+	D3D11_TEXTURE2D_DESC shadowDesc = {};
+	shadowDesc.Width = 2048;
+	shadowDesc.Height = 2048;
+	shadowDesc.MipLevels = 1;
+	shadowDesc.ArraySize = 1;
+	shadowDesc.Format = DXGI_FORMAT_R32_TYPELESS;
+	shadowDesc.SampleDesc.Count = 1;
+	shadowDesc.Usage = D3D11_USAGE_DEFAULT;
+	shadowDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+
+	hr = m_device->CreateTexture2D(&shadowDesc, nullptr, &m_sunShadowMapTexture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create sun shadow map texture");
+	}
+
+	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
+	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
+	dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+	hr = m_device->CreateDepthStencilView(m_sunShadowMapTexture, &dsvDesc, &m_sunShadowMapDSV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create sun shadow map depth stencil view");
+	}
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	hr = m_device->CreateShaderResourceView(m_sunShadowMapTexture, &srvDesc, &m_sunShadowMapSRV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create sun shadow map shader resource view");
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::Shutdown()
 {
+	//Remove shadow map render target texture, view, and SRV
+	DX_SAFE_RELEASE(m_sunShadowMapTexture);
+	m_sunShadowMapTexture = nullptr;
+	DX_SAFE_RELEASE(m_sunShadowMapDSV);
+	m_sunShadowMapDSV = nullptr;
+	DX_SAFE_RELEASE(m_sunShadowMapSRV);
+	m_sunShadowMapSRV = nullptr;
+
 	//Remove MSAA render target texture and view
 	DX_SAFE_RELEASE(m_msaaRenderTargetTexture);
 	m_msaaRenderTargetTexture = nullptr;
@@ -521,13 +576,48 @@ void Renderer::ClearScreen(Rgba8 const& clearColor)
 }
 
 //-----------------------------------------------------------------------------------------------
+void Renderer::BeginShadowCamera(Camera const& shadowCamera) {
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::SHADOWMAP, 1, &nullSRV);
+
+	D3D11_VIEWPORT viewport = {};
+	viewport.TopLeftX = 0.f;
+	viewport.TopLeftY = 0.f;
+	viewport.Width = 2048.f;
+	viewport.Height = 2048.f;
+	viewport.MinDepth = 0.f;
+	viewport.MaxDepth = 1.f;
+
+	m_deviceContext->OMSetRenderTargets(0, nullptr, m_sunShadowMapDSV);
+	m_deviceContext->ClearDepthStencilView(m_sunShadowMapDSV, D3D11_CLEAR_DEPTH, 1.0f, 0);
+	m_deviceContext->RSSetViewports(1, &viewport);
+
+	CameraConstants cameraConstants;
+	cameraConstants.WorldToCameraTransform = shadowCamera.GetWorldToCameraTransform();
+	cameraConstants.CameraToRendererTransform = shadowCamera.GetCameraToRendererTransform();
+	cameraConstants.RendererToClipTransform = shadowCamera.GetRendererToClipTransform();
+	cameraConstants.CameraWorldPosition = shadowCamera.GetPosition();
+
+	CopyCPUToGPU(&cameraConstants, sizeof(CameraConstants), m_cameraCBO);
+	BindConstantBuffer(cameraConstantsSlot, m_cameraCBO);
+
+	SetModelConstants(Mat44(), Rgba8::WHITE);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::EndShadowCamera([[maybe_unused]] Camera const& shadowCamera) {
+}
+
+//-----------------------------------------------------------------------------------------------
 void Renderer::BeginCamera(Camera const& camera)
 {
 	//glLoadIdentity();
 	//Vec2 leftBottom = camera.GetOrthoBottomLeft();
 	//Vec2 rightTop = camera.GetOrthoTopRight();
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
-	
+
+	//Set render target
+	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
 	//Set viewport
 	D3D11_VIEWPORT viewport = {};
 	viewport.TopLeftX = 0.f;
@@ -549,6 +639,7 @@ void Renderer::BeginCamera(Camera const& camera)
 		SetRasterizerMode(RasterizerMode::SOLID_CULL_NONE);
 	}
 	cameraConstants.RendererToClipTransform = camera.GetRendererToClipTransform();
+	cameraConstants.CameraWorldPosition = camera.GetPosition();
 
 	CopyCPUToGPU(&cameraConstants, sizeof(CameraConstants), m_cameraCBO);
 	BindConstantBuffer(cameraConstantsSlot, m_cameraCBO);
@@ -789,6 +880,9 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			m_deviceContext->PSSetShaderResources(4, 1, &texture->m_shaderResourceView);
 		case TextureSlot::METALLIC:
 			m_deviceContext->PSSetShaderResources(5, 1, &texture->m_shaderResourceView);
+		case TextureSlot::SHADOWMAP:
+			m_deviceContext->PSSetShaderResources(6, 1, &m_sunShadowMapSRV);
+			break;
 		default:
 			ERROR_AND_DIE(Stringf("Unknown / unsupported texture slot #%i", slot));
 			break;
@@ -812,6 +906,9 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultTexture->m_shaderResourceView);
 		case TextureSlot::METALLIC:						
 			m_deviceContext->PSSetShaderResources(5, 1, &m_defaultTexture->m_shaderResourceView);
+		case TextureSlot::SHADOWMAP:
+			m_deviceContext->PSSetShaderResources(6, 1, &m_sunShadowMapSRV);
+			break;
 		default:
 			ERROR_AND_DIE(Stringf("Unknown / unsupported texture slot #%i", slot));
 			break;
@@ -1030,14 +1127,25 @@ bool Renderer::CompileShaderToByteCode(
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::BindShader(Shader* shader) {
+void Renderer::BindShader(Shader* shader, bool bindVertex, bool bindPixel) {
 	Shader* shaderToBind = shader;
 	if(shaderToBind == nullptr) {
 		shaderToBind = m_defaultShader;
 	}
 	m_deviceContext->IASetInputLayout(shaderToBind->m_inputLayout);
-	m_deviceContext->VSSetShader(shaderToBind->m_vertexShader, nullptr, 0);
-	m_deviceContext->PSSetShader(shaderToBind->m_pixelShader, nullptr, 0);
+	if (bindVertex) {
+		m_deviceContext->VSSetShader(shaderToBind->m_vertexShader, nullptr, 0);
+	}
+	else {
+		m_deviceContext->VSSetShader(nullptr, nullptr, 0);
+	}
+
+	if (bindPixel) {
+		m_deviceContext->PSSetShader(shaderToBind->m_pixelShader, nullptr, 0);
+	}
+	else {
+		m_deviceContext->PSSetShader(nullptr, nullptr, 0);
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1208,12 +1316,15 @@ void Renderer::SetModelConstants(
 void Renderer::SetLightConstants(
 	const Vec3& sunDirection, 
 	float sunIntensity, 
-	float ambientIntensity) {
+	float ambientIntensity,
+	const Mat44& sunViewProjMatrix) {
 
 	LightConstants lightConstants = {
 		sunDirection,
 		sunIntensity,
-		ambientIntensity
+		ambientIntensity,
+		{0,0,0},
+		sunViewProjMatrix
 	};
 	CopyCPUToGPU(&lightConstants, sizeof(LightConstants), m_lightCBO);
 	BindConstantBuffer(lightConstantsSlot, m_lightCBO);

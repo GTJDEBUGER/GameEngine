@@ -17,6 +17,8 @@ public:
 	EulerAngles const operator *(float uniformScale) const;
 	friend EulerAngles const Interpolate(EulerAngles const& from, EulerAngles const& to, float lerpFraction);
 	
+	static EulerAngles const MakeLookDirectionEulerAngles(Vec3 const& lookDIrection);
+
 public:
 	float m_yawDegrees = 0.f;
 	float m_pitchDegrees = 0.f;
