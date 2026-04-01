@@ -185,6 +185,7 @@ void Renderer::Startup()
 	m_lightCBO = CreateConstantBuffer(sizeof(LightConstants));
 	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
 	m_modelCBO = CreateConstantBuffer(sizeof(ModelConstants));
+	m_postProcessingCBO = CreateConstantBuffer(sizeof(PostProcessingConstants));
 
 	//Set each blend mode states
 	D3D11_BLEND_DESC blendDesc = {};
@@ -378,6 +379,27 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create msaa render target view");
 	}
 
+	//Create MSAA Normal render target texture and view
+	D3D11_TEXTURE2D_DESC msaaNormalDesc = {};
+	msaaNormalDesc.Width = g_engine->m_window->GetClientDimensions().x;
+	msaaNormalDesc.Height = g_engine->m_window->GetClientDimensions().y;
+	msaaNormalDesc.MipLevels = 1;
+	msaaNormalDesc.ArraySize = 1;
+	msaaNormalDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	msaaNormalDesc.SampleDesc.Count = m_config.m_msaaLevel;
+	msaaNormalDesc.SampleDesc.Quality = 0;
+	msaaNormalDesc.Usage = D3D11_USAGE_DEFAULT;
+	msaaNormalDesc.BindFlags = D3D11_BIND_RENDER_TARGET;
+
+	hr = m_device->CreateTexture2D(&msaaNormalDesc, nullptr, &m_msaaNormalTexture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create msaa normal texture");
+	}
+	hr = m_device->CreateRenderTargetView(m_msaaNormalTexture, nullptr, &m_msaaNormalRTV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create msaa normal render target view");
+	}
+
 	//Create shadow map render target texture and view
 	D3D11_TEXTURE2D_DESC shadowDesc = {};
 	shadowDesc.Width = 2048;
@@ -432,6 +454,25 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create original scene shader resource view");
 	}
 
+	D3D11_TEXTURE2D_DESC normalDesc = {};
+	normalDesc.Width = clientDims.x;
+	normalDesc.Height = clientDims.y;
+	normalDesc.MipLevels = 1;
+	normalDesc.ArraySize = 1;
+	normalDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	normalDesc.SampleDesc.Count = 1;
+	normalDesc.Usage = D3D11_USAGE_DEFAULT;
+	normalDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+
+	hr = m_device->CreateTexture2D(&normalDesc, nullptr, &m_originalSceneNormal);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create original scene normal texture");
+	}
+	hr = m_device->CreateShaderResourceView(m_originalSceneNormal, nullptr, &m_originalSceneNormalSRV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create original scene normal shader resource view");
+	}
+
 	for (int i = 0; i < 2; ++i) {
 		hr = m_device->CreateTexture2D(&ppDesc, nullptr, &m_pingPongTextures[i]);
 		if (!SUCCEEDED(hr)) ERROR_AND_DIE(Stringf("Failed to create #%d ping-pong texture", i));
@@ -450,6 +491,12 @@ void Renderer::Shutdown()
 	//Remove ping-pong render target textures, views, and SRVs
 	DX_SAFE_RELEASE(m_originalSceneTexture);
 	m_originalSceneTexture = nullptr;
+	DX_SAFE_RELEASE(m_originalSceneSRV);
+	m_originalSceneSRV = nullptr;
+	DX_SAFE_RELEASE(m_originalSceneNormal);
+	m_originalSceneNormal = nullptr;
+	DX_SAFE_RELEASE(m_originalSceneNormalSRV);
+	m_originalSceneNormalSRV = nullptr;
 	for (int i = 0; i < 2; ++i) {
 		DX_SAFE_RELEASE(m_pingPongTextures[i]);
 		m_pingPongTextures[i] = nullptr;
@@ -466,6 +513,12 @@ void Renderer::Shutdown()
 	m_sunShadowMapDSV = nullptr;
 	DX_SAFE_RELEASE(m_sunShadowMapSRV);
 	m_sunShadowMapSRV = nullptr;
+
+	//Remove MSAA normal render target texture and view
+	DX_SAFE_RELEASE(m_msaaNormalTexture);
+	m_msaaNormalTexture = nullptr;
+	DX_SAFE_RELEASE(m_msaaNormalRTV);
+	m_msaaNormalRTV = nullptr;
 
 	//Remove MSAA render target texture and view
 	DX_SAFE_RELEASE(m_msaaRenderTargetTexture);
@@ -570,6 +623,11 @@ void Renderer::Shutdown()
 		delete m_modelCBO;
 		m_modelCBO = nullptr;
 	}
+	if (m_postProcessingCBO) {
+		DX_SAFE_RELEASE(m_postProcessingCBO->m_buffer);
+		delete m_postProcessingCBO;
+		m_postProcessingCBO = nullptr;
+	}
 
 	// Delete immediate vertex buffer (assumes VertexBuffer destructor releases its ID3D11Buffer)
 	delete m_immediateVBO;
@@ -615,7 +673,8 @@ void Renderer::Shutdown()
 void Renderer::BeginFrame()
 {
 	ClearScreen(Rgba8(255, 0, 255, 255));
-	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
+	ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
+	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -648,13 +707,17 @@ void Renderer::EndFrame()
 void Renderer::ClearScreen(Rgba8 const& clearColor)
 {
 	m_isUsingPostProcessing = false;
-	//Set render target
-	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
 
-	//Clear the screen
+	ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
+	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
+
 	float colorAsFloats[4];
 	clearColor.GetAsFloats(colorAsFloats);
 	m_deviceContext->ClearRenderTargetView(m_msaaRenderTargetView, colorAsFloats);
+
+	float clearNormal[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+	m_deviceContext->ClearRenderTargetView(m_msaaNormalRTV, clearNormal);
+
 	m_deviceContext->ClearDepthStencilView(m_depthStencilDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.f, 0);
 }
 
@@ -703,7 +766,8 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 		m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, m_depthStencilDSV);
 	}
 	else {
-		m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
+		ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
+		m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 	}
 	//Set viewport
 	D3D11_VIEWPORT viewport = {};
@@ -961,7 +1025,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			break;
 		case TextureSlot::AO_SCREENDEPTH:
 			m_deviceContext->PSSetShaderResources(2, 1, &texture->m_shaderResourceView);
-		case TextureSlot::DISPLACEMENT:
+		case TextureSlot::DISPLACEMENT_SCREENNORMAL:
 			m_deviceContext->PSSetShaderResources(3, 1, &texture->m_shaderResourceView);
 		case TextureSlot::ROUGHNESS:
 			m_deviceContext->PSSetShaderResources(4, 1, &texture->m_shaderResourceView);
@@ -987,7 +1051,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			break;										
 		case TextureSlot::AO_SCREENDEPTH:							
 			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultTexture->m_shaderResourceView);
-		case TextureSlot::DISPLACEMENT:					
+		case TextureSlot::DISPLACEMENT_SCREENNORMAL:					
 			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultTexture->m_shaderResourceView);
 		case TextureSlot::ROUGHNESS:					
 			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultTexture->m_shaderResourceView);
@@ -1418,12 +1482,42 @@ void Renderer::SetLightConstants(
 }
 
 //-----------------------------------------------------------------------------------------------
+void Renderer::SetPostProcessingConstants(
+	const Mat44& screenProjectionMatrix,
+	const Mat44& inverseScreenProjectionMatrix,
+	const Mat44& worldToRendererTransform,
+	const Vec4* ssaoSamples,
+	const Vec2& ssaoNoiseScale,
+	float ssaoRadius,
+	float ssaoBias) {
+	PostProcessingConstants postProcessingConstants = {
+		screenProjectionMatrix,
+		inverseScreenProjectionMatrix,
+		worldToRendererTransform,
+		{},
+		ssaoNoiseScale,
+		ssaoRadius,
+		ssaoBias
+	};
+	for (int i = 0; i < 64; i++) {
+		postProcessingConstants.SSDO_Samples[i] = ssaoSamples[i];
+	}
+	CopyCPUToGPU(&postProcessingConstants, sizeof(PostProcessingConstants), m_postProcessingCBO);
+	BindConstantBuffer(postProcessingConstantsSlot, m_postProcessingCBO);
+}
+
+//-----------------------------------------------------------------------------------------------
 void Renderer::ResolveSceneToPostProcessing()
 {
 	m_deviceContext->ResolveSubresource(
 		m_originalSceneTexture, 0,
 		m_msaaRenderTargetTexture, 0,
 		DXGI_FORMAT_R8G8B8A8_UNORM
+	);
+	m_deviceContext->ResolveSubresource(
+		m_originalSceneNormal, 0,
+		m_msaaNormalTexture, 0,
+		DXGI_FORMAT_R16G16B16A16_FLOAT
 	);
 	m_deviceContext->ResolveSubresource(
 		m_pingPongTextures[0], 0,
@@ -1448,6 +1542,7 @@ void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode sample
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DIFFUSE_SCREEN, 1, &m_pingPongSRVs[inputIndex]);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::NORMAL_ORIGINALSCREEN, 1, &m_originalSceneSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_depthStencilSRV);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DISPLACEMENT_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
 
 	SetStatesIfChanged();
 	BindVertexBuffer(m_screenQuadVBO);

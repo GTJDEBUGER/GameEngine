@@ -3,6 +3,7 @@
 #include "Game/EngineBuildPreferences.hpp"
 #include "Engine/Math/Mat44.hpp"
 #include "Engine/Core/Rgba8.hpp"
+#include "Engine/Math/Vec4.hpp"
 #include <vector>
 #include <map>
 
@@ -63,6 +64,19 @@ struct ModelConstants
 };
 static const int modelConstantsSlot = 3;
 
+struct PostProcessingConstants
+{
+	//For SSAO
+	Mat44 ScreenProjectionMatrix;
+	Mat44 InverseScreenProjectionMatrix;
+	Mat44 WorldToRendererTransform;
+	Vec4  SSDO_Samples[64];
+	Vec2  SSDO_NoiseScale;
+	float SSDO_Radius;
+	float SSDO_Bias;
+};
+static const int postProcessingConstantsSlot = 4;
+
 struct RendererConfig {
 	bool m_isEnabled = true;
 	int m_msaaLevel = 8;
@@ -112,7 +126,7 @@ enum class TextureSlot {
 	DIFFUSE_SCREEN, 
 	NORMAL_ORIGINALSCREEN,
 	AO_SCREENDEPTH,
-	DISPLACEMENT,
+	DISPLACEMENT_SCREENNORMAL,
 	ROUGHNESS,
 	METALLIC,
 	SHADOWMAP,
@@ -197,6 +211,15 @@ public:
 		float ambientIntensity = 0.35f,
 		const Mat44& sunViewProjMatrix = Mat44()
 	);
+	void SetPostProcessingConstants(
+		const Mat44& screenProjectionMatrix = Mat44(),
+		const Mat44& inverseScreenProjectionMatrix = Mat44(),
+		const Mat44& worldToRendererTransform = Mat44(),
+		const Vec4* ssaoSamples = nullptr,
+		const Vec2& ssaoNoiseScale = Vec2(0.f,0.f),
+		float ssaoRadius = 0.f,
+		float ssaoBias = 0.f
+	);
 
 	void ResolveSceneToPostProcessing();
 	void RenderPostProcessing(Shader* postEffectShader, SamplerMode sampleMode = SamplerMode::POINT_CLAMP);
@@ -212,6 +235,7 @@ public:
 	ConstantBuffer* m_lightCBO = nullptr;
 	ConstantBuffer* m_cameraCBO = nullptr;
 	ConstantBuffer* m_modelCBO = nullptr;
+	ConstantBuffer* m_postProcessingCBO = nullptr;
 
 protected:
 	ID3D11RenderTargetView* m_renderTargetView = nullptr;
@@ -242,26 +266,30 @@ protected:
 	RasterizerMode m_desiredRasterizerMode = RasterizerMode::SOLID_CULL_BACK;
 	ID3D11RasterizerState* m_rasterizerStates[(int)(RasterizerMode::COUNT)] = {};
 
-	ID3D11Texture2D* m_depthStencilTexture = nullptr;
-	ID3D11DepthStencilView* m_depthStencilDSV = nullptr;
-	ID3D11ShaderResourceView* m_depthStencilSRV = nullptr;
+	ID3D11Texture2D* m_depthStencilTexture                                  = nullptr;
+	ID3D11DepthStencilView* m_depthStencilDSV                               = nullptr;
+	ID3D11ShaderResourceView* m_depthStencilSRV                             = nullptr;
 
-	ID3D11DepthStencilState* m_depthStencilState = nullptr;
+	ID3D11DepthStencilState* m_depthStencilState                            = nullptr;
 	DepthMode m_desiredDepthMode = DepthMode::READ_WRITE_LESS_EQUAL;
-	ID3D11DepthStencilState* m_depthStencilStates[(int)(DepthMode::COUNT)] = {};
+	ID3D11DepthStencilState* m_depthStencilStates[(int)(DepthMode::COUNT)]  = {};
 
-	ID3D11Texture2D* m_msaaRenderTargetTexture     = nullptr;
-	ID3D11RenderTargetView* m_msaaRenderTargetView = nullptr;
+	ID3D11Texture2D* m_msaaRenderTargetTexture                              = nullptr;
+	ID3D11RenderTargetView* m_msaaRenderTargetView                          = nullptr;
+	ID3D11Texture2D* m_msaaNormalTexture                                    = nullptr;
+	ID3D11RenderTargetView* m_msaaNormalRTV                                 = nullptr;
 
-	ID3D11Texture2D* m_sunShadowMapTexture         = nullptr;
-	ID3D11DepthStencilView* m_sunShadowMapDSV      = nullptr;
-	ID3D11ShaderResourceView* m_sunShadowMapSRV    = nullptr;
-												   
-	ID3D11Texture2D* m_originalSceneTexture        = nullptr;
-	ID3D11ShaderResourceView* m_originalSceneSRV   = nullptr;
-	ID3D11Texture2D* m_pingPongTextures[2]         = { nullptr, nullptr };
-	ID3D11RenderTargetView* m_pingPongRTVs[2]      = { nullptr, nullptr };
-	ID3D11ShaderResourceView* m_pingPongSRVs[2]    = { nullptr, nullptr };
-	int m_currentOutputIndex                       = 0;
-	bool m_isUsingPostProcessing                   = false;
+	ID3D11Texture2D* m_sunShadowMapTexture                                  = nullptr;
+	ID3D11DepthStencilView* m_sunShadowMapDSV                               = nullptr;
+	ID3D11ShaderResourceView* m_sunShadowMapSRV                             = nullptr;
+												                            
+	ID3D11Texture2D* m_originalSceneTexture                                 = nullptr;
+	ID3D11ShaderResourceView* m_originalSceneSRV                            = nullptr;
+	ID3D11Texture2D* m_originalSceneNormal                                  = nullptr;
+	ID3D11ShaderResourceView* m_originalSceneNormalSRV                      = nullptr;
+	ID3D11Texture2D* m_pingPongTextures[2]                                  = { nullptr, nullptr };
+	ID3D11RenderTargetView* m_pingPongRTVs[2]                               = { nullptr, nullptr };
+	ID3D11ShaderResourceView* m_pingPongSRVs[2]                             = { nullptr, nullptr };
+	int m_currentOutputIndex                                                = 0;
+	bool m_isUsingPostProcessing                                            = false;
 };

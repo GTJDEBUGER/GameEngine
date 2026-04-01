@@ -202,8 +202,30 @@ Mat44 Camera::GetOrthoMat() const {
 }
 
 //---------------------------------------------------------------------------------
+Mat44 Camera::GetOrthoInversMat() const {
+	return Mat44::MakeOrthoProjectionInverse(
+		m_orthoBottomLeft.x,
+		m_orthoTopRight.x,
+		m_orthoBottomLeft.y,
+		m_orthoTopRight.y,
+		m_orthoNear,
+		m_orthoFar
+	);
+}
+
+//---------------------------------------------------------------------------------
 Mat44 Camera::GetPerspMat() const {
 	return Mat44::MakePerspProjection(
+		m_perspFOV,
+		m_perspAspect,
+		m_perspNear,
+		m_perspFar
+	);
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetPerspInversMat() const {
+	return Mat44::MakePerspProjectionInverse(
 		m_perspFOV,
 		m_perspAspect,
 		m_perspNear,
@@ -220,6 +242,22 @@ Mat44 Camera::GetProjectionMat() const {
 		break;
 	case CameraMode::PERSPERCTIVE:
 		return GetPerspMat();
+		break;
+	default:
+		ERROR_AND_DIE("Unknown camera mode!");
+		break;
+	}
+}
+
+//---------------------------------------------------------------------------------
+Mat44 Camera::GetInverseProjectionMat() const {
+	switch (m_mode)
+	{
+	case CameraMode::ORTHOGRAPHIC:
+		return GetOrthoInversMat();
+		break;
+	case CameraMode::PERSPERCTIVE:
+		return GetPerspInversMat();
 		break;
 	default:
 		ERROR_AND_DIE("Unknown camera mode!");

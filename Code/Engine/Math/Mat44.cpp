@@ -146,6 +146,25 @@ Mat44 const Mat44::MakeOrthoProjection(float left, float right, float bottom, fl
 }
 
 //-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakeOrthoProjectionInverse(float left, float right, float bottom, float top, float zNear, float zFar) {
+	Mat44 invOrtho;
+
+	invOrtho.m_values[Ix] = (right - left) / 2.f;
+	invOrtho.m_values[Jy] = (top - bottom) / 2.f;
+	invOrtho.m_values[Kz] = (zFar - zNear);
+
+	invOrtho.m_values[Kw] = 0.f;
+	invOrtho.m_values[Tw] = 1.f;
+
+
+	invOrtho.m_values[Tx] = (left + right) / 2.f;
+	invOrtho.m_values[Ty] = (bottom + top) / 2.f;
+	invOrtho.m_values[Tz] = zNear;
+
+	return invOrtho;
+}
+
+//-----------------------------------------------------------------------------------------------
 Mat44 const Mat44::MakePerspProjection(float fovYDegrees, float aspect, float zNear, float zFar)
 {
 	Mat44 perspectiveProjMat;
@@ -165,6 +184,38 @@ Mat44 const Mat44::MakePerspProjection(float fovYDegrees, float aspect, float zN
 	perspectiveProjMat.m_values[Tw] = 0.f;
 
 	return perspectiveProjMat;
+}
+
+//-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakePerspProjectionInverse(float fovYDegrees, float aspect, float zNear, float zFar) 
+{
+	Mat44 invProj;
+
+	float c = CosDegrees(fovYDegrees * 0.5f);
+	float s = SinDegrees(fovYDegrees * 0.5f);
+
+	float invScaleY = s / c; 
+	float invScaleX = invScaleY * aspect;
+
+	invProj.m_values[Ix] = invScaleX;
+	invProj.m_values[Jy] = invScaleY;
+
+	invProj.m_values[Kz] = 0.f;
+	invProj.m_values[Kw] = 1.f / (zNear * zFar / (zNear - zFar));
+
+	invProj.m_values[Tz] = 1.f;
+	invProj.m_values[Tw] = -(zFar / (zFar - zNear)) / ((zNear * zFar) / (zNear - zFar));
+
+	invProj.m_values[Tz] = 1.f;
+	invProj.m_values[Tw] = -(zFar / (zFar - zNear)) * ((zNear - zFar) / (zNear * zFar));
+
+	float transZ = (zNear * zFar) / (zNear - zFar);
+	invProj.m_values[Kz] = 0.f;
+	invProj.m_values[Kw] = 1.f / transZ;
+	invProj.m_values[Tz] = 1.f;
+	invProj.m_values[Tw] = -(zFar / (zFar - zNear)) / transZ;
+
+	return invProj;
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -40,6 +40,12 @@ const char* defaultShaderSource = R"(
 		float2 uv : TEXCOORD;
 	};
 
+	struct p_out
+	{
+		float4 color : SV_Target0;
+		float4 normal : SV_Target1;
+	};
+
 	v2p_t VertexMain(vs_input_t input){
 		float4 modelSpacePosition = float4(input.modelSpacePosition, 1.0);
 		float4 worldSpacePosition = mul(ModelToWorldTransform, modelSpacePosition);
@@ -54,13 +60,16 @@ const char* defaultShaderSource = R"(
 		return v2p;
 	}
 
-	float4 PixelMain(v2p_t input) : SV_Target0
+	p_out PixelMain(v2p_t input)
 	{
+		p_out output;
 		float4 textureColor = diffuseTexture.Sample(diffuseSampler, input.uv);
 		float4 vertexColor = input.color;
 		float4 color = textureColor * vertexColor;
 		clip(color.a - 0.01f);
-		return float4(color);
+		output.color = color;
+		output.normal = float4(0.f, 0.f, 0.f, 1.f);
+		return output;
 	}
 )";
 

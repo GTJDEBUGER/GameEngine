@@ -46,8 +46,11 @@ public:
 	Mat44 GetRendererToClipTransform() const;
 
 	Mat44 GetOrthoMat() const;
+	Mat44 GetOrthoInversMat() const;
 	Mat44 GetPerspMat() const;
+	Mat44 GetPerspInversMat() const;
 	Mat44 GetProjectionMat() const;
+	Mat44 GetInverseProjectionMat() const;
 
 private:
 	CameraMode m_mode = CameraMode::ORTHOGRAPHIC;
