@@ -1,4 +1,5 @@
 #include "Engine/Math/AABB3.hpp"
+#include "Engine/Math/MathUtils.hpp"
 
 //-----------------------------------------------------------------------------------------------
 AABB3::AABB3(AABB3 const& copyFrom)
@@ -19,4 +20,13 @@ AABB3::AABB3(Vec3 const& mins, Vec3 const& maxs)
 	: m_mins(mins)
 	, m_maxs(maxs)
 {
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 const AABB3::GetNearestPoint(Vec3 const& referencePosition) const {
+	return Vec3(
+		GetClamped(referencePosition.x, m_mins.x, m_maxs.x),
+		GetClamped(referencePosition.y, m_mins.y, m_maxs.y),
+		GetClamped(referencePosition.z, m_mins.z, m_maxs.z)
+	);
 }

@@ -30,6 +30,11 @@ float FloatRange::GetClampedFraction(float value) {
 }
 
 //-----------------------------------------------------------------------------------------------
+float FloatRange::GetLength() const {
+	return m_max - m_min;
+}
+
+//-----------------------------------------------------------------------------------------------
 void FloatRange::operator = (FloatRange const& copyFrom)
 {
 	m_min = copyFrom.m_min;

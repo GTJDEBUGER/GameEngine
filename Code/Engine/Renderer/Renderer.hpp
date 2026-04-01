@@ -78,6 +78,7 @@ enum class BlendMode {
 
 enum class SamplerMode {
 	POINT_CLAMP,
+	BILINEAR_CLAMP,
 	BILINEAR_WRAP,
 	ANISOTROPIC_WARP,
 	POINT_CLAMP_MIP_LINEAR,
@@ -108,9 +109,9 @@ enum class VertexType {
 };
 
 enum class TextureSlot {
-	DIFFUSE, 
-	NORMAL,
-	AO,
+	DIFFUSE_SCREEN, 
+	NORMAL_ORIGINALSCREEN,
+	AO_SCREENDEPTH,
 	DISPLACEMENT,
 	ROUGHNESS,
 	METALLIC,
@@ -140,7 +141,7 @@ public:
 	void ClearScreen(Rgba8 const& clearColor);
 	void BeginShadowCamera(Camera const& shadowCamera);
 	void EndShadowCamera(Camera const& shadowCamera);
-	void BeginCamera(Camera const& camera);
+	void BeginCamera(Camera const& camera, bool isUICamera=false);
 	void EndCamera(Camera const& camera);
 	void DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes=0, unsigned int const* indexes = nullptr);
 	void DrawVertexArray(std::vector<Vertex> const& verts);
@@ -152,7 +153,7 @@ public:
 	Texture* CreateOrGetTextureFromFile(char const* imageFilePath);
 	Texture* CreateTextureFromImage(Image const& image);
 	Texture* CreateTextureFromFile(char const* imageFilePath);
-	void BindTexture(Texture* texture, TextureSlot slot = TextureSlot::DIFFUSE);
+	void BindTexture(Texture* texture, TextureSlot slot = TextureSlot::DIFFUSE_SCREEN);
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
@@ -197,10 +198,15 @@ public:
 		const Mat44& sunViewProjMatrix = Mat44()
 	);
 
+	void ResolveSceneToPostProcessing();
+	void RenderPostProcessing(Shader* postEffectShader, SamplerMode sampleMode = SamplerMode::POINT_CLAMP);
+	void PresentPostProcessingToScreen();
+
 public:
 	RendererConfig m_config;
 	std::vector<Texture*> m_loadedTextures;
 	std::vector<BitmapFont*> m_loadedFonts;
+	VertexBuffer* m_screenQuadVBO = nullptr;
 	VertexBuffer* m_immediateVBO = nullptr;
 	IndexBuffer* m_immediateIBO = nullptr;
 	ConstantBuffer* m_lightCBO = nullptr;
@@ -219,6 +225,7 @@ protected:
 #endif
 
 	std::vector<Shader*> m_loadedShaders;
+	Shader* m_defaultPostProcessShader = nullptr;
 	Shader* m_currentShader = nullptr;
 	Shader* m_defaultShader = nullptr;
 
@@ -237,14 +244,24 @@ protected:
 
 	ID3D11Texture2D* m_depthStencilTexture = nullptr;
 	ID3D11DepthStencilView* m_depthStencilDSV = nullptr;
+	ID3D11ShaderResourceView* m_depthStencilSRV = nullptr;
+
 	ID3D11DepthStencilState* m_depthStencilState = nullptr;
 	DepthMode m_desiredDepthMode = DepthMode::READ_WRITE_LESS_EQUAL;
 	ID3D11DepthStencilState* m_depthStencilStates[(int)(DepthMode::COUNT)] = {};
 
-	ID3D11Texture2D* m_msaaRenderTargetTexture = nullptr;
+	ID3D11Texture2D* m_msaaRenderTargetTexture     = nullptr;
 	ID3D11RenderTargetView* m_msaaRenderTargetView = nullptr;
 
-	ID3D11Texture2D* m_sunShadowMapTexture = nullptr;
-	ID3D11DepthStencilView* m_sunShadowMapDSV = nullptr;
-	ID3D11ShaderResourceView* m_sunShadowMapSRV = nullptr;
+	ID3D11Texture2D* m_sunShadowMapTexture         = nullptr;
+	ID3D11DepthStencilView* m_sunShadowMapDSV      = nullptr;
+	ID3D11ShaderResourceView* m_sunShadowMapSRV    = nullptr;
+												   
+	ID3D11Texture2D* m_originalSceneTexture        = nullptr;
+	ID3D11ShaderResourceView* m_originalSceneSRV   = nullptr;
+	ID3D11Texture2D* m_pingPongTextures[2]         = { nullptr, nullptr };
+	ID3D11RenderTargetView* m_pingPongRTVs[2]      = { nullptr, nullptr };
+	ID3D11ShaderResourceView* m_pingPongSRVs[2]    = { nullptr, nullptr };
+	int m_currentOutputIndex                       = 0;
+	bool m_isUsingPostProcessing                   = false;
 };

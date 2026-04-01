@@ -5,9 +5,16 @@
 #include "Engine/Renderer/SpriteSheet.hpp"
 #include <vector>
 
+//-----------------------------------------------------------------------------------------------
 enum TextBoxMode {
 	SHRINK_TO_FIT,
 	OVERRUN,
+};
+
+//-----------------------------------------------------------------------------------------------
+struct GlyphInfo {
+	char c;
+	Rgba8 color;
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -27,6 +34,7 @@ public:
 		Rgba8 tint = Rgba8::WHITE,
 		float cellAspectScale=1.f
 	);
+	Rgba8 ParseColorFromBuffer(char const* start, char const* end);
 	void AddVertsForTextBox2D(
 		std::vector<Vertex>& verts,
 		std::string const& text,

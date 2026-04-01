@@ -162,7 +162,7 @@ void DebugRenderWorld(const Camera& camera) {
 //-----------------------------------------------------------------------------------------------
 void DebugRenderScreen(const Camera& camera)
 {
-	g_engine->m_renderer->BeginCamera(camera);
+	g_engine->m_renderer->BeginCamera(camera, true);
 
 	std::vector<Vertex> textVerts;
 

@@ -57,6 +57,29 @@ void BitmapFont::AddVertsForText2D(std::vector<Vertex>& verts, Vec2 textMins, fl
 }
 
 //-----------------------------------------------------------------------------------------------
+Rgba8 BitmapFont::ParseColorFromBuffer(char const* start, char const* end) {
+	int colors[3] = { 255, 255, 255 };
+	int colorIndex = 0;
+	int currentVal = 0;
+	bool hasVal = false;
+
+	for (char const* p = start; p < end && colorIndex < 3; ++p) {
+		if (*p >= '0' && *p <= '9') {
+			currentVal = (currentVal * 10) + (*p - '0');
+			hasVal = true;
+		}
+		else if (*p == ',') {
+			colors[colorIndex++] = currentVal;
+			currentVal = 0;
+			hasVal = false;
+		}
+	}
+	if (hasVal && colorIndex < 3) colors[colorIndex] = currentVal;
+
+	return Rgba8((unsigned char)colors[0], (unsigned char)colors[1], (unsigned char)colors[2]);
+}
+
+//-----------------------------------------------------------------------------------------------
 void BitmapFont::AddVertsForTextBox2D(
 	std::vector<Vertex>& verts,
 	std::string const& text,
@@ -68,76 +91,100 @@ void BitmapFont::AddVertsForTextBox2D(
 	TextBoxMode mode,
 	int maxGlyphsToDraw) {
 
-	std::string processedText = "";
-	const int tabSize = 4;
-	for (int i = 0; i < text.size(); i++) {
-		if (text[i] == '\t') {
-			processedText.append(tabSize, ' ');
+	std::vector<std::vector<GlyphInfo>> lines;
+	lines.push_back(std::vector<GlyphInfo>());
+
+	Rgba8 currentColor = tint;
+	std::vector<Rgba8> colorStack;
+	colorStack.push_back(tint);
+
+	for (int i = 0; i < (int)text.size(); ++i) {
+		if (text[i] == '\n') {
+			lines.push_back(std::vector<GlyphInfo>());
+		}
+		else if (text[i] == '\t') {
+			for (int t = 0; t < 4; ++t) lines.back().push_back({ ' ', currentColor });
+		}
+		else if (text[i] == '<') {
+			if (strncmp(&text[i], "<color=", 7) == 0) {
+				int endPos = (int)text.find('>', i);
+				if (endPos != -1) {
+					currentColor = ParseColorFromBuffer(&text[i + 7], &text[endPos]);
+					colorStack.push_back(currentColor);
+					i = endPos;
+					continue;
+				}
+			}
+			else if (strncmp(&text[i], "</color>", 8) == 0) {
+				if (colorStack.size() > 1) colorStack.pop_back();
+				currentColor = colorStack.back();
+				i += 7;
+				continue;
+			}
+			lines.back().push_back({ text[i], currentColor });
 		}
 		else {
-			processedText += text[i];
+			lines.back().push_back({ text[i], currentColor });
 		}
 	}
 
-	Strings textLines = SplitStringOnDelimiter(processedText, '\n');
-
 	float cellWidth = cellHeight * m_fontDefaultAspect * cellAspectScale;
-	float totalTextHeight = (float)textLines.size() * cellHeight;
-	float totalTextWidth = 0.f;
+	float totalTextHeight = (float)lines.size() * cellHeight;
+	float maxLineWidth = 0.f;
 
-	for (int i = 0; i < textLines.size(); i++) {
-		float lineWidth = (float)textLines[i].size() * cellWidth;
-		if (lineWidth > totalTextWidth) {
-			totalTextWidth = lineWidth;
-		}
+	for (auto const& line : lines) {
+		float w = (float)line.size() * cellWidth;
+		if (w > maxLineWidth) maxLineWidth = w;
 	}
 
 	float scale = 1.f;
+	Vec2 boxDims = box.GetDimensions();
 	if (mode == SHRINK_TO_FIT) {
-		float scaleX = box.GetDimensions().x / (totalTextWidth > 0 ? totalTextWidth : 1.f);
-		float scaleY = box.GetDimensions().y / (totalTextHeight > 0 ? totalTextHeight : 1.f);
+		float scaleX = (maxLineWidth > 0) ? boxDims.x / maxLineWidth : 1.f;
+		float scaleY = (totalTextHeight > 0) ? boxDims.y / totalTextHeight : 1.f;
 		scale = (scaleX < scaleY) ? scaleX : scaleY;
+		if (scale > 1.f) scale = 1.f;
 	}
 
-	Vec2 scaledTextDimensions = Vec2(totalTextWidth * scale, totalTextHeight * scale);
-	float scaledCenterXstart = Interpolate(box.m_mins.x + scaledTextDimensions.x * 0.5f, box.m_maxs.x - scaledTextDimensions.x * 0.5f, alignment.x);
-	float scaledCenterYstart = Interpolate(box.m_mins.y + scaledTextDimensions.y * 0.5f, box.m_maxs.y - scaledTextDimensions.y * 0.5f, alignment.y);
+	float scaledLineHeight = cellHeight * scale;
+	float scaledCellWidth = cellWidth * scale;
+
+	Vec2 contentSize(maxLineWidth * scale, totalTextHeight * scale);
+	float startX = box.m_mins.x + (boxDims.x - contentSize.x) * alignment.x;
+	float startY = box.m_mins.y + (boxDims.y - contentSize.y) * alignment.y;
+
+	verts.reserve(verts.size() + (text.size() * 6));
 
 	int glyphsDrawn = 0;
-	float cursorY = scaledCenterYstart + scaledTextDimensions.y * 0.5f - cellHeight * scale;
+	for (int i = 0; i < (int)lines.size(); ++i) {
+		const auto& line = lines[i];
+		float lineWidth = (float)line.size() * scaledCellWidth;
 
-	for (int lineIndex = (int)textLines.size() - 1; lineIndex >= 0; lineIndex--) {
-		std::string const& line = textLines[lineIndex];
+		float cursorX = startX + (contentSize.x - lineWidth) * alignment.x;
+		float cursorY = startY + contentSize.y - ((float)(i + 1) * scaledLineHeight);
 
-		float lineWidth = (float)line.size() * cellWidth * scale;
-		float lineStartX = (scaledCenterXstart - scaledTextDimensions.x * 0.5f) + (scaledTextDimensions.x - lineWidth) * alignment.x;
-
-		float cursorX = lineStartX;
-
-		for (int charIndex = 0; charIndex < line.size(); charIndex++) {
-			if (glyphsDrawn >= maxGlyphsToDraw) {
-				return;
-			}
-
-			char c = line[charIndex];
-			Vec2 posMin(cursorX, cursorY);
-			Vec2 posMax = posMin + Vec2(cellWidth * scale, cellHeight * scale);
+		for (const auto& glyph : line) {
+			if (glyphsDrawn >= maxGlyphsToDraw) return;
 
 			Vec2 uvMin, uvMax;
-			m_fontGlyphsSpriteSheet.GetSpriteUVs(uvMin, uvMax, static_cast<int>(c));
+			m_fontGlyphsSpriteSheet.GetSpriteUVs(uvMin, uvMax, (int)glyph.c);
 
-			verts.push_back(Vertex(Vec3(posMin.x, posMin.y, 0.f), tint, uvMin));
-			verts.push_back(Vertex(Vec3(posMin.x, posMax.y, 0.f), tint, Vec2(uvMin.x, uvMax.y)));
-			verts.push_back(Vertex(Vec3(posMax.x, posMax.y, 0.f), tint, uvMax));
+			Vec2 pMin(cursorX, cursorY);
+			Vec2 pMax(cursorX + scaledCellWidth, cursorY + scaledLineHeight);
 
-			verts.push_back(Vertex(Vec3(posMin.x, posMin.y, 0.f), tint, uvMin));
-			verts.push_back(Vertex(Vec3(posMax.x, posMax.y, 0.f), tint, uvMax));
-			verts.push_back(Vertex(Vec3(posMax.x, posMin.y, 0.f), tint, Vec2(uvMax.x, uvMin.y)));
+			// Triangle 1
+			verts.push_back(Vertex(Vec3(pMin.x, pMin.y, 0.f), glyph.color, uvMin));
+			verts.push_back(Vertex(Vec3(pMax.x, pMin.y, 0.f), glyph.color, Vec2(uvMax.x, uvMin.y)));
+			verts.push_back(Vertex(Vec3(pMax.x, pMax.y, 0.f), glyph.color, uvMax));
 
-			cursorX += cellWidth * scale;
+			// Triangle 2
+			verts.push_back(Vertex(Vec3(pMin.x, pMin.y, 0.f), glyph.color, uvMin));
+			verts.push_back(Vertex(Vec3(pMax.x, pMax.y, 0.f), glyph.color, uvMax));
+			verts.push_back(Vertex(Vec3(pMin.x, pMax.y, 0.f), glyph.color, Vec2(uvMin.x, uvMax.y)));
+
+			cursorX += scaledCellWidth;
 			glyphsDrawn++;
 		}
-		cursorY -= cellHeight * scale;
 	}
 }
 

@@ -8,6 +8,7 @@
 #include "Engine/Math/Triangle2.hpp"
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Mat44.hpp"
+#include "Engine/Math/AABB3.hpp"
 
 #define _USE_MATH_DEFINES
 #include <cmath>
@@ -286,6 +287,36 @@ bool DoSpheresOverlap(Vec3 const& centerA, float radiusA, Vec3 const& centerB, f
 }
 
 //-----------------------------------------------------------------------------------------------
+bool DoZCylinderOverlap3D(
+	Vec2 const& cylinder1CenterXY, float cylinder1Radius, FloatRange cylinder1MinMaxZ,
+	Vec2 const& cylinder2CenterXY, float cylinder2Radius, FloatRange cylinder2MinMaxZ) {
+	if (!cylinder1MinMaxZ.IsOverlappingWith(cylinder2MinMaxZ)) {
+		return false;
+	}
+	float distanceSq = (cylinder1CenterXY - cylinder2CenterXY).GetLengthSquared();
+
+	float radiusSum = cylinder1Radius + cylinder2Radius;
+	float radiusSumSq = radiusSum * radiusSum;
+
+	return distanceSq <= radiusSumSq;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool DoZCylinderAndAABBOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, AABB3 const& aabb) {
+	if (!cylinderMinMaxZ.IsOverlappingWith(FloatRange(aabb.m_mins.z, aabb.m_maxs.z))) {
+		return false;
+	}
+	AABB2 aabbXY(
+		Vec2(aabb.m_mins.x, aabb.m_mins.y),
+		Vec2(aabb.m_maxs.x, aabb.m_maxs.y)
+	);
+	Vec2 closestPointOnAABB = GetNearestPointOnAABB2D(cylinderCenterXY, aabbXY);
+	float distanceSq = (closestPointOnAABB - cylinderCenterXY).GetLengthSquared();
+
+	return distanceSq <= (cylinderRadius * cylinderRadius);
+}
+
+//-----------------------------------------------------------------------------------------------
 bool IsPointInsideDisc2D(Vec2 const& point, Vec2 const& disCenter, float discRadius) {
 	return GetDistanceSquared2D(point, disCenter) < discRadius*discRadius;
 }
@@ -430,6 +461,11 @@ Vec2 GetNearestPointOnTriangle2D(Vec2 const& referencePos, Triangle2 const& tria
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec3 GetNearestPointOnAABB3D(Vec3 const& referencePos, AABB3 const& alignedBox) {
+	return alignedBox.GetNearestPoint(referencePos);
+}
+
+//-----------------------------------------------------------------------------------------------
 bool PushDiscOutOfFixedPoint2D(Vec2& mobileDiscCenter, float discRadius, Vec2 const& fixedPoint) {
 	if (!IsPointInsideDisc2D(fixedPoint, mobileDiscCenter, discRadius)) {
 		return false;
@@ -502,6 +538,169 @@ bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 co
 		pushDir = Vec2(0.f, 1.f);
 	}
 	mobileDiscCenter += pushDir * (minDist + discRadius);
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool PushZCylinderOutOfFixedZCylinder3D(
+	Vec3& mobileCenter, float mobileRadius, FloatRange mobileMinMaxZ,
+	Vec3 const& fixedCenter, float fixedRadius, FloatRange fixedMinMaxZ, bool* isZPush)
+{
+	if(isZPush!=nullptr) *isZPush = false;
+	if (mobileMinMaxZ.m_min >= fixedMinMaxZ.m_max || mobileMinMaxZ.m_max <= fixedMinMaxZ.m_min) {
+		return false;
+	}
+
+	float dx = mobileCenter.x - fixedCenter.x;
+	float dy = mobileCenter.y - fixedCenter.y;
+	float distSqXY = (dx * dx) + (dy * dy);
+	float radiusSum = mobileRadius + fixedRadius;
+
+	if (distSqXY >= radiusSum * radiusSum) {
+		return false;
+	}
+
+	float distXY = sqrtf(distSqXY);
+	float pushDistXY = radiusSum - distXY;
+
+	float pushDistZUp = fixedMinMaxZ.m_max - mobileMinMaxZ.m_min;
+	float pushDistZDown = mobileMinMaxZ.m_max - fixedMinMaxZ.m_min;
+	float pushDistZ = (pushDistZUp < pushDistZDown) ? pushDistZUp : -pushDistZDown;
+	float absPushDistZ = (pushDistZ > 0.f) ? pushDistZ : -pushDistZ;
+
+	if (pushDistXY <= absPushDistZ) {
+		if (distXY > 0.0001f) {
+			float fraction = pushDistXY / distXY;
+			mobileCenter.x += dx * fraction;
+			mobileCenter.y += dy * fraction;
+		}
+		else {
+			mobileCenter.x += radiusSum;
+		}
+	}
+	else {
+		mobileCenter.z += pushDistZ;
+		if (isZPush != nullptr) *isZPush = true;
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool PushZCylinderOutOfFixedAABB3D(Vec3& mobileCylinderCenter, float mobileCylinderRadius, FloatRange mobileCylinderMinMaxZ, AABB3 const& fixedBox, bool* isZPush)
+{
+	if (isZPush != nullptr) *isZPush = false;
+	FloatRange fixedBoxMinMaxZ(fixedBox.m_mins.z, fixedBox.m_maxs.z);
+	if (!mobileCylinderMinMaxZ.IsOverlappingWith(fixedBoxMinMaxZ)) {
+		return false;
+	}
+
+	AABB2 fixedBoxXY(Vec2(fixedBox.m_mins.x, fixedBox.m_mins.y), Vec2(fixedBox.m_maxs.x, fixedBox.m_maxs.y));
+	Vec2 cylinderPosXY = Vec2(mobileCylinderCenter.x, mobileCylinderCenter.y);
+	Vec2 nearestPointOnBoxXY = fixedBoxXY.GetNearestPoint(cylinderPosXY);
+
+	float distSqXY = (cylinderPosXY - nearestPointOnBoxXY).GetLengthSquared();
+	float radiusSq = mobileCylinderRadius * mobileCylinderRadius;
+
+	if (distSqXY >= radiusSq) {
+		return false;
+	}
+
+	float distXY = sqrtf(distSqXY);
+	float pushDistXY = 0.f;
+	Vec3 pushDirXY;
+
+	if (distXY > 0.0001f) {
+		pushDistXY = mobileCylinderRadius - distXY;
+		Vec2 dir2D = (cylinderPosXY - nearestPointOnBoxXY).GetNormalized();
+		pushDirXY = Vec3(dir2D.x, dir2D.y, 0.f);
+	}
+	else {
+		float distToNorth = (fixedBox.m_maxs.x + mobileCylinderRadius) - mobileCylinderCenter.x;
+		float distToSouth = mobileCylinderCenter.x - (fixedBox.m_mins.x - mobileCylinderRadius);
+		float distToWest = (fixedBox.m_maxs.y + mobileCylinderRadius) - mobileCylinderCenter.y;
+		float distToEast = mobileCylinderCenter.y - (fixedBox.m_mins.y - mobileCylinderRadius);
+
+		pushDistXY = distToNorth;
+		pushDirXY = Vec3(1.f, 0.f, 0.f);
+
+		if (distToSouth < pushDistXY) { pushDistXY = distToSouth; pushDirXY = Vec3(-1.f, 0.f, 0.f); }
+		if (distToWest < pushDistXY) { pushDistXY = distToWest;  pushDirXY = Vec3(0.f, 1.f, 0.f); }
+		if (distToEast < pushDistXY) { pushDistXY = distToEast;  pushDirXY = Vec3(0.f, -1.f, 0.f); }
+	}
+
+	float pushDistUp = fixedBox.m_maxs.z - mobileCylinderMinMaxZ.m_min;
+	float pushDistDown = mobileCylinderMinMaxZ.m_max - fixedBox.m_mins.z;
+
+	if (pushDistUp < pushDistXY && pushDistUp < pushDistDown) {
+		mobileCylinderCenter.z += pushDistUp;
+		if (isZPush != nullptr) *isZPush = true;
+	}
+	else if (pushDistDown < pushDistXY) {
+		mobileCylinderCenter.z -= pushDistDown;
+		if (isZPush != nullptr) *isZPush = true;
+	}
+	else {
+		mobileCylinderCenter += pushDirXY * pushDistXY;
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool PushZCylindersOutOfEachOther3D(
+	Vec3& aCenter, float aRadius, FloatRange aMinMaxZ,
+	Vec3& bCenter, float bRadius, FloatRange bMinMaxZ, bool* isZPush)
+{
+	if (isZPush != nullptr) *isZPush = false;
+	if (aMinMaxZ.m_min >= bMinMaxZ.m_max || bMinMaxZ.m_min >= aMinMaxZ.m_max) {
+		return false;
+	}
+
+	float dx = bCenter.x - aCenter.x;
+	float dy = bCenter.y - aCenter.y;
+	float distSqXY = (dx * dx) + (dy * dy);
+	float radiusSum = aRadius + bRadius;
+
+	if (distSqXY >= radiusSum * radiusSum) {
+		return false;
+	}
+
+	float distXY = sqrtf(distSqXY);
+	float pushDistXY = (distXY > 0.0001f) ? (radiusSum - distXY) : radiusSum;
+
+	float pushZUp = bMinMaxZ.m_max - aMinMaxZ.m_min;
+	float pushZDown = aMinMaxZ.m_max - bMinMaxZ.m_min;
+	float absPushZUp = (pushZUp > 0.f) ? pushZUp : -pushZUp;
+	float absPushZDown = (pushZDown > 0.f) ? pushZDown : -pushZDown;
+
+	float pushDistZ = (absPushZUp < absPushZDown) ? pushZUp : -pushZDown;
+	float absPushDistZ = (pushDistZ > 0.f) ? pushDistZ : -pushDistZ;
+
+	
+	if (pushDistXY <= absPushDistZ) {
+		float moveX, moveY;
+		if (distXY > 0.0001f) {
+			float halfFraction = (pushDistXY * 0.5f) / distXY;
+			moveX = dx * halfFraction;
+			moveY = dy * halfFraction;
+		}
+		else {
+			moveX = radiusSum * 0.5f;
+			moveY = 0.f;
+		}
+		aCenter.x -= moveX;
+		aCenter.y -= moveY;
+		bCenter.x += moveX;
+		bCenter.y += moveY;
+	}
+	else {
+		float halfPushZ = pushDistZ * 0.5f;
+		aCenter.z += halfPushZ;
+		bCenter.z -= halfPushZ;
+		if (isZPush != nullptr) *isZPush = true;
+	}
+
 	return true;
 }
 
@@ -751,4 +950,142 @@ Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTran
 	billboardTransform.AppendScaleNonUniform3D(Vec3(0.f, billboardScale.x, billboardScale.y));
 
 	return billboardTransform;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D RaycastVsAABB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, AABB3 const& aabb) {
+	RaycastResult3D result;
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	float invDirX = 1.0f / fwdNormal.x;
+	float invDirY = 1.0f / fwdNormal.y;
+	float invDirZ = 1.0f / fwdNormal.z;
+
+	float tx1 = (aabb.m_mins.x - startPos.x) * invDirX;
+	float tx2 = (aabb.m_maxs.x - startPos.x) * invDirX;
+	float tMin = (tx1 < tx2) ? tx1 : tx2;
+	float tMax = (tx1 < tx2) ? tx2 : tx1;
+
+	float ty1 = (aabb.m_mins.y - startPos.y) * invDirY;
+	float ty2 = (aabb.m_maxs.y - startPos.y) * invDirY;
+	float tyMin = (ty1 < ty2) ? ty1 : ty2;
+	float tyMax = (ty1 < ty2) ? ty2 : ty1;
+
+	tMin = (tMin > tyMin) ? tMin : tyMin;
+	tMax = (tMax < tyMax) ? tMax : tyMax;
+
+	if (tMin > tMax) return result;
+
+	float tz1 = (aabb.m_mins.z - startPos.z) * invDirZ;
+	float tz2 = (aabb.m_maxs.z - startPos.z) * invDirZ;
+	float tzMin = (tz1 < tz2) ? tz1 : tz2;
+	float tzMax = (tz1 < tz2) ? tz2 : tz1;
+
+	tMin = (tMin > tzMin) ? tMin : tzMin;
+	tMax = (tMax < tzMax) ? tMax : tzMax;
+
+	if (tMin > tMax || tMax < 0.f || tMin > maxDist) {
+		return result;
+	}
+
+	if (tMin < 0.f) {
+		result.m_didImpact = true;
+		result.m_impactDist = 0.f;
+		result.m_impactPos = startPos;
+		result.m_impactNormal = -fwdNormal;
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = tMin;
+	result.m_impactPos = startPos + (fwdNormal * tMin);
+
+	if (tMin == tx1)      result.m_impactNormal = Vec3(-1.f, 0.f, 0.f);
+	else if (tMin == tx2) result.m_impactNormal = Vec3(1.f, 0.f, 0.f);
+	else if (tMin == ty1) result.m_impactNormal = Vec3(0.f, -1.f, 0.f);
+	else if (tMin == ty2) result.m_impactNormal = Vec3(0.f, 1.f, 0.f);
+	else if (tMin == tz1) result.m_impactNormal = Vec3(0.f, 0.f, -1.f);
+	else                  result.m_impactNormal = Vec3(0.f, 0.f, 1.f);
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D RaycastVsCylinderZ3D(Vec3 startPos, Vec3 fwdNormal, float maxDist,
+	Vec2 cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ)
+{
+	RaycastResult3D result;
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	float invDirZ = 1.0f / fwdNormal.z;
+	float tz1 = (cylinderMinMaxZ.m_min - startPos.z) * invDirZ;
+	float tz2 = (cylinderMinMaxZ.m_max - startPos.z) * invDirZ;
+	float tCapEnter = (tz1 < tz2) ? tz1 : tz2;
+	float tCapExit = (tz1 < tz2) ? tz2 : tz1;
+
+	if (tCapEnter > maxDist || tCapExit < 0.f) return result;
+
+	Vec2 startXY = Vec2(startPos.x, startPos.y);
+	Vec2 fwdXY = Vec2(fwdNormal.x, fwdNormal.y);
+	Vec2 centerXY = cylinderCenterXY;
+	Vec2 toCenter = centerXY - startXY;
+
+	float fwdScale = fwdXY.GetLength();
+	if (fwdScale < 0.000001f) {
+		float distSq = (startXY - centerXY).GetLengthSquared();
+		if (distSq > cylinderRadius * cylinderRadius) return result;\
+		float tMin = (tCapEnter < 0.f) ? 0.f : tCapEnter;
+		float tMax = (tCapExit < maxDist) ? tCapExit : maxDist;
+		if (tMin > tMax) return result;
+
+		result.m_didImpact = true;
+		result.m_impactDist = tMin;
+		result.m_impactPos = startPos + fwdNormal * tMin;
+		result.m_impactNormal = (tMin == 0.f) ? -fwdNormal : Vec3(0.f, 0.f, (fwdNormal.z > 0.f ? -1.f : 1.f));
+		return result;
+	}
+
+	Vec2 fwdXYNormal = fwdXY / fwdScale;
+	Vec2 leftXYNormal = fwdXYNormal.GetRotatedBy90Degrees();
+
+	float normalProject = DotProduct2D(toCenter, leftXYNormal);
+	if (fabsf(normalProject) >= cylinderRadius) return result;
+
+	float fwdProject = DotProduct2D(toCenter, fwdXYNormal);
+	float crossDis = sqrtf(cylinderRadius * cylinderRadius - normalProject * normalProject);
+
+	float tSideEnter = (fwdProject - crossDis) / fwdScale;
+	float tSideExit = (fwdProject + crossDis) / fwdScale;
+
+	float tMin = (tSideEnter > tCapEnter) ? tSideEnter : tCapEnter;
+	float tMax = (tSideExit < tCapExit) ? tSideExit : tCapExit;
+
+	if (tMin > tMax || tMax < 0.f || tMin > maxDist) return result;
+
+	result.m_didImpact = true;
+	if (tMin <= 0.f) {
+		result.m_impactDist = 0.f;
+		result.m_impactPos = startPos;
+		result.m_impactNormal = -fwdNormal;
+	}
+	else {
+		result.m_impactDist = tMin;
+		result.m_impactPos = startPos + fwdNormal * tMin;
+
+		if (tMin == tCapEnter) {
+			result.m_impactNormal = Vec3(0.f, 0.f, (fwdNormal.z > 0.f) ? -1.f : 1.f);
+		}
+		else {
+			float invR = 1.0f / cylinderRadius;
+			result.m_impactNormal = Vec3((result.m_impactPos.x - centerXY.x) * invR,
+				(result.m_impactPos.y - centerXY.y) * invR,
+				0.f);
+		}
+	}
+
+	return result;
 }

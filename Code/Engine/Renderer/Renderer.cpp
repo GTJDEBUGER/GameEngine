@@ -118,6 +118,7 @@ void Renderer::Startup()
 	backBuffer->Release();
 
 	//Compile and bind default shader
+	m_defaultPostProcessShader = CreateShader("DefaultPostProcess", defaultPostProcessShaderSource);
 	m_currentShader = CreateShader("Default", defaultShaderSource);
 	m_defaultShader = m_currentShader;
 	BindShader(m_currentShader);
@@ -125,6 +126,18 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create input layout");
 	}
+
+	//Create screen quad VBO
+	Vertex screenQuadVertices[] = {
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(0.f, 1.f)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(1.f, 0.f)),
+		Vertex(Vec3(1.f, -1.f, 0.f),  Rgba8::WHITE, Vec2(1.f, 1.f)),
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(0.f, 1.f)),
+		Vertex(Vec3(-1.f, 1.f, 0.f),  Rgba8::WHITE, Vec2(0.f, 0.f)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(1.f, 0.f)) 
+	};
+	m_screenQuadVBO = CreateVertexBuffer(6, sizeof(Vertex));
+	CopyCPUToGPU(screenQuadVertices, sizeof(screenQuadVertices), m_screenQuadVBO);
 
 	//Initial immediate VBO
 	m_immediateVBO = CreateVertexBuffer(1, sizeof(Vertex));
@@ -233,7 +246,13 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create POINT_CLAMP sampler state");
 	}
 
+
 	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	hr = m_device->CreateSamplerState(&samplerDesc, &m_samplerStates[(int)(SamplerMode::BILINEAR_CLAMP)]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create BILINEAR_CLAMP sampler state");
+	}
+
 	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
 	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
 	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
@@ -287,8 +306,8 @@ void Renderer::Startup()
 	depthTextureDesc.MipLevels = 1;
 	depthTextureDesc.ArraySize = 1;
 	depthTextureDesc.Usage = D3D11_USAGE_DEFAULT;
-	depthTextureDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
-	depthTextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+	depthTextureDesc.Format = DXGI_FORMAT_R24G8_TYPELESS;
+	depthTextureDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
 	depthTextureDesc.SampleDesc.Count = m_config.m_msaaLevel;
 
 	hr = m_device->CreateTexture2D(&depthTextureDesc, nullptr, &m_depthStencilTexture);
@@ -296,10 +315,19 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create depth stencil texture");
 	}
 
-	hr = m_device->CreateDepthStencilView(m_depthStencilTexture, nullptr, &m_depthStencilDSV);
+	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
+	dsvDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	dsvDesc.ViewDimension = (m_config.m_msaaLevel > 1) ? D3D11_DSV_DIMENSION_TEXTURE2DMS : D3D11_DSV_DIMENSION_TEXTURE2D;
+	hr = m_device->CreateDepthStencilView(m_depthStencilTexture, &dsvDesc, &m_depthStencilDSV);
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create depth stencil view");
 	}
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+	srvDesc.ViewDimension = (m_config.m_msaaLevel > 1) ? D3D11_SRV_DIMENSION_TEXTURE2DMS : D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	m_device->CreateShaderResourceView(m_depthStencilTexture, &srvDesc, &m_depthStencilSRV);
 
 	//Create depth stencil states
 	D3D11_DEPTH_STENCIL_DESC depthStencilDesc = {};
@@ -366,7 +394,6 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create sun shadow map texture");
 	}
 
-	D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
 	dsvDesc.Format = DXGI_FORMAT_D32_FLOAT;
 	dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
 	hr = m_device->CreateDepthStencilView(m_sunShadowMapTexture, &dsvDesc, &m_sunShadowMapDSV);
@@ -374,7 +401,7 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create sun shadow map depth stencil view");
 	}
 
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+
 	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
 	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture2D.MipLevels = 1;
@@ -382,11 +409,56 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create sun shadow map shader resource view");
 	}
+
+	//Create Ping-Pong Textures and views for post-processing
+	IntVec2 clientDims = g_engine->m_window->GetClientDimensions();
+
+	D3D11_TEXTURE2D_DESC ppDesc = {};
+	ppDesc.Width = clientDims.x;
+	ppDesc.Height = clientDims.y;
+	ppDesc.MipLevels = 1;
+	ppDesc.ArraySize = 1;
+	ppDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	ppDesc.SampleDesc.Count = 1;
+	ppDesc.Usage = D3D11_USAGE_DEFAULT;
+	ppDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+
+	hr = m_device->CreateTexture2D(&ppDesc, nullptr, &m_originalSceneTexture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create original scene texture");
+	}
+	hr = m_device->CreateShaderResourceView(m_originalSceneTexture, nullptr, &m_originalSceneSRV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create original scene shader resource view");
+	}
+
+	for (int i = 0; i < 2; ++i) {
+		hr = m_device->CreateTexture2D(&ppDesc, nullptr, &m_pingPongTextures[i]);
+		if (!SUCCEEDED(hr)) ERROR_AND_DIE(Stringf("Failed to create #%d ping-pong texture", i));
+
+		hr = m_device->CreateRenderTargetView(m_pingPongTextures[i], nullptr, &m_pingPongRTVs[i]);
+		if (!SUCCEEDED(hr)) ERROR_AND_DIE(Stringf("Failed to create #%d ping-pong render target view", i));
+
+		hr = m_device->CreateShaderResourceView(m_pingPongTextures[i], nullptr, &m_pingPongSRVs[i]);
+		if (!SUCCEEDED(hr)) ERROR_AND_DIE(Stringf("Failed to create #%d ping-pong shader resource view", i));
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
 void Renderer::Shutdown()
 {
+	//Remove ping-pong render target textures, views, and SRVs
+	DX_SAFE_RELEASE(m_originalSceneTexture);
+	m_originalSceneTexture = nullptr;
+	for (int i = 0; i < 2; ++i) {
+		DX_SAFE_RELEASE(m_pingPongTextures[i]);
+		m_pingPongTextures[i] = nullptr;
+		DX_SAFE_RELEASE(m_pingPongRTVs[i]);
+		m_pingPongRTVs[i] = nullptr;
+		DX_SAFE_RELEASE(m_pingPongSRVs[i]);
+		m_pingPongSRVs[i] = nullptr;
+	}
+
 	//Remove shadow map render target texture, view, and SRV
 	DX_SAFE_RELEASE(m_sunShadowMapTexture);
 	m_sunShadowMapTexture = nullptr;
@@ -406,6 +478,8 @@ void Renderer::Shutdown()
 	m_depthStencilTexture = nullptr;
 	DX_SAFE_RELEASE(m_depthStencilDSV);
 	m_depthStencilDSV = nullptr;
+	DX_SAFE_RELEASE(m_depthStencilSRV);
+	m_depthStencilSRV = nullptr;
 
 	// Unbind and flush GPU state first so context doesn't hold references
 	if (m_deviceContext) {
@@ -477,6 +551,7 @@ void Renderer::Shutdown()
 	}
 	m_loadedShaders.clear();
 	m_currentShader = nullptr;
+	m_defaultPostProcessShader = nullptr;
 	m_defaultShader = nullptr;
 
 	// Release constant buffers
@@ -499,6 +574,10 @@ void Renderer::Shutdown()
 	// Delete immediate vertex buffer (assumes VertexBuffer destructor releases its ID3D11Buffer)
 	delete m_immediateVBO;
 	m_immediateVBO = nullptr;
+
+	// Delete screen quad vertex buffer
+	delete m_screenQuadVBO;
+	m_screenQuadVBO = nullptr;
 
 	// Release fonts (which likely wrap textures/sprites)
 	for (BitmapFont* f : m_loadedFonts) {
@@ -542,18 +621,21 @@ void Renderer::BeginFrame()
 //-----------------------------------------------------------------------------------------------
 void Renderer::EndFrame()
 {
-	ID3D11Texture2D* backBuffer = nullptr;
-	HRESULT hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
-	if (!SUCCEEDED(hr)) {
-		ERROR_AND_DIE("Failed to get back buffer from swap chain");
-	}
-	m_deviceContext->ResolveSubresource(
-		backBuffer, 0,
-		m_msaaRenderTargetTexture, 0,
-		DXGI_FORMAT_R8G8B8A8_UNORM
-	);
+	HRESULT hr;
+	if (!m_isUsingPostProcessing) {
+		ID3D11Texture2D* backBuffer = nullptr;
+		hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
+		if (!SUCCEEDED(hr)) {
+			ERROR_AND_DIE("Failed to get back buffer from swap chain");
+		}
+		m_deviceContext->ResolveSubresource(
+			backBuffer, 0,
+			m_msaaRenderTargetTexture, 0,
+			DXGI_FORMAT_R8G8B8A8_UNORM
+		);
 
-	backBuffer->Release();
+		backBuffer->Release();
+	}
 
 	//Present
 	hr = m_swapChain->Present(0, 0); //1-> V-sync
@@ -565,6 +647,7 @@ void Renderer::EndFrame()
 //-----------------------------------------------------------------------------------------------
 void Renderer::ClearScreen(Rgba8 const& clearColor)
 {
+	m_isUsingPostProcessing = false;
 	//Set render target
 	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
 
@@ -609,15 +692,19 @@ void Renderer::EndShadowCamera([[maybe_unused]] Camera const& shadowCamera) {
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::BeginCamera(Camera const& camera)
+void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 {
 	//glLoadIdentity();
 	//Vec2 leftBottom = camera.GetOrthoBottomLeft();
 	//Vec2 rightTop = camera.GetOrthoTopRight();
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
 
-	//Set render target
-	m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
+	if (isUICamera) {
+		m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, m_depthStencilDSV);
+	}
+	else {
+		m_deviceContext->OMSetRenderTargets(1, &m_msaaRenderTargetView, m_depthStencilDSV);
+	}
 	//Set viewport
 	D3D11_VIEWPORT viewport = {};
 	viewport.TopLeftX = 0.f;
@@ -866,13 +953,13 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		glBindTexture(GL_TEXTURE_2D, texture->m_textureID);
 		*/
 		switch (slot) {
-		case TextureSlot::DIFFUSE:
+		case TextureSlot::DIFFUSE_SCREEN:
 			m_deviceContext->PSSetShaderResources(0, 1, &texture->m_shaderResourceView);
 			break;
-		case TextureSlot::NORMAL:
+		case TextureSlot::NORMAL_ORIGINALSCREEN:
 			m_deviceContext->PSSetShaderResources(1, 1, &texture->m_shaderResourceView);
 			break;
-		case TextureSlot::AO:
+		case TextureSlot::AO_SCREENDEPTH:
 			m_deviceContext->PSSetShaderResources(2, 1, &texture->m_shaderResourceView);
 		case TextureSlot::DISPLACEMENT:
 			m_deviceContext->PSSetShaderResources(3, 1, &texture->m_shaderResourceView);
@@ -892,13 +979,13 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 	{
 		//glDisable(GL_TEXTURE_2D);
 		switch (slot) {
-		case TextureSlot::DIFFUSE:
+		case TextureSlot::DIFFUSE_SCREEN:
 			m_deviceContext->PSSetShaderResources(0, 1, &m_defaultTexture->m_shaderResourceView);
 			break;										
-		case TextureSlot::NORMAL:						
+		case TextureSlot::NORMAL_ORIGINALSCREEN:						
 			m_deviceContext->PSSetShaderResources(1, 1, &m_defaultTexture->m_shaderResourceView);
 			break;										
-		case TextureSlot::AO:							
+		case TextureSlot::AO_SCREENDEPTH:							
 			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultTexture->m_shaderResourceView);
 		case TextureSlot::DISPLACEMENT:					
 			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultTexture->m_shaderResourceView);
@@ -1328,4 +1415,76 @@ void Renderer::SetLightConstants(
 	};
 	CopyCPUToGPU(&lightConstants, sizeof(LightConstants), m_lightCBO);
 	BindConstantBuffer(lightConstantsSlot, m_lightCBO);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::ResolveSceneToPostProcessing()
+{
+	m_deviceContext->ResolveSubresource(
+		m_originalSceneTexture, 0,
+		m_msaaRenderTargetTexture, 0,
+		DXGI_FORMAT_R8G8B8A8_UNORM
+	);
+	m_deviceContext->ResolveSubresource(
+		m_pingPongTextures[0], 0,
+		m_msaaRenderTargetTexture, 0,
+		DXGI_FORMAT_R8G8B8A8_UNORM
+	);
+
+	m_currentOutputIndex = 1;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode samplerMode) {
+	m_isUsingPostProcessing = true;
+	int inputIndex = 1 - m_currentOutputIndex;
+	int outputIndex = m_currentOutputIndex;
+
+	m_deviceContext->OMSetRenderTargets(1, &m_pingPongRTVs[outputIndex], nullptr);
+	SetSamplerMode(samplerMode);
+
+	BindShader(postEffectShader);
+
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DIFFUSE_SCREEN, 1, &m_pingPongSRVs[inputIndex]);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::NORMAL_ORIGINALSCREEN, 1, &m_originalSceneSRV);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_depthStencilSRV);
+
+	SetStatesIfChanged();
+	BindVertexBuffer(m_screenQuadVBO);
+	m_deviceContext->Draw(6, 0);
+
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	m_deviceContext->PSSetShaderResources(0, 1, &nullSRV);
+	m_deviceContext->PSSetShaderResources(1, 1, &nullSRV);
+
+	m_currentOutputIndex = inputIndex;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::PresentPostProcessingToScreen() {
+	HRESULT hr;
+	ID3D11Texture2D* backBuffer = nullptr;
+	hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to get back buffer");
+	}
+	ID3D11RenderTargetView* backBufferRTV = nullptr;
+	m_device->CreateRenderTargetView(backBuffer, nullptr, &backBufferRTV);
+
+	m_deviceContext->OMSetRenderTargets(1, &backBufferRTV, nullptr);
+
+	int finalInputIndex = 1 - m_currentOutputIndex;
+
+	BindShader(m_defaultPostProcessShader);
+	m_deviceContext->PSSetShaderResources(0, 1, &m_pingPongSRVs[finalInputIndex]);
+	m_deviceContext->PSSetShaderResources(1, 1, &m_originalSceneSRV);
+
+	BindVertexBuffer(m_screenQuadVBO);
+	m_deviceContext->Draw(6, 0);
+
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	m_deviceContext->PSSetShaderResources(0, 1, &nullSRV);
+	m_deviceContext->PSSetShaderResources(1, 1, &nullSRV);
+	backBufferRTV->Release();
+	backBuffer->Release();
 }

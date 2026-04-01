@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Math/Vec3.hpp"
+#include "Engine/Math/FloatRange.hpp"
 
 //-----------------------------------------------------------------------------------------------
 struct Vec2;
@@ -8,6 +9,7 @@ struct Vec3;
 struct Vec4;
 struct Vertex;
 struct AABB2;
+struct AABB3;
 struct OBB2;
 struct Capsule2;
 struct Triangle2;
@@ -95,6 +97,9 @@ Vec2 GetProjectedVector2D(Vec2 const& vectorToProject, Vec2 const& vectorToProje
 //-----------------------------------------------------------------------------------------------
 bool DoDiscsOverlap(Vec2 const& centerA, float radiusA, Vec2 const& centerB, float radiusB);
 bool DoSpheresOverlap(Vec3 const& centerA, float radiusA, Vec3 const& centerB, float radiusB);
+bool DoZCylinderOverlap3D(Vec2 const& cylinder1CenterXY, float cylinder1Radius, FloatRange cylinder1MinMaxZ,
+	                      Vec2 const& cylinder2CenterXY, float cylinder2Radius, FloatRange cylinder2MinMaxZ);
+bool DoZCylinderAndAABBOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, AABB3 const& aabb);
 
 bool IsPointInsideDisc2D(Vec2 const& point, Vec2 const& disCenter, float discRadius);
 bool IsPointInsideAABB2D(Vec2 const& point, AABB2 const& alignedBox);
@@ -111,16 +116,23 @@ Vec2 GetNearestPointOnInfiniteLine2D(Vec2 const& referencePos, Vec2 const& point
 Vec2 GetNearestPointOnLineSegment2D(Vec2 const& referencePos, LineSegment2 const& lineSegment);
 Vec2 GetNearestPointOnCapsule2D(Vec2 const& rederencePos, Capsule2 const& capsule);
 Vec2 GetNearestPointOnTriangle2D(Vec2 const& referencePos, Triangle2 const& triangle);
+Vec3 GetNearestPointOnAABB3D(Vec3 const& referencePos, AABB3 const& alignedBox);
 
 bool PushDiscOutOfFixedPoint2D(Vec2& mobileDiscCenter, float discCenter, Vec2 const& fixedPoint);
 bool PushDiscOutOfFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2 const& fixedDiscCenter, float fixedDiscRadius);
 bool PushDiscsOutOfEachOther2D(Vec2& aCenter, float aRadius, Vec2& bCenter, float bRadius);
 bool PushDiscOutOfFixedAABB2D(Vec2& mobileDiscCenter, float discRadius, AABB2 const& fixedBox);
+bool PushZCylinderOutOfFixedZCylinder3D(Vec3& mobileCylinderCenter, float mobileCylinderRadius, FloatRange mobileCylinderMinMaxZ,
+	                                    Vec3 const& fixedCylinderCenter, float fixedCylinderRadius, FloatRange fixedCylinderMinMaxZ, bool* isZPush = nullptr);
+bool PushZCylinderOutOfFixedAABB3D(Vec3& mobileCylinderCenter, float mobileCylinderRadius, FloatRange mobileCylinderMinMaxZ, AABB3 const& fixedBox, bool* isZPush = nullptr);
+bool PushZCylindersOutOfEachOther3D(Vec3& aCenter, float aRadius, FloatRange aMinMaxZ, Vec3& bCenter, float bRadius, FloatRange bMinMaxZ, bool* isZPush=nullptr);
 
 //-----------------------------------------------------------------------------------------------
 RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Vec2 discCenter, float discRadius);
 RaycastResult2D RaycastVsLineSegment2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, LineSegment2 const& lineSegment);
 RaycastResult2D RaycastVsAABB2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, AABB2 const& aabb);
+RaycastResult3D RaycastVsAABB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, AABB3 const& aabb);
+RaycastResult3D RaycastVsCylinderZ3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Vec2 cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
 
 //-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, float uniformScale, float rotationDegrees, Vec2 const& translation);
