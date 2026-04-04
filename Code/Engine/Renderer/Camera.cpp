@@ -264,3 +264,13 @@ Mat44 Camera::GetInverseProjectionMat() const {
 		break;
 	}
 }
+
+//---------------------------------------------------------------------------------
+float Camera::GetPerspNear() const {
+	return m_perspNear;
+}
+
+//---------------------------------------------------------------------------------
+float Camera::GetPerspFar() const {
+	return m_perspFar;
+}

@@ -51,6 +51,8 @@ public:
 	Mat44 GetPerspInversMat() const;
 	Mat44 GetProjectionMat() const;
 	Mat44 GetInverseProjectionMat() const;
+	float GetPerspNear() const;
+	float GetPerspFar() const;
 
 private:
 	CameraMode m_mode = CameraMode::ORTHOGRAPHIC;

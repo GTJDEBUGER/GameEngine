@@ -1489,7 +1489,11 @@ void Renderer::SetPostProcessingConstants(
 	const Vec4* ssaoSamples,
 	const Vec2& ssaoNoiseScale,
 	float ssaoRadius,
-	float ssaoBias) {
+	float ssaoBias,
+	const Vec2& screenResolution,
+	float cameraNear,
+	float cameraFar
+	) {
 	PostProcessingConstants postProcessingConstants = {
 		screenProjectionMatrix,
 		inverseScreenProjectionMatrix,
@@ -1497,7 +1501,10 @@ void Renderer::SetPostProcessingConstants(
 		{},
 		ssaoNoiseScale,
 		ssaoRadius,
-		ssaoBias
+		ssaoBias,
+		screenResolution,
+		cameraNear,
+		cameraFar
 	};
 	for (int i = 0; i < 64; i++) {
 		postProcessingConstants.SSDO_Samples[i] = ssaoSamples[i];
@@ -1526,6 +1533,13 @@ void Renderer::ResolveSceneToPostProcessing()
 	);
 
 	m_currentOutputIndex = 1;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::CopyCurPPResultToOriginal()
+{
+	int inputIndex = 1 - m_currentOutputIndex;
+	m_deviceContext->CopyResource(m_originalSceneTexture, m_pingPongTextures[inputIndex]);
 }
 
 //-----------------------------------------------------------------------------------------------

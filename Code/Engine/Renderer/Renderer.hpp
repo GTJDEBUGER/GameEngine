@@ -74,6 +74,11 @@ struct PostProcessingConstants
 	Vec2  SSDO_NoiseScale;
 	float SSDO_Radius;
 	float SSDO_Bias;
+
+	//For SSGI
+	Vec2 screenResolution;
+	float cameraNear;
+	float cameraFar;
 };
 static const int postProcessingConstantsSlot = 4;
 
@@ -216,12 +221,16 @@ public:
 		const Mat44& inverseScreenProjectionMatrix = Mat44(),
 		const Mat44& worldToRendererTransform = Mat44(),
 		const Vec4* ssaoSamples = nullptr,
-		const Vec2& ssaoNoiseScale = Vec2(0.f,0.f),
+		const Vec2& ssaoNoiseScale = Vec2(0.f, 0.f),
 		float ssaoRadius = 0.f,
-		float ssaoBias = 0.f
+		float ssaoBias = 0.f,
+		const Vec2& screenResolution = Vec2(1600, 800),
+		float cameraNear = 0.1f,
+		float cameraFar = 1000.f
 	);
 
 	void ResolveSceneToPostProcessing();
+	void CopyCurPPResultToOriginal();
 	void RenderPostProcessing(Shader* postEffectShader, SamplerMode sampleMode = SamplerMode::POINT_CLAMP);
 	void PresentPostProcessingToScreen();
 
