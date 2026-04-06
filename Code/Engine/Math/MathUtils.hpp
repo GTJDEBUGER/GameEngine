@@ -97,9 +97,13 @@ Vec2 GetProjectedVector2D(Vec2 const& vectorToProject, Vec2 const& vectorToProje
 //-----------------------------------------------------------------------------------------------
 bool DoDiscsOverlap(Vec2 const& centerA, float radiusA, Vec2 const& centerB, float radiusB);
 bool DoSpheresOverlap(Vec3 const& centerA, float radiusA, Vec3 const& centerB, float radiusB);
+bool DoAABBsOverlap3D(AABB3 const& aabbA, AABB3 const& aabbB);
+bool DoSpheresOverlap3D(Vec3 const& centerA, float radiusA, Vec3 const& centerB, float radiusB);
 bool DoZCylinderOverlap3D(Vec2 const& cylinder1CenterXY, float cylinder1Radius, FloatRange cylinder1MinMaxZ,
 	                      Vec2 const& cylinder2CenterXY, float cylinder2Radius, FloatRange cylinder2MinMaxZ);
+bool DoSphereAndAABBOverlap3D(Vec3 const& sphereCenter, float sphereRadius, AABB3 const& aabb);
 bool DoZCylinderAndAABBOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, AABB3 const& aabb);
+bool DoZCylinderAndSphereOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, Vec3 const& sphereCenter, float sphereRadius);
 
 bool IsPointInsideDisc2D(Vec2 const& point, Vec2 const& disCenter, float discRadius);
 bool IsPointInsideAABB2D(Vec2 const& point, AABB2 const& alignedBox);
@@ -108,6 +112,9 @@ bool IsPointInsideCapsule2D(Vec2 const& point, Capsule2 const& capsule);
 bool IsPointInsideTriangle2D(Vec2 const& point, Triangle2 const& triangle);
 bool IsPointInsideOrientedSector2D(Vec2 const& point, Vec2 const& sectorTip, float sectorFwdDegrees, float sectionApertureDegrees, float sectionRadius);
 bool IsPointInsideDirectedSector2D(Vec2 const& point, Vec2 const& sectorTip, Vec2 const& sectorFwdNormal, float sectorApertureDegrees, float sectorRadius);
+bool IsPointInsideAABB3D(Vec3 const& point, AABB3 const& alignedBox);
+bool IsPointInsideSphere3D(Vec3 const& point, Vec3 const& sphereCenter, float sphereRadius);
+bool IsPointInsideCylinderZ3D(Vec3 const& point, Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
 
 Vec2 GetNearestPointOnDisc2D(Vec2 const& referencePos, Vec2 const& discCenter, float discRadius);
 Vec2 GetNearestPointOnAABB2D(Vec2 const& referencePos, AABB2 const& alignedBox);
@@ -117,6 +124,8 @@ Vec2 GetNearestPointOnLineSegment2D(Vec2 const& referencePos, LineSegment2 const
 Vec2 GetNearestPointOnCapsule2D(Vec2 const& rederencePos, Capsule2 const& capsule);
 Vec2 GetNearestPointOnTriangle2D(Vec2 const& referencePos, Triangle2 const& triangle);
 Vec3 GetNearestPointOnAABB3D(Vec3 const& referencePos, AABB3 const& alignedBox);
+Vec3 GetNearestPointOnSphere3D(Vec3 const& referencePos, Vec3 const& sphereCenter, float sphereRadius);
+Vec3 GetNearestPointOnCylinderZ3D(Vec3 const& referencePos, Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
 
 bool PushDiscOutOfFixedPoint2D(Vec2& mobileDiscCenter, float discCenter, Vec2 const& fixedPoint);
 bool PushDiscOutOfFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2 const& fixedDiscCenter, float fixedDiscRadius);
@@ -132,6 +141,7 @@ RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Ve
 RaycastResult2D RaycastVsLineSegment2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, LineSegment2 const& lineSegment);
 RaycastResult2D RaycastVsAABB2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, AABB2 const& aabb);
 RaycastResult3D RaycastVsAABB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, AABB3 const& aabb);
+RaycastResult3D RaycastVsSphere3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Vec3 sphereCenter, float sphereRadius);
 RaycastResult3D RaycastVsCylinderZ3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Vec2 cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
 
 //-----------------------------------------------------------------------------------------------
@@ -140,5 +150,7 @@ void TransformPositionXY3D(Vec3& posToTransform, float xyScale, float zRotationD
 void TransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation);
 void TransformPositionXY3D(Vec3& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation);
 void ReverseTransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 const& jBasis, Vec2 const& translation);
+Vec3 TransformVectorToLocalSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis, Vec3 const& jBasis, Vec3 const& kBasis);
+Vec3 TransformVectorToWorldSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis, Vec3 const& jBasis, Vec3 const& kBasis);
 
 Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTransform, Vec3 const& billboardPosition, Vec2 const& billboardScale = Vec2(1.f,1.f));

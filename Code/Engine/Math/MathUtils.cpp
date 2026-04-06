@@ -287,6 +287,28 @@ bool DoSpheresOverlap(Vec3 const& centerA, float radiusA, Vec3 const& centerB, f
 }
 
 //-----------------------------------------------------------------------------------------------
+bool DoAABBsOverlap3D(AABB3 const& aabbA, AABB3 const& aabbB) {
+	if (aabbA.m_mins.x > aabbB.m_maxs.x || aabbA.m_maxs.x < aabbB.m_mins.x) {
+		return false;
+	}
+	if (aabbA.m_mins.y > aabbB.m_maxs.y || aabbA.m_maxs.y < aabbB.m_mins.y) {
+		return false;
+	}
+	if (aabbA.m_mins.z > aabbB.m_maxs.z || aabbA.m_maxs.z < aabbB.m_mins.z) {
+		return false;
+	}
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool DoSpheresOverlap3D(Vec3 const& centerA, float radiusA, Vec3 const& centerB, float radiusB) {
+	float combinedRadii = radiusA + radiusB;
+	float combinedRadiiSquared = combinedRadii * combinedRadii;
+	float distanceSquared = GetDistanceSquared3D(centerA, centerB);
+	return distanceSquared < combinedRadiiSquared;
+}
+
+//-----------------------------------------------------------------------------------------------
 bool DoZCylinderOverlap3D(
 	Vec2 const& cylinder1CenterXY, float cylinder1Radius, FloatRange cylinder1MinMaxZ,
 	Vec2 const& cylinder2CenterXY, float cylinder2Radius, FloatRange cylinder2MinMaxZ) {
@@ -302,6 +324,40 @@ bool DoZCylinderOverlap3D(
 }
 
 //-----------------------------------------------------------------------------------------------
+bool DoSphereAndAABBOverlap3D(Vec3 const& sphereCenter, float sphereRadius, AABB3 const& aabb) {
+	float squaredDistance = 0.0f;
+
+	if (sphereCenter.x < aabb.m_mins.x) {
+		float d = sphereCenter.x - aabb.m_mins.x;
+		squaredDistance += d * d;
+	}
+	else if (sphereCenter.x > aabb.m_maxs.x) {
+		float d = sphereCenter.x - aabb.m_maxs.x;
+		squaredDistance += d * d;
+	}
+
+	if (sphereCenter.y < aabb.m_mins.y) {
+		float d = sphereCenter.y - aabb.m_mins.y;
+		squaredDistance += d * d;
+	}
+	else if (sphereCenter.y > aabb.m_maxs.y) {
+		float d = sphereCenter.y - aabb.m_maxs.y;
+		squaredDistance += d * d;
+	}
+
+	if (sphereCenter.z < aabb.m_mins.z) {
+		float d = sphereCenter.z - aabb.m_mins.z;
+		squaredDistance += d * d;
+	}
+	else if (sphereCenter.z > aabb.m_maxs.z) {
+		float d = sphereCenter.z - aabb.m_maxs.z;
+		squaredDistance += d * d;
+	}
+
+	return squaredDistance <= (sphereRadius * sphereRadius);
+}
+
+//-----------------------------------------------------------------------------------------------
 bool DoZCylinderAndAABBOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, AABB3 const& aabb) {
 	if (!cylinderMinMaxZ.IsOverlappingWith(FloatRange(aabb.m_mins.z, aabb.m_maxs.z))) {
 		return false;
@@ -314,6 +370,24 @@ bool DoZCylinderAndAABBOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRad
 	float distanceSq = (closestPointOnAABB - cylinderCenterXY).GetLengthSquared();
 
 	return distanceSq <= (cylinderRadius * cylinderRadius);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool DoZCylinderAndSphereOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, Vec3 const& sphereCenter, float sphereRadius) {
+	float totalRadius = cylinderRadius + sphereRadius;
+	float totalRadiusSq = totalRadius * totalRadius;
+
+	float closestZ = sphereCenter.z;
+	if (closestZ < cylinderMinMaxZ.m_min) closestZ = cylinderMinMaxZ.m_min;
+	else if (closestZ > cylinderMinMaxZ.m_max) closestZ = cylinderMinMaxZ.m_max;
+
+	float dz = sphereCenter.z - closestZ;
+	float dx = sphereCenter.x - cylinderCenterXY.x;
+	float dy = sphereCenter.y - cylinderCenterXY.y;
+
+	float distanceSq = (dx * dx) + (dy * dy) + (dz * dz);
+
+	return distanceSq <= totalRadiusSq;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -379,6 +453,24 @@ bool IsPointInsideDirectedSector2D(Vec2 const& point, Vec2 const& sectorTip, Vec
 		return false;
 	}
 	return GetAngleDegreesBetweenVectors2D(pointDir, sectorFwdNormal) < sectorApertureDegrees / 2.f;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideAABB3D(Vec3 const& point, AABB3 const& alignedBox) {
+	return alignedBox.IsPointInside(point);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideSphere3D(Vec3 const& point, Vec3 const& sphereCenter, float sphereRadius) {
+	return GetDistanceSquared3D(point, sphereCenter) < sphereRadius * sphereRadius;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideCylinderZ3D(Vec3 const& point, Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ) {
+	if (point.z < cylinderMinMaxZ.m_min || point.z > cylinderMinMaxZ.m_max) {
+		return false;
+	}
+	return IsPointInsideDisc2D(Vec2(point.x, point.y), cylinderCenterXY, cylinderRadius);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -463,6 +555,43 @@ Vec2 GetNearestPointOnTriangle2D(Vec2 const& referencePos, Triangle2 const& tria
 //-----------------------------------------------------------------------------------------------
 Vec3 GetNearestPointOnAABB3D(Vec3 const& referencePos, AABB3 const& alignedBox) {
 	return alignedBox.GetNearestPoint(referencePos);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 GetNearestPointOnSphere3D(Vec3 const& referencePos, Vec3 const& sphereCenter, float sphereRadius) {
+	float distanceSq = GetDistanceSquared3D(referencePos, sphereCenter);
+	if (distanceSq < sphereRadius * sphereRadius) {
+		return referencePos;
+	}
+
+	return sphereCenter + (referencePos - sphereCenter).GetNormalized() * sphereRadius;
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 GetNearestPointOnCylinderZ3D(Vec3 const& referencePos, Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ) {
+	float nearestZ = referencePos.z;
+	if (nearestZ < cylinderMinMaxZ.m_min) {
+		nearestZ = cylinderMinMaxZ.m_min;
+	}
+	else if (nearestZ > cylinderMinMaxZ.m_max) {
+		nearestZ = cylinderMinMaxZ.m_max;
+	}
+
+	float dx = referencePos.x - cylinderCenterXY.x;
+	float dy = referencePos.y - cylinderCenterXY.y;
+	float distSq = dx * dx + dy * dy;
+
+	if (distSq <= cylinderRadius * cylinderRadius) {
+		return Vec3(referencePos.x, referencePos.y, nearestZ);
+	}
+
+	float dist = sqrtf(distSq);
+	float scale = cylinderRadius / dist;
+
+	float nearestX = cylinderCenterXY.x + dx * scale;
+	float nearestY = cylinderCenterXY.y + dy * scale;
+
+	return Vec3(nearestX, nearestY, nearestZ);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -920,6 +1049,21 @@ void ReverseTransformPosition2D(Vec2& posToTransform, Vec2 const& iBasis, Vec2 c
 	posToTransform.y = newY;
 }
 
+//-----------------------------------------------------------------------------------------------
+Vec3 TransformVectorToLocalSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis, Vec3 const& jBasis, Vec3 const& kBasis) {
+	return Vec3(
+		DotProduct3D(vectorToSplit, iBasis),
+		DotProduct3D(vectorToSplit, jBasis),
+		DotProduct3D(vectorToSplit, kBasis)
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 TransformVectorToWorldSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis, Vec3 const& jBasis, Vec3 const& kBasis) {
+	return (iBasis * vectorToSplit.x) + (jBasis * vectorToSplit.y) + (kBasis * vectorToSplit.z);
+}
+
+//-----------------------------------------------------------------------------------------------
 Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTransform, Vec3 const& billboardPosition, Vec2 const& billboardScale) {
 	Mat44 billboardTransform;
 	billboardTransform.SetTranslation3D(billboardPosition);
@@ -1008,6 +1152,48 @@ RaycastResult3D RaycastVsAABB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, AA
 	else if (tMin == ty2) result.m_impactNormal = Vec3(0.f, 1.f, 0.f);
 	else if (tMin == tz1) result.m_impactNormal = Vec3(0.f, 0.f, -1.f);
 	else                  result.m_impactNormal = Vec3(0.f, 0.f, 1.f);
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D RaycastVsSphere3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Vec3 sphereCenter, float sphereRadius) {
+	RaycastResult3D result;
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	Vec3 m = startPos - sphereCenter;
+
+	float b = DotProduct3D(m, fwdNormal);
+
+	float c = DotProduct3D(m, m) - (sphereRadius * sphereRadius);
+
+	if (c > 0.0f && b > 0.0f) {
+		return result;
+	}
+
+	float discr = b * b - c;
+
+	if (discr < 0.0f) {
+		return result;
+	}
+
+	float sqrtDiscr = sqrtf(discr);
+	float t = -b - sqrtDiscr;
+
+	if (t < 0.0f) {
+		t = -b + sqrtDiscr;
+	}
+
+	if (t > maxDist) {
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = t;
+	result.m_impactPos = startPos + (fwdNormal * t);
+	result.m_impactNormal = (result.m_impactPos - sphereCenter) * (1.0f / sphereRadius);
 
 	return result;
 }

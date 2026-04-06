@@ -320,68 +320,154 @@ void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, Rgba8 c
 	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
 	Vec3 nXpYnZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
 	Vec3 nXpYpZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+
+	Vec3 pXnYnZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 pXnYpZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 pXpYnZ = Vec3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 pXpYpZ = bounds.m_maxs;
+
+	AddVertexForQuad3D(verts, pXnYnZ, pXpYnZ, pXpYpZ, pXnYpZ, color, UVs);
+
+	AddVertexForQuad3D(verts, nXpYnZ, nXnYnZ, nXnYpZ, nXpYpZ, color, UVs);
+
+	AddVertexForQuad3D(verts, pXpYnZ, nXpYnZ, nXpYpZ, pXpYpZ, color, UVs);
+
+	AddVertexForQuad3D(verts, nXnYnZ, pXnYnZ, pXnYpZ, nXnYpZ, color, UVs);
+
+	AddVertexForQuad3D(verts, nXnYpZ, pXnYpZ, pXpYpZ, nXpYpZ, color, UVs);
+
+	AddVertexForQuad3D(verts, nXpYnZ, pXpYnZ, pXnYnZ, nXnYnZ, color, UVs);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframeAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, float thickness, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 nXnYnZ = bounds.m_mins;
+	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 nXpYnZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 nXpYpZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
 	Vec3 pXnYpZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
 	Vec3 pXnYnZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
 	Vec3 pXpYnZ = Vec3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
 	Vec3 pXpYpZ = bounds.m_maxs;
-	
-	//+X
-	AddVertexForQuad3D(
+
+	thickness *= 0.5f;
+
+	AddVertexForAABB3D(
 		verts,
-		pXnYpZ,
-		pXnYnZ,
-		pXpYnZ,
-		pXpYpZ,
+		AABB3(
+			nXnYnZ - Vec3(thickness, thickness, thickness),
+			nXnYpZ + Vec3(thickness, thickness, thickness)
+		),
 		color,
 		UVs
 	);
-	//-X
-	AddVertexForQuad3D(
+
+	AddVertexForAABB3D(
 		verts,
-		nXnYnZ,
-		nXnYpZ,
-		nXpYpZ,
-		nXpYnZ,
+		AABB3(
+			nXpYnZ - Vec3(thickness, thickness, thickness),
+			nXpYpZ + Vec3(thickness, thickness, thickness)
+		),
 		color,
 		UVs
 	);
-	//+Y
-	AddVertexForQuad3D(
+
+	AddVertexForAABB3D(
 		verts,
-		nXpYpZ,
-		pXpYpZ,
-		pXpYnZ,
-		nXpYnZ,
+		AABB3(
+			pXnYnZ - Vec3(thickness, thickness, thickness),
+			pXnYpZ + Vec3(thickness, thickness, thickness)
+		),
 		color,
 		UVs
 	);
-	//-Y
-	AddVertexForQuad3D(
+
+	AddVertexForAABB3D(
 		verts,
-		nXnYnZ,
-		pXnYnZ,
-		pXnYpZ,
-		nXnYpZ,
+		AABB3(
+			pXpYnZ - Vec3(thickness, thickness, thickness),
+			pXpYpZ + Vec3(thickness, thickness, thickness)
+		),
 		color,
 		UVs
 	);
-	//+Z
-	AddVertexForQuad3D(
+
+	AddVertexForAABB3D(
 		verts,
-		nXnYpZ,
-		pXnYpZ,
-		pXpYpZ,
-		nXpYpZ,
+		AABB3(
+			nXnYnZ - Vec3(thickness, thickness, thickness),
+			pXnYnZ + Vec3(thickness, thickness, thickness)
+		),
 		color,
 		UVs
 	);
-	//-Z
-	AddVertexForQuad3D(
+
+	AddVertexForAABB3D(
 		verts,
-		pXnYnZ,
-		nXnYnZ,
-		nXpYnZ,
-		pXpYnZ,
+		AABB3(
+			nXnYpZ - Vec3(thickness, thickness, thickness),
+			pXnYpZ + Vec3(thickness, thickness, thickness)
+		),
+		color,
+		UVs
+	);
+
+	AddVertexForAABB3D(
+		verts,
+		AABB3(
+			nXpYnZ - Vec3(thickness, thickness, thickness),
+			pXpYnZ + Vec3(thickness, thickness, thickness)
+		),
+		color,
+		UVs
+	);
+
+	AddVertexForAABB3D(
+		verts,
+		AABB3(
+			nXpYpZ - Vec3(thickness, thickness, thickness),
+			pXpYpZ + Vec3(thickness, thickness, thickness)
+		),
+		color,
+		UVs
+	);
+
+	AddVertexForAABB3D(
+		verts,
+		AABB3(
+			nXnYnZ - Vec3(thickness, thickness, thickness),
+			nXpYnZ + Vec3(thickness, thickness, thickness)
+		),
+		color,
+		UVs
+	);
+
+	AddVertexForAABB3D(
+		verts,
+		AABB3(
+			nXnYpZ - Vec3(thickness, thickness, thickness),
+			nXpYpZ + Vec3(thickness, thickness, thickness)
+		),
+		color,
+		UVs
+	);
+
+	AddVertexForAABB3D(
+		verts,
+		AABB3(
+			pXnYnZ - Vec3(thickness, thickness, thickness),
+			pXpYnZ + Vec3(thickness, thickness, thickness)
+		),
+		color,
+		UVs
+	);
+
+	AddVertexForAABB3D(
+		verts,
+		AABB3(
+			pXnYpZ - Vec3(thickness, thickness, thickness),
+			pXpYpZ + Vec3(thickness, thickness, thickness)
+		),
 		color,
 		UVs
 	);
@@ -428,6 +514,45 @@ void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float 
 				verts.push_back(Vertex(posTR, color, Vec2(uRight, vTop)));
 				verts.push_back(Vertex(posTL, color, Vec2(uLeft, vTop)));
 			}
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframeSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, float thickness,
+	Rgba8 const& color, AABB2 const& Uvs, int numSlices, int numStacks) {
+
+	float pitchStep = 180.0f / (float)numStacks;
+	float yawStep = 360.0f / (float)numSlices;
+
+	float lineRadius = thickness * 0.5f;
+	int cylinderSlices = 4;
+
+	for (int stackIdx = 1; stackIdx < numStacks; ++stackIdx) {
+		float lat = -90.0f + (float)stackIdx * pitchStep;
+
+		for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+			float lonStart = (float)sliceIdx * yawStep;
+			float lonEnd = (float)(sliceIdx + 1) * yawStep;
+
+			Vec3 start = center + Vec3::MakeFromPolarDegrees(lat, lonStart, radius);
+			Vec3 end = center + Vec3::MakeFromPolarDegrees(lat, lonEnd, radius);
+
+			AddVertexForCylinder3D(verts, start, end, lineRadius, color, Uvs, cylinderSlices);
+		}
+	}
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float lon = (float)sliceIdx * yawStep;
+
+		for (int stackIdx = 0; stackIdx < numStacks; ++stackIdx) {
+			float latStart = -90.0f + (float)stackIdx * pitchStep;
+			float latEnd = latStart + pitchStep;
+
+			Vec3 start = center + Vec3::MakeFromPolarDegrees(latStart, lon, radius);
+			Vec3 end = center + Vec3::MakeFromPolarDegrees(latEnd, lon, radius);
+
+			AddVertexForCylinder3D(verts, start, end, lineRadius, color, Uvs, cylinderSlices);
 		}
 	}
 }
@@ -533,13 +658,53 @@ void AddVertexForCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 
 		float uRight_circle = 0.5f + 0.5f * cosEnd;
 		float vRight_circle = 0.5f + 0.5f * sinEnd;
 
-		verts.push_back(Vertex(posBL, color, Vec2(uLeft_circle, vLeft_circle)));
-		verts.push_back(Vertex(posBR, color, Vec2(uRight_circle, vRight_circle)));
+		float uLeft_circle_bottom = 0.5f - 0.5f * cosStart;
+		float uRight_circle_bottom = 0.5f - 0.5f * cosEnd;
+
+		verts.push_back(Vertex(posBL, color, Vec2(uLeft_circle_bottom, vLeft_circle)));
+		verts.push_back(Vertex(posBR, color, Vec2(uRight_circle_bottom, vRight_circle)));
 		verts.push_back(Vertex(start, color, Vec2(0.5f, 0.5f)));
 
 		verts.push_back(Vertex(posTR, color, Vec2(uRight_circle, vRight_circle)));
 		verts.push_back(Vertex(posTL, color, Vec2(uLeft_circle, vLeft_circle)));
 		verts.push_back(Vertex(end, color, Vec2(0.5f, 0.5f)));
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframeCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, float thickness, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 fwd = (end - start).GetNormalized();
+
+	Vec3 worldUp = (abs(fwd.z) < 0.9999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 right = CrossProduct3D(worldUp, fwd).GetNormalized();
+	Vec3 up = CrossProduct3D(fwd, right).GetNormalized();
+
+	float lineRadius = thickness * 0.5f;
+	int cylinderSlices = 4;
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float angleStart = (float)sliceIdx * 360.f / (float)numSlices;
+		float angleEnd = ((float)(sliceIdx + 1)) * 360.f / (float)numSlices;
+
+		float cosStart = CosDegrees(angleStart);
+		float sinStart = SinDegrees(angleStart);
+		float cosEnd = CosDegrees(angleEnd);
+		float sinEnd = SinDegrees(angleEnd);
+
+		Vec3 offsetStart = (right * cosStart + up * sinStart) * radius;
+		Vec3 offsetEnd = (right * cosEnd + up * sinEnd) * radius;
+
+		Vec3 posBotStart = start + offsetStart;
+		Vec3 posBotEnd = start + offsetEnd;
+
+		Vec3 posTopStart = end + offsetStart;
+		Vec3 posTopEnd = end + offsetEnd;
+
+		AddVertexForCylinder3D(verts, posBotStart, posBotEnd, lineRadius, color, UVs, cylinderSlices);
+
+		AddVertexForCylinder3D(verts, posTopStart, posTopEnd, lineRadius, color, UVs, cylinderSlices);
+
+		AddVertexForCylinder3D(verts, posBotStart, posTopStart, lineRadius, color, UVs, cylinderSlices);
 	}
 }
 
@@ -598,25 +763,20 @@ void AddVertexForArrow3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 con
 
 	Vec3 axis = dir / length;
 
-	float headRadius = radius;
+	float idealHeadLength = radius * 2.0f;
+	float idealHeadRadius = radius;
 	float shaftRadius = radius * 0.4f;
 
-	float headLength = radius * 2.0f;
-
-	float minHead = length * 0.1f;
-	float maxHead = length * 0.35f;
-
-	headLength = GetClamped(headLength, minHead, maxHead);
-
-	float shaftLength = length - headLength;
-
-	if (shaftLength <= MIN_LENGTH)
+	if (length < idealHeadLength)
 	{
+		float scale = length / idealHeadLength;
+		float scaledHeadRadius = idealHeadRadius * scale;
+
 		AddVertexForCone3D(
 			verts,
 			start,
 			end,
-			headRadius,
+			scaledHeadRadius,
 			color,
 			AABB2::ZERO_TO_ONE,
 			numSlices);
@@ -624,11 +784,15 @@ void AddVertexForArrow3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 con
 		return;
 	}
 
+	float headLength = idealHeadLength;
+	float headRadius = idealHeadRadius;
+	float shaftLength = length - headLength;
+
 	Vec3 shaftEnd = start + axis * shaftLength;
 	int slices = numSlices;
 
 	if (length < radius * 4.f)
-		slices = 6 > numSlices * 0.5f ? 6 : (int) (numSlices * 0.5f);
+		slices = 6 > numSlices * 0.5f ? 6 : (int)(numSlices * 0.5f);
 
 	AddVertexForCylinder3D(
 		verts,
