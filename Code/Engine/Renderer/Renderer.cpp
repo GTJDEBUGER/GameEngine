@@ -182,6 +182,7 @@ void Renderer::Startup()
 	SetRasterizerMode(m_desiredRasterizerMode);
 
 	//Constant buffers
+	m_gameCBO = CreateConstantBuffer(sizeof(GameConstants));
 	m_lightCBO = CreateConstantBuffer(sizeof(LightConstants));
 	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
 	m_modelCBO = CreateConstantBuffer(sizeof(ModelConstants));
@@ -608,6 +609,11 @@ void Renderer::Shutdown()
 	m_defaultShader = nullptr;
 
 	// Release constant buffers
+	if (m_gameCBO) {
+		DX_SAFE_RELEASE(m_gameCBO->m_buffer);
+		delete m_gameCBO;
+		m_gameCBO = nullptr;
+	}
 	if (m_lightCBO) {
 		DX_SAFE_RELEASE(m_lightCBO->m_buffer);
 		delete m_lightCBO;
@@ -1461,6 +1467,13 @@ void Renderer::SetModelConstants(
 	};
 	CopyCPUToGPU(&modelConstants, sizeof(ModelConstants), m_modelCBO);
 	BindConstantBuffer(modelConstantsSlot, m_modelCBO);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetGameConstants(float gameRunTime) {
+	GameConstants gameConstants = { gameRunTime };
+	CopyCPUToGPU(&gameConstants, sizeof(GameConstants), m_gameCBO);
+	BindConstantBuffer(gameConstantsSlot, m_gameCBO);
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -146,6 +146,7 @@ void DebugRenderWorld(const Camera& camera) {
 				}
 				g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
 				g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+				g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 				g_engine->m_renderer->DrawVertexArray((int)tempMesh.size(), tempMesh.data());
 				break;
 			}

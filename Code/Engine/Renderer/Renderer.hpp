@@ -37,6 +37,13 @@ class Image;
 
 //-----------------------------------------------------------------------------------------------
 //should be here?
+struct GameConstants
+{
+	float GameRunTime;
+	float padding[7]; //slot size have to be multiple of 16 bytes	
+};
+static const int gameConstantsSlot = 0;
+
 struct LightConstants
 {
 	Vec3 SunDirection;
@@ -210,6 +217,8 @@ public:
 		const Mat44& modelToWorldTransform = Mat44(),
 		const Rgba8& modelColor = Rgba8::WHITE
 	);
+
+	void SetGameConstants(float gameRunTime);
 	void SetLightConstants(
 		const Vec3& sunDirection = Vec3(0.f, 0.f, -1.f),
 		float sunIntensity = 0.85f,
@@ -241,6 +250,7 @@ public:
 	VertexBuffer* m_screenQuadVBO = nullptr;
 	VertexBuffer* m_immediateVBO = nullptr;
 	IndexBuffer* m_immediateIBO = nullptr;
+	ConstantBuffer* m_gameCBO = nullptr;
 	ConstantBuffer* m_lightCBO = nullptr;
 	ConstantBuffer* m_cameraCBO = nullptr;
 	ConstantBuffer* m_modelCBO = nullptr;
