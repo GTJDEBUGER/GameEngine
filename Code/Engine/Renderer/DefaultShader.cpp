@@ -102,3 +102,32 @@ const char* defaultPostProcessShaderSource = R"(
 		return float4(color);
 	}
 )";
+
+const char* depthResolveShaderSource = R"(
+	Texture2DMS<float4> msaaDepthTexture : register(t2);
+	SamplerState depthSampler : register(s0);
+	struct vs_input_t
+	{
+		float3 modelSpacePosition : POSITION;
+		float4 color : COLOR;
+		float2 uv : TEXCOORD;
+	};
+	struct v2p_t{
+		float4 clipSpacePosition : SV_POSITION;
+		float4 color : COLOR;
+		float2 uv : TEXCOORD;
+	};
+	v2p_t VertexMain(vs_input_t input){
+		v2p_t v2p;
+		v2p.clipSpacePosition = float4(input.modelSpacePosition, 1.f);
+		v2p.color = input.color;
+		v2p.uv = input.uv;
+		return v2p;
+	}
+	float4 PixelMain(v2p_t input) : SV_Target0
+	{
+		uint2 coords = uint2(input.clipSpacePosition.xy);
+		float depth = msaaDepthTexture.Load(coords, 0).r;
+		return float4(depth, 0, 0, 1);
+	}
+)";

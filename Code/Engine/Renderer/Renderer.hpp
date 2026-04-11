@@ -288,13 +288,17 @@ protected:
 	ID3D11Texture2D* m_depthStencilTexture                                  = nullptr;
 	ID3D11DepthStencilView* m_depthStencilDSV                               = nullptr;
 	ID3D11ShaderResourceView* m_depthStencilSRV                             = nullptr;
+	ID3D11Texture2D* m_resolvedDepthTexture                                 = nullptr;
+	ID3D11RenderTargetView* m_resolvedDepthRTV                              = nullptr;
+	ID3D11ShaderResourceView* m_resolvedDepthSRV                            = nullptr;
+	Shader* m_depthResolveShader                                            = nullptr;
 
 	ID3D11DepthStencilState* m_depthStencilState                            = nullptr;
 	DepthMode m_desiredDepthMode = DepthMode::READ_WRITE_LESS_EQUAL;
 	ID3D11DepthStencilState* m_depthStencilStates[(int)(DepthMode::COUNT)]  = {};
 
 	ID3D11Texture2D* m_msaaRenderTargetTexture                              = nullptr;
-	ID3D11RenderTargetView* m_msaaRenderTargetView                          = nullptr;
+	ID3D11RenderTargetView* m_msaaRTV                          = nullptr;
 	ID3D11Texture2D* m_msaaNormalTexture                                    = nullptr;
 	ID3D11RenderTargetView* m_msaaNormalRTV                                 = nullptr;
 

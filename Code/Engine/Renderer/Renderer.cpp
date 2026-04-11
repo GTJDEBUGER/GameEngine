@@ -329,7 +329,36 @@ void Renderer::Startup()
 	srvDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
 	srvDesc.ViewDimension = (m_config.m_msaaLevel > 1) ? D3D11_SRV_DIMENSION_TEXTURE2DMS : D3D11_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture2D.MipLevels = 1;
-	m_device->CreateShaderResourceView(m_depthStencilTexture, &srvDesc, &m_depthStencilSRV);
+	hr = m_device->CreateShaderResourceView(m_depthStencilTexture, &srvDesc, &m_depthStencilSRV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil shader resource view");
+	}
+
+	//Create resolved depth texture and view for post processing use
+	D3D11_TEXTURE2D_DESC resolvedDepthDesc = {};
+	resolvedDepthDesc.Width = g_engine->m_window->GetClientDimensions().x;
+	resolvedDepthDesc.Height = g_engine->m_window->GetClientDimensions().y;
+	resolvedDepthDesc.MipLevels = 1;
+	resolvedDepthDesc.ArraySize = 1;
+	resolvedDepthDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	resolvedDepthDesc.SampleDesc.Count = 1;
+	resolvedDepthDesc.Usage = D3D11_USAGE_DEFAULT;
+	resolvedDepthDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+
+	hr = m_device->CreateTexture2D(&resolvedDepthDesc, nullptr, &m_resolvedDepthTexture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create resolved depth texture");
+	}
+	hr = m_device->CreateRenderTargetView(m_resolvedDepthTexture, nullptr, &m_resolvedDepthRTV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create resolved depth RTV");
+	}
+	hr = m_device->CreateShaderResourceView(m_resolvedDepthTexture, nullptr, &m_resolvedDepthSRV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create resolved depth SRV");
+	}
+
+	m_depthResolveShader = CreateShader("DepthResolve", depthResolveShaderSource);
 
 	//Create depth stencil states
 	D3D11_DEPTH_STENCIL_DESC depthStencilDesc = {};
@@ -375,7 +404,7 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create msaa render target texture");
 	}
-	hr = m_device->CreateRenderTargetView(m_msaaRenderTargetTexture, nullptr, &m_msaaRenderTargetView);
+	hr = m_device->CreateRenderTargetView(m_msaaRenderTargetTexture, nullptr, &m_msaaRTV);
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create msaa render target view");
 	}
@@ -524,8 +553,8 @@ void Renderer::Shutdown()
 	//Remove MSAA render target texture and view
 	DX_SAFE_RELEASE(m_msaaRenderTargetTexture);
 	m_msaaRenderTargetTexture = nullptr;
-	DX_SAFE_RELEASE(m_msaaRenderTargetView);
-	m_msaaRenderTargetView = nullptr;
+	DX_SAFE_RELEASE(m_msaaRTV);
+	m_msaaRTV = nullptr;
 
 	//Remove depth texture and view
 	DX_SAFE_RELEASE(m_depthStencilTexture);
@@ -534,6 +563,15 @@ void Renderer::Shutdown()
 	m_depthStencilDSV = nullptr;
 	DX_SAFE_RELEASE(m_depthStencilSRV);
 	m_depthStencilSRV = nullptr;
+
+	//Remove depth resolve texture and view
+	DX_SAFE_RELEASE(m_resolvedDepthTexture);
+	m_resolvedDepthTexture = nullptr;
+	DX_SAFE_RELEASE(m_resolvedDepthSRV);
+	m_resolvedDepthSRV = nullptr;
+	DX_SAFE_RELEASE(m_resolvedDepthRTV);
+	m_resolvedDepthRTV = nullptr;
+
 
 	// Unbind and flush GPU state first so context doesn't hold references
 	if (m_deviceContext) {
@@ -679,7 +717,7 @@ void Renderer::Shutdown()
 void Renderer::BeginFrame()
 {
 	ClearScreen(Rgba8(255, 0, 255, 255));
-	ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
+	ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
 	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 }
 
@@ -714,12 +752,12 @@ void Renderer::ClearScreen(Rgba8 const& clearColor)
 {
 	m_isUsingPostProcessing = false;
 
-	ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
+	ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
 	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 
 	float colorAsFloats[4];
 	clearColor.GetAsFloats(colorAsFloats);
-	m_deviceContext->ClearRenderTargetView(m_msaaRenderTargetView, colorAsFloats);
+	m_deviceContext->ClearRenderTargetView(m_msaaRTV, colorAsFloats);
 
 	float clearNormal[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	m_deviceContext->ClearRenderTargetView(m_msaaNormalRTV, clearNormal);
@@ -772,7 +810,7 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 		m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, nullptr);
 	}
 	else {
-		ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
+		ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
 		m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 	}
 	//Set viewport
@@ -1545,6 +1583,18 @@ void Renderer::ResolveSceneToPostProcessing()
 		DXGI_FORMAT_R8G8B8A8_UNORM
 	);
 
+
+	m_deviceContext->OMSetRenderTargets(1, &m_resolvedDepthRTV, nullptr);
+
+	BindShader(m_depthResolveShader);
+	m_deviceContext->PSSetShaderResources(2, 1, &m_depthStencilSRV);
+
+	BindVertexBuffer(m_screenQuadVBO);
+	m_deviceContext->Draw(6, 0);
+
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	m_deviceContext->PSSetShaderResources(2, 1, &nullSRV);
+
 	m_currentOutputIndex = 1;
 }
 
@@ -1568,7 +1618,7 @@ void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode sample
 
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DIFFUSE_SCREEN, 1, &m_pingPongSRVs[inputIndex]);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::NORMAL_ORIGINALSCREEN, 1, &m_originalSceneSRV);
-	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_depthStencilSRV);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_resolvedDepthSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DISPLACEMENT_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
 
 	SetStatesIfChanged();
