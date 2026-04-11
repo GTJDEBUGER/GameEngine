@@ -298,14 +298,17 @@ protected:
 	ID3D11DepthStencilState* m_depthStencilStates[(int)(DepthMode::COUNT)]  = {};
 
 	ID3D11Texture2D* m_msaaRenderTargetTexture                              = nullptr;
-	ID3D11RenderTargetView* m_msaaRTV                          = nullptr;
+	ID3D11RenderTargetView* m_msaaRTV                                       = nullptr;
 	ID3D11Texture2D* m_msaaNormalTexture                                    = nullptr;
 	ID3D11RenderTargetView* m_msaaNormalRTV                                 = nullptr;
 
 	ID3D11Texture2D* m_sunShadowMapTexture                                  = nullptr;
 	ID3D11DepthStencilView* m_sunShadowMapDSV                               = nullptr;
 	ID3D11ShaderResourceView* m_sunShadowMapSRV                             = nullptr;
-												                            
+	
+	ID3D11Texture2D* m_dummyNormalTexture                                   = nullptr;
+	ID3D11RenderTargetView* m_dummyNormalRTV                                = nullptr;
+
 	ID3D11Texture2D* m_originalSceneTexture                                 = nullptr;
 	ID3D11ShaderResourceView* m_originalSceneSRV                            = nullptr;
 	ID3D11Texture2D* m_originalSceneNormal                                  = nullptr;

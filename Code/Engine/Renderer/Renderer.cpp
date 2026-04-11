@@ -462,6 +462,20 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create sun shadow map shader resource view");
 	}
 
+	//Create dummy normal texture and view (used when rendering objects without normals to the normal buffer)
+	D3D11_TEXTURE2D_DESC dummyDesc = {};
+	dummyDesc.Width = g_engine->m_window->GetClientDimensions().x;
+	dummyDesc.Height = g_engine->m_window->GetClientDimensions().y;
+	dummyDesc.MipLevels = 1;
+	dummyDesc.ArraySize = 1;
+	dummyDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	dummyDesc.SampleDesc.Count = 1; 
+	dummyDesc.Usage = D3D11_USAGE_DEFAULT;
+	dummyDesc.BindFlags = D3D11_BIND_RENDER_TARGET;
+
+	m_device->CreateTexture2D(&dummyDesc, nullptr, &m_dummyNormalTexture);
+	m_device->CreateRenderTargetView(m_dummyNormalTexture, nullptr, &m_dummyNormalRTV);
+
 	//Create Ping-Pong Textures and views for post-processing
 	IntVec2 clientDims = g_engine->m_window->GetClientDimensions();
 
@@ -543,6 +557,12 @@ void Renderer::Shutdown()
 	m_sunShadowMapDSV = nullptr;
 	DX_SAFE_RELEASE(m_sunShadowMapSRV);
 	m_sunShadowMapSRV = nullptr;
+
+	//Remove dummy normal texture and view
+	DX_SAFE_RELEASE(m_dummyNormalTexture);
+	m_dummyNormalTexture = nullptr;
+	DX_SAFE_RELEASE(m_dummyNormalRTV);
+	m_dummyNormalRTV = nullptr;
 
 	//Remove MSAA normal render target texture and view
 	DX_SAFE_RELEASE(m_msaaNormalTexture);
@@ -807,7 +827,7 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
 
 	if (isUICamera) {
-		ID3D11RenderTargetView* rtvs[] = { m_renderTargetView, m_msaaNormalRTV };
+		ID3D11RenderTargetView* rtvs[] = { m_renderTargetView, m_dummyNormalRTV };
 		m_deviceContext->OMSetRenderTargets(2, rtvs, nullptr);
 	}
 	else {
