@@ -769,7 +769,7 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
 
 	if (isUICamera) {
-		m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, m_depthStencilDSV);
+		m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, nullptr);
 	}
 	else {
 		ID3D11RenderTargetView* rtvs[] = { m_msaaRenderTargetView, m_msaaNormalRTV };
@@ -1578,6 +1578,8 @@ void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode sample
 	ID3D11ShaderResourceView* nullSRV = nullptr;
 	m_deviceContext->PSSetShaderResources(0, 1, &nullSRV);
 	m_deviceContext->PSSetShaderResources(1, 1, &nullSRV);
+	m_deviceContext->PSSetShaderResources(2, 1, &nullSRV);
+	m_deviceContext->PSSetShaderResources(3, 1, &nullSRV);
 
 	m_currentOutputIndex = inputIndex;
 }
