@@ -807,7 +807,8 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 	//glOrtho(leftBottom.x, rightTop.x, leftBottom.y, rightTop.y, 0.f, 1.f);
 
 	if (isUICamera) {
-		m_deviceContext->OMSetRenderTargets(1, &m_renderTargetView, nullptr);
+		ID3D11RenderTargetView* rtvs[] = { m_renderTargetView, m_msaaNormalRTV };
+		m_deviceContext->OMSetRenderTargets(2, rtvs, nullptr);
 	}
 	else {
 		ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
