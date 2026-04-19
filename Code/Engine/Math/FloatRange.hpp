@@ -17,6 +17,7 @@ public:
 	bool                    IsOverlappingWith(FloatRange otherRange);
 	float                   GetClampedFraction(float value);
 	float                   GetLength() const;
+	void                    SetFromText(char const* text);
 
 	void		            operator=(FloatRange const& copyFrom);
 	bool		            operator==(FloatRange const& compare) const;

@@ -121,6 +121,11 @@ void Camera::SetPerspView(float aspect, float fov, float near, float far) {
 }
 
 //---------------------------------------------------------------------------------
+void Camera::SerPerspFOV(float fov) {
+	m_perspFOV = fov;
+}
+
+//---------------------------------------------------------------------------------
 void Camera::SetPositionAndOrientation(const Vec3& position, const EulerAngles& orientation) {
 	m_position = position;
 	m_orientation = orientation;

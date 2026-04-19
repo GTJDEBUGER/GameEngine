@@ -429,18 +429,32 @@ bool DevConsole::Command_Clear([[maybe_unused]] NamedStrings& args)
 }
 
 //-----------------------------------------------------------------------------------------------
-bool DevConsole::Command_Help([[maybe_unused]]  NamedStrings& args)
+bool DevConsole::Command_Help([[maybe_unused]] NamedStrings& args)
 {
-	g_engine->m_devConsole->AddLine(DevConsoleLineType::INFO_MESSAGE, "Available commands:");
-	for (auto iter : g_engine->m_eventSystem->GetAllEventSubscriptions()) {
-		if (!g_engine->m_eventSystem->IsEventRegistedAsCommand(iter.first)) {
+	auto& eventSystem = *g_engine->m_eventSystem;
+	auto& devConsole = *g_engine->m_devConsole;
+	const auto& allSubscriptions = eventSystem.GetAllEventSubscriptions();
+
+	size_t maxCommandLength = 0;
+	for (const auto& [eventName, subscribers] : allSubscriptions) {
+		if (eventSystem.IsEventRegistedAsCommand(eventName)) {
+			maxCommandLength = std::max(maxCommandLength, eventName.length());
+		}
+	}
+
+	devConsole.AddLine(DevConsoleLineType::INFO_MESSAGE, "Available commands:");
+
+	for (const auto& [eventName, subscribers] : allSubscriptions) {
+		if (!eventSystem.IsEventRegistedAsCommand(eventName)) {
 			continue;
 		}
-		g_engine->m_devConsole->AddLine(
-			DevConsoleLineType::INFO_MESSAGE, 
-			Stringf("\t%s: %s", iter.first.data(), g_engine->m_eventSystem->GetEventDescribe(iter.first).data()
-			)
-		);
+		std::string formattedLine = "-" + eventName + "-";
+		for (size_t i = eventName.length(); i < maxCommandLength; i++) {
+			formattedLine+=" ";
+		}
+		formattedLine += "\t" + eventSystem.GetEventDescribe(eventName);
+
+		devConsole.AddLine(DevConsoleLineType::INFO_MESSAGE, formattedLine);
 	}
 
 	return true;

@@ -1,4 +1,5 @@
-#include "FloatRange.hpp"
+#include "Engine/Math/FloatRange.hpp"
+#include "Engine/Core/StringUtils.hpp"
 
 //-----------------------------------------------------------------------------------------------
 FloatRange::FloatRange(FloatRange const& copyFrom)
@@ -32,6 +33,15 @@ float FloatRange::GetClampedFraction(float value) {
 //-----------------------------------------------------------------------------------------------
 float FloatRange::GetLength() const {
 	return m_max - m_min;
+}
+
+//-----------------------------------------------------------------------------------------------
+void FloatRange::SetFromText(char const* text){
+	Strings splitedStrings = SplitStringOnDelimiter(text, '~');
+	if (splitedStrings.size() == 2) {
+		m_min = static_cast<float>(std::atof(splitedStrings[0].data()));
+		m_max = static_cast<float>(std::atof(splitedStrings[1].data()));
+	}
 }
 
 //-----------------------------------------------------------------------------------------------

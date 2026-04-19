@@ -12,9 +12,21 @@ enum TextBoxMode {
 };
 
 //-----------------------------------------------------------------------------------------------
+struct TextShadowConfig {
+	bool enabled = false;
+	Vec2 offset = Vec2(1.5f, -0.75f);
+	float scale = 1.1f;
+	Rgba8 color = Rgba8(50, 50, 50, 128);
+};
+
+struct TextStyle {
+	Rgba8 color = Rgba8::WHITE;
+	TextShadowConfig shadow;
+};
+
 struct GlyphInfo {
 	char c;
-	Rgba8 color;
+	TextStyle style;
 };
 
 //-----------------------------------------------------------------------------------------------
@@ -59,6 +71,9 @@ public:
 
 protected:
 	float GetGlyphAspect(int elyphUnicode) const;
+	Rgba8 ParseColorFromStyleString(std::string const& colorStr, Rgba8 const& defaultColor);
+	TextShadowConfig ParseShadowFromStyleString(std::string const& shadowStr, TextShadowConfig const& defaultShadowConfig);
+	TextStyle ParseStyleTag(std::string const& styleContent, TextStyle const& baseStyle);
 
 protected:
 	std::string m_fontFilePathNamWithNoExtension;

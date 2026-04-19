@@ -526,7 +526,7 @@ void AddVertexForWireframeSphere3D(std::vector<Vertex>& verts, Vec3 const& cente
 	float yawStep = 360.0f / (float)numSlices;
 
 	float lineRadius = thickness * 0.5f;
-	int cylinderSlices = 4;
+	int cylinderSlices = 3;
 
 	for (int stackIdx = 1; stackIdx < numStacks; ++stackIdx) {
 		float lat = -90.0f + (float)stackIdx * pitchStep;
@@ -616,6 +616,43 @@ void AddVertexForSphere3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned i
 }
 
 //----------------------------------------------------------------------------------------------
+void AddVertexForWireframeCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, float thickness, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 fwd = (end - start).GetNormalized();
+
+	Vec3 worldUp = (abs(fwd.z) < 0.9999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 right = CrossProduct3D(worldUp, fwd).GetNormalized();
+	Vec3 up = CrossProduct3D(fwd, right).GetNormalized();
+
+	float lineRadius = thickness * 0.5f;
+	int cylinderSlices = 3;
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float angleStart = (float)sliceIdx * 360.f / (float)numSlices;
+		float angleEnd = ((float)(sliceIdx + 1)) * 360.f / (float)numSlices;
+
+		float cosStart = CosDegrees(angleStart);
+		float sinStart = SinDegrees(angleStart);
+		float cosEnd = CosDegrees(angleEnd);
+		float sinEnd = SinDegrees(angleEnd);
+
+		Vec3 offsetStart = (right * cosStart + up * sinStart) * radius;
+		Vec3 offsetEnd = (right * cosEnd + up * sinEnd) * radius;
+
+		Vec3 posBotStart = start + offsetStart;
+		Vec3 posBotEnd = start + offsetEnd;
+
+		Vec3 posTopStart = end + offsetStart;
+		Vec3 posTopEnd = end + offsetEnd;
+
+		AddVertexForCylinder3D(verts, posBotStart, posBotEnd, lineRadius, color, UVs, cylinderSlices);
+
+		AddVertexForCylinder3D(verts, posTopStart, posTopEnd, lineRadius, color, UVs, cylinderSlices);
+
+		AddVertexForCylinder3D(verts, posBotStart, posTopStart, lineRadius, color, UVs, cylinderSlices);
+	}
+}
+
+//----------------------------------------------------------------------------------------------
 void AddVertexForCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
 	Vec3 fwd = (end - start).GetNormalized();
 
@@ -672,7 +709,108 @@ void AddVertexForCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 
 }
 
 //----------------------------------------------------------------------------------------------
-void AddVertexForWireframeCylinder3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, float thickness, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+void AddVertexForSector3D(std::vector<Vertex>& verts, Vec3 const& center, Vec3 const& forwardNormal, float radius, float apertureDegrees, float height, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 axisX = forwardNormal.GetNormalized();
+	Vec3 worldUp = (abs(axisX.z) < 0.999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 axisY = CrossProduct3D(worldUp, axisX).GetNormalized();
+	Vec3 axisZ = CrossProduct3D(axisX, axisY).GetNormalized();
+
+	float halfAperture = apertureDegrees * 0.5f;
+	float angleStep = apertureDegrees / (float)numSlices;
+	float halfHeight = height * 0.5f;
+
+	Vec3 topCenter = center + axisZ * halfHeight;
+	Vec3 botCenter = center - axisZ * halfHeight;
+
+	float uCenter = (UVs.m_mins.x + UVs.m_maxs.x) * 0.5f;
+	float vCenter = (UVs.m_mins.y + UVs.m_maxs.y) * 0.5f;
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float angleStart = -halfAperture + (float)sliceIdx * angleStep;
+		float angleEnd = -halfAperture + (float)(sliceIdx + 1) * angleStep;
+
+		Vec3 offsetStart = (axisX * CosDegrees(angleStart) + axisY * SinDegrees(angleStart)) * radius;
+		Vec3 offsetEnd = (axisX * CosDegrees(angleEnd) + axisY * SinDegrees(angleEnd)) * radius;
+
+		Vec3 topStart = topCenter + offsetStart;
+		Vec3 topEnd = topCenter + offsetEnd;
+		Vec3 botStart = botCenter + offsetStart;
+		Vec3 botEnd = botCenter + offsetEnd;
+
+		float uStart = RangeMap((float)sliceIdx, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float uEnd = RangeMap((float)sliceIdx + 1, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+		float vTop = UVs.m_maxs.y;
+		float vBot = UVs.m_mins.y;
+
+		verts.push_back(Vertex(topCenter, color, Vec2(uCenter, vCenter)));
+		verts.push_back(Vertex(topStart, color, Vec2(uStart, vTop)));
+		verts.push_back(Vertex(topEnd, color, Vec2(uEnd, vTop)));
+
+		verts.push_back(Vertex(botCenter, color, Vec2(uCenter, vCenter)));
+		verts.push_back(Vertex(botEnd, color, Vec2(uEnd, vBot)));
+		verts.push_back(Vertex(botStart, color, Vec2(uStart, vBot)));
+
+		AddVertexForQuad3D(verts, botEnd, botStart, topStart, topEnd, color, UVs);
+
+		if (sliceIdx == 0) {
+			AddVertexForQuad3D(verts, botStart, botCenter, topCenter, topStart, color, UVs);
+		}
+		if (sliceIdx == numSlices - 1) {
+			AddVertexForQuad3D(verts, botCenter, botEnd, topEnd, topCenter, color, UVs);
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframeSector3D(std::vector<Vertex>& verts, Vec3 const& center, Vec3 const& forwardNormal, float radius, float apertureDegrees, float height, float thickness, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 axisX = forwardNormal.GetNormalized();
+	Vec3 worldUp = (abs(axisX.z) < 0.999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 axisY = CrossProduct3D(worldUp, axisX).GetNormalized();
+	Vec3 axisZ = CrossProduct3D(axisX, axisY).GetNormalized();
+
+	float halfHeight = height * 0.5f;
+	Vec3 topCenter = center + axisZ * halfHeight;
+	Vec3 botCenter = center - axisZ * halfHeight;
+
+	float lineRadius = thickness * 0.5f;
+	int cylinderSlices = 3;
+
+	float halfAperture = apertureDegrees * 0.5f;
+	float angleStep = apertureDegrees / (float)numSlices;
+
+	AddVertexForCylinder3D(verts, botCenter, topCenter, lineRadius, color, UVs, cylinderSlices);
+
+	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
+		float angleStart = -halfAperture + (float)sliceIdx * angleStep;
+		float angleEnd = -halfAperture + (float)(sliceIdx + 1) * angleStep;
+
+		Vec3 offsetStart = (axisX * CosDegrees(angleStart) + axisY * SinDegrees(angleStart)) * radius;
+		Vec3 offsetEnd = (axisX * CosDegrees(angleEnd) + axisY * SinDegrees(angleEnd)) * radius;
+
+		Vec3 topStart = topCenter + offsetStart;
+		Vec3 topEnd = topCenter + offsetEnd;
+		Vec3 botStart = botCenter + offsetStart;
+		Vec3 botEnd = botCenter + offsetEnd;
+
+		AddVertexForCylinder3D(verts, topStart, topEnd, lineRadius, color, UVs, cylinderSlices);
+		AddVertexForCylinder3D(verts, botStart, botEnd, lineRadius, color, UVs, cylinderSlices);
+
+		AddVertexForCylinder3D(verts, botStart, topStart, lineRadius, color, UVs, cylinderSlices);
+
+		AddVertexForCylinder3D(verts, topCenter, topStart, lineRadius, color, UVs, cylinderSlices);
+		AddVertexForCylinder3D(verts, botCenter, botStart, lineRadius, color, UVs, cylinderSlices);
+
+		if (sliceIdx == numSlices - 1) {
+			AddVertexForCylinder3D(verts, botEnd, topEnd, lineRadius, color, UVs, cylinderSlices);
+			AddVertexForCylinder3D(verts, topCenter, topEnd, lineRadius, color, UVs, cylinderSlices);
+			AddVertexForCylinder3D(verts, botCenter, botEnd, lineRadius, color, UVs, cylinderSlices);
+		}
+	}
+}
+
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframeCone3D(std::vector<Vertex>& verts, Vec3 const& start, Vec3 const& end, float radius, float thickness, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
 	Vec3 fwd = (end - start).GetNormalized();
 
 	Vec3 worldUp = (abs(fwd.z) < 0.9999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
@@ -680,7 +818,7 @@ void AddVertexForWireframeCylinder3D(std::vector<Vertex>& verts, Vec3 const& sta
 	Vec3 up = CrossProduct3D(fwd, right).GetNormalized();
 
 	float lineRadius = thickness * 0.5f;
-	int cylinderSlices = 4;
+	int cylinderSlices = 3;
 
 	for (int sliceIdx = 0; sliceIdx < numSlices; ++sliceIdx) {
 		float angleStart = (float)sliceIdx * 360.f / (float)numSlices;
@@ -697,14 +835,8 @@ void AddVertexForWireframeCylinder3D(std::vector<Vertex>& verts, Vec3 const& sta
 		Vec3 posBotStart = start + offsetStart;
 		Vec3 posBotEnd = start + offsetEnd;
 
-		Vec3 posTopStart = end + offsetStart;
-		Vec3 posTopEnd = end + offsetEnd;
-
 		AddVertexForCylinder3D(verts, posBotStart, posBotEnd, lineRadius, color, UVs, cylinderSlices);
-
-		AddVertexForCylinder3D(verts, posTopStart, posTopEnd, lineRadius, color, UVs, cylinderSlices);
-
-		AddVertexForCylinder3D(verts, posBotStart, posTopStart, lineRadius, color, UVs, cylinderSlices);
+		AddVertexForCylinder3D(verts, posBotStart, end, lineRadius, color, UVs, cylinderSlices);
 	}
 }
 

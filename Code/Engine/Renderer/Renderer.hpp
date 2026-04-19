@@ -40,7 +40,8 @@ class Image;
 struct GameConstants
 {
 	float GameRunTime;
-	float padding[7]; //slot size have to be multiple of 16 bytes	
+	float GridUVSize;
+	float padding[6]; //slot size have to be multiple of 16 bytes	
 };
 static const int gameConstantsSlot = 0;
 
@@ -138,7 +139,7 @@ enum class TextureSlot {
 	DIFFUSE_SCREEN, 
 	NORMAL_ORIGINALSCREEN,
 	AO_SCREENDEPTH,
-	DISPLACEMENT_SCREENNORMAL,
+	PARALLAX_SCREENNORMAL,
 	ROUGHNESS,
 	METALLIC,
 	SHADOWMAP,
@@ -242,6 +243,7 @@ public:
 	void CopyCurPPResultToOriginal();
 	void RenderPostProcessing(Shader* postEffectShader, SamplerMode sampleMode = SamplerMode::POINT_CLAMP);
 	void PresentPostProcessingToScreen();
+	void WriteBackPPResultToScene();
 
 public:
 	RendererConfig m_config;

@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/Math/Vec2.hpp"
+#include "Engine/Math/EulerAngles.hpp"
 
 //-----------------------------------------------------------------------------------------------
 struct Vec3
@@ -27,8 +28,12 @@ public:
 	float       GetLengthXYSquared() const;
 	float       GetOrientationAboutZDegrees() const;
 	float       GetOrientationAboutZRadians() const;
+	float       GetOrientationAboutYDegrees() const;
+	float       GetOrientationAboutYRadians() const;
+	EulerAngles GetOrientationDegrees() const;
 	Vec3 const	GetRotatedAboutZDegrees(float rotationDegreesAboutZ) const;
 	Vec3 const	GetRotatedAboutZRadians(float rotationRadiansAboutZ) const;
+	Vec3 const  GetRotatedAboutAxisDegrees(Vec3 const& rotationAxis, float rotationDegrees) const;
 	Vec3 const	GetClampedToMaxLength(float maxLength) const;
 	Vec3 const	GetNormalized() const;
 	Vec2 const	GetXY() const;

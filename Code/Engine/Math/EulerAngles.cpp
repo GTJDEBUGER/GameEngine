@@ -75,6 +75,12 @@ void EulerAngles::SetFromText(char const* text)
 }
 
 //-----------------------------------------------------------------------------------------------
+EulerAngles const EulerAngles::operator + (EulerAngles const& anglesToAdd) const
+{
+	return EulerAngles(m_yawDegrees + anglesToAdd.m_yawDegrees, m_pitchDegrees + anglesToAdd.m_pitchDegrees, m_rollDegrees + anglesToAdd.m_rollDegrees);
+}
+
+//-----------------------------------------------------------------------------------------------
 void EulerAngles::operator += (EulerAngles const& anglesToAdd)
 {
 	m_yawDegrees += anglesToAdd.m_yawDegrees;

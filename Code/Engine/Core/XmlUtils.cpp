@@ -78,6 +78,15 @@ EulerAngles ParseXmlAttribute(XmlElement const& element, char const* attributeNa
 }
 
 //-----------------------------------------------------------------------------------------------
+FloatRange ParseXmlAttribute(XmlElement const& element, char const* attributeName, FloatRange const& defaultValue) {
+	FloatRange retVal = defaultValue;
+	const char* valFromXML = element.Attribute(attributeName);
+	if (valFromXML != nullptr)
+		retVal.SetFromText(valFromXML);
+	return retVal;
+}
+
+//-----------------------------------------------------------------------------------------------
 std::string ParseXmlAttribute(XmlElement const& element, char const* attributeName, std::string const& defaultValue) {
 	const char* valFromXML = element.Attribute(attributeName);
 	if (valFromXML != nullptr)

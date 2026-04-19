@@ -94,37 +94,39 @@ void BitmapFont::AddVertsForTextBox2D(
 	std::vector<std::vector<GlyphInfo>> lines;
 	lines.push_back(std::vector<GlyphInfo>());
 
-	Rgba8 currentColor = tint;
-	std::vector<Rgba8> colorStack;
-	colorStack.push_back(tint);
+	TextStyle currentStyle;
+	currentStyle.color = tint;
+	std::vector<TextStyle> styleStack;
+	styleStack.push_back(currentStyle);
 
 	for (int i = 0; i < (int)text.size(); ++i) {
 		if (text[i] == '\n') {
 			lines.push_back(std::vector<GlyphInfo>());
 		}
 		else if (text[i] == '\t') {
-			for (int t = 0; t < 4; ++t) lines.back().push_back({ ' ', currentColor });
+			for (int t = 0; t < 4; ++t) lines.back().push_back({ ' ', currentStyle });
 		}
 		else if (text[i] == '<') {
-			if (strncmp(&text[i], "<color=", 7) == 0) {
+			if (strncmp(&text[i], "<style:", 7) == 0) {
 				int endPos = (int)text.find('>', i);
 				if (endPos != -1) {
-					currentColor = ParseColorFromBuffer(&text[i + 7], &text[endPos]);
-					colorStack.push_back(currentColor);
+					std::string styleContent = text.substr(i + 7, endPos - (i + 7));
+					currentStyle = ParseStyleTag(styleContent, currentStyle);
+					styleStack.push_back(currentStyle);
 					i = endPos;
 					continue;
 				}
 			}
-			else if (strncmp(&text[i], "</color>", 8) == 0) {
-				if (colorStack.size() > 1) colorStack.pop_back();
-				currentColor = colorStack.back();
+			else if (strncmp(&text[i], "</style>", 8) == 0) {
+				if (styleStack.size() > 1) styleStack.pop_back();
+				currentStyle = styleStack.back();
 				i += 7;
 				continue;
 			}
-			lines.back().push_back({ text[i], currentColor });
+			lines.back().push_back({ text[i], currentStyle });
 		}
 		else {
-			lines.back().push_back({ text[i], currentColor });
+			lines.back().push_back({ text[i], currentStyle });
 		}
 	}
 
@@ -153,16 +155,45 @@ void BitmapFont::AddVertsForTextBox2D(
 	float startX = box.m_mins.x + (boxDims.x - contentSize.x) * alignment.x;
 	float startY = box.m_mins.y + (boxDims.y - contentSize.y) * alignment.y;
 
-	verts.reserve(verts.size() + (text.size() * 6));
+	verts.reserve(verts.size() + (text.size() * 12));
+
+	auto pushQuad = [&verts](Vec2 const& pMin, Vec2 const& pMax, Vec2 const& uvMin, Vec2 const& uvMax, Rgba8 const& color) {
+		verts.push_back(Vertex(Vec3(pMin.x, pMin.y, 0.f), color, uvMin));
+		verts.push_back(Vertex(Vec3(pMax.x, pMin.y, 0.f), color, Vec2(uvMax.x, uvMin.y)));
+		verts.push_back(Vertex(Vec3(pMax.x, pMax.y, 0.f), color, uvMax));
+
+		verts.push_back(Vertex(Vec3(pMin.x, pMin.y, 0.f), color, uvMin));
+		verts.push_back(Vertex(Vec3(pMax.x, pMax.y, 0.f), color, uvMax));
+		verts.push_back(Vertex(Vec3(pMin.x, pMax.y, 0.f), color, Vec2(uvMin.x, uvMax.y)));
+	};
 
 	int glyphsDrawn = 0;
 	for (int i = 0; i < (int)lines.size(); ++i) {
 		const auto& line = lines[i];
 		float lineWidth = (float)line.size() * scaledCellWidth;
-
-		float cursorX = startX + (contentSize.x - lineWidth) * alignment.x;
 		float cursorY = startY + contentSize.y - ((float)(i + 1) * scaledLineHeight);
+		float lineStartX = startX + (contentSize.x - lineWidth) * alignment.x;
 
+		float cursorX = lineStartX;
+		for (const auto& glyph : line) {
+			if (glyph.style.shadow.enabled && glyphsDrawn + (&glyph - &line[0]) < maxGlyphsToDraw) {
+				Vec2 uvMin, uvMax;
+				m_fontGlyphsSpriteSheet.GetSpriteUVs(uvMin, uvMax, (int)glyph.c);
+
+				Vec2 pMin(cursorX, cursorY);
+				Vec2 pMax(cursorX + scaledCellWidth, cursorY + scaledLineHeight);
+				Vec2 center = (pMin + pMax) * 0.5f;
+				Vec2 halfDims = (pMax - pMin) * 0.5f * glyph.style.shadow.scale;
+
+				Vec2 sMin = center - halfDims + glyph.style.shadow.offset;
+				Vec2 sMax = center + halfDims + glyph.style.shadow.offset;
+
+				pushQuad(sMin, sMax, uvMin, uvMax, glyph.style.shadow.color);
+			}
+			cursorX += scaledCellWidth;
+		}
+
+		cursorX = lineStartX;
 		for (const auto& glyph : line) {
 			if (glyphsDrawn >= maxGlyphsToDraw) return;
 
@@ -172,15 +203,7 @@ void BitmapFont::AddVertsForTextBox2D(
 			Vec2 pMin(cursorX, cursorY);
 			Vec2 pMax(cursorX + scaledCellWidth, cursorY + scaledLineHeight);
 
-			// Triangle 1
-			verts.push_back(Vertex(Vec3(pMin.x, pMin.y, 0.f), glyph.color, uvMin));
-			verts.push_back(Vertex(Vec3(pMax.x, pMin.y, 0.f), glyph.color, Vec2(uvMax.x, uvMin.y)));
-			verts.push_back(Vertex(Vec3(pMax.x, pMax.y, 0.f), glyph.color, uvMax));
-
-			// Triangle 2
-			verts.push_back(Vertex(Vec3(pMin.x, pMin.y, 0.f), glyph.color, uvMin));
-			verts.push_back(Vertex(Vec3(pMax.x, pMax.y, 0.f), glyph.color, uvMax));
-			verts.push_back(Vertex(Vec3(pMin.x, pMax.y, 0.f), glyph.color, Vec2(uvMin.x, uvMax.y)));
+			pushQuad(pMin, pMax, uvMin, uvMax, glyph.style.color);
 
 			cursorX += scaledCellWidth;
 			glyphsDrawn++;
@@ -271,4 +294,53 @@ float BitmapFont::GetTextWidth(float cellHeight, std::string const& text, float 
 //-----------------------------------------------------------------------------------------------
 float BitmapFont::GetGlyphAspect(int elyphUnicode) const {
 	return m_fontGlyphsSpriteSheet.GetSpriteDef(elyphUnicode).GetAspect();
+}
+
+//-----------------------------------------------------------------------------------------------
+Rgba8 BitmapFont::ParseColorFromStyleString(std::string const& colorStr, Rgba8 const& defaultColor) {
+	Rgba8 color = defaultColor;
+	color.SetFromText(colorStr.data());
+	return color;
+}
+
+//-----------------------------------------------------------------------------------------------
+TextShadowConfig BitmapFont::ParseShadowFromStyleString(std::string const& shadowStr, TextShadowConfig const& defaultShadowConfig) {
+	TextShadowConfig config;
+
+	Strings tokens = SplitStringOnDelimiter(shadowStr, ' ');
+	if (tokens.size() >= 1) {
+		config.enabled = tokens[0].data()[0] == 't' || tokens[0].data()[0] == 'T';
+	}
+	if (tokens.size() >= 2) {
+		config.offset.SetFromText(tokens[1].data());
+	}
+	if (tokens.size() >= 3) {
+		config.scale = std::stof(tokens[2]);
+	}
+	if (tokens.size() >=4) {
+		config.color = ParseColorFromStyleString(tokens[3], defaultShadowConfig.color);
+	}
+	return config;
+}
+
+//-----------------------------------------------------------------------------------------------
+TextStyle BitmapFont::ParseStyleTag(std::string const& styleContent, TextStyle const& baseStyle) {
+	TextStyle newStyle = baseStyle;
+	Strings properties = SplitStringOnDelimiter(styleContent, ';');
+
+	for (const std::string& prop : properties) {
+		size_t equalPos = prop.find('=');
+		if (equalPos != std::string::npos) {
+			std::string key = prop.substr(0, equalPos);
+			std::string value = prop.substr(equalPos + 1);
+
+			if (key == "color") {
+				newStyle.color = ParseColorFromStyleString(value, Rgba8::WHITE);
+			}
+			else if (key == "shadow") {
+				newStyle.shadow = ParseShadowFromStyleString(value, TextShadowConfig());
+			}
+		}
+	}
+	return newStyle;
 }

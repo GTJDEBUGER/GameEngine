@@ -319,6 +319,53 @@ void DebugAddWorldWireCylinder(
 }
 
 //-----------------------------------------------------------------------------------------------
+void DebugAddWorldSector(
+	Vec3 const& center,
+	Vec3 const& forward,
+	float radius,
+	float angleDegrees,
+	float height,
+	float duration,
+	Rgba8 const& startColor,
+	Rgba8 const& endColor,
+	DebugRenderMode mode
+) {
+	DebugObject debugObj;
+	AddVertexForSector3D(debugObj.m_vertices, center, forward, radius, angleDegrees, height, startColor);
+	debugObj.m_timer = Timer(duration);
+	debugObj.m_duration = duration;
+	debugObj.m_startColor = startColor;
+	debugObj.m_endColor = endColor;
+	debugObj.m_mode = mode;
+	debugObj.m_rasterizerMode = RasterizerMode::SOLID_CULL_BACK;
+	l_debugObjects.push_back(debugObj);
+}
+
+//-----------------------------------------------------------------------------------------------
+void DebugAddWorldWireSector(
+	Vec3 const& center,
+	Vec3 const& forward,
+	float radius,
+	float angleDegrees,
+	float height,
+	float duration,
+	Rgba8 const& startColor,
+	Rgba8 const& endColor,
+	DebugRenderMode mode
+) {
+	DebugObject debugObj;
+	AddVertexForSector3D(debugObj.m_vertices, center, forward, radius, angleDegrees, height, startColor);
+	debugObj.m_timer = Timer(duration);
+	debugObj.m_duration = duration;
+	debugObj.m_startColor = startColor;
+	debugObj.m_endColor = endColor;
+	debugObj.m_mode = mode;
+	debugObj.m_rasterizerMode = RasterizerMode::WIREFRAME_CULL_BACK;
+	l_debugObjects.push_back(debugObj);
+}
+
+
+//-----------------------------------------------------------------------------------------------
 void DebugAddWorldArrow(
 	Vec3 const& startPos,
 	Vec3 const& endPos,

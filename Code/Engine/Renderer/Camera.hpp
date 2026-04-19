@@ -31,6 +31,7 @@ public:
 
 	CameraMode GetCameraMode() const;
 	void SetPerspView(float aspect, float fov, float near, float far);
+	void SerPerspFOV(float fov);
 	void SetPositionAndOrientation(const Vec3& position, const EulerAngles& orientation);
 	void SetPosition(const Vec3& position);
 	Vec3 GetPosition() const;

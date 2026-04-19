@@ -133,6 +133,29 @@ Mat44 const Mat44::MakeXRotationDegrees(float rotationDegreesAboutX)
 }
 
 //-----------------------------------------------------------------------------------------------
+Mat44 const Mat44::MakeRotationDegrees(Vec3 const& rotationAxis, float rotationDegrees)
+{
+	float cosTheta = CosDegrees(rotationDegrees);
+	float sinTheta = SinDegrees(rotationDegrees);
+	float oneMinusCosTheta = 1.f - cosTheta;
+	Vec3 axis = rotationAxis.GetNormalized();
+	float x = axis.x;
+	float y = axis.y;
+	float z = axis.z;
+	Mat44 rotationMat;
+	rotationMat.m_values[Ix] = (x * x * oneMinusCosTheta) + cosTheta;
+	rotationMat.m_values[Iy] = (x * y * oneMinusCosTheta) + (z * sinTheta);
+	rotationMat.m_values[Iz] = (x * z * oneMinusCosTheta) - (y * sinTheta);
+	rotationMat.m_values[Jx] = (y * x * oneMinusCosTheta) - (z * sinTheta);
+	rotationMat.m_values[Jy] = (y * y * oneMinusCosTheta) + cosTheta;
+	rotationMat.m_values[Jz] = (y * z * oneMinusCosTheta) + (x * sinTheta);
+	rotationMat.m_values[Kx] = (z * x * oneMinusCosTheta) + (y * sinTheta);
+	rotationMat.m_values[Ky] = (z * y * oneMinusCosTheta) - (x * sinTheta);
+	rotationMat.m_values[Kz] = (z * z * oneMinusCosTheta) + cosTheta;
+	return rotationMat;
+}
+
+//-----------------------------------------------------------------------------------------------
 Mat44 const Mat44::MakeOrthoProjection(float left, float right, float bottom, float top, float zNear, float zFar)
 {
 	Mat44 orthoProjMat;

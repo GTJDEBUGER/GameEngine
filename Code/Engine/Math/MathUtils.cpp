@@ -173,6 +173,22 @@ float GetAngleDegreesBetweenVectors2D(Vec2 const& a, Vec2 const& b) {
 }
 
 //-----------------------------------------------------------------------------------------------
+float GetAngleDegreesBetweenVectors3D(Vec3 const& a, Vec3 const& b) {
+	float productOfLengths = a.GetLength() * b.GetLength();
+	if (productOfLengths == 0.f) {
+		return 0.f;
+	}
+	return ConvertRadiansToDegrees(
+				acosf(
+					GetClamped(
+						DotProduct3D(a, b) / productOfLengths, 
+						-1.f,1.f
+						)
+					)
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
 float GetTurnedTowardDegrees(float currentDegrees, float goalDegrees, float maxDeltaDegrees) {
 	float diff = GetShortestAngularDispDegrees(currentDegrees, goalDegrees);
 

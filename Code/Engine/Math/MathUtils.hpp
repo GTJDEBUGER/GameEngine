@@ -77,6 +77,7 @@ float GetShortestAngularDispDegrees(float startDegrees, float endDegrees);
 float GetTurnedTowardDegrees(float currentDegrees, float goalDegrees, float maxDeltaDegrees);
 float GetDegreeModulo(float angle);
 float GetAngleDegreesBetweenVectors2D(Vec2 const& a, Vec2 const& b);
+float GetAngleDegreesBetweenVectors3D(Vec3 const& a, Vec3 const& b);
 
 //-----------------------------------------------------------------------------------------------
 float DotProduct2D(Vec2 const& a, Vec2 const& b);

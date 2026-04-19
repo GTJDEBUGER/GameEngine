@@ -1090,12 +1090,16 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			break;
 		case TextureSlot::AO_SCREENDEPTH:
 			m_deviceContext->PSSetShaderResources(2, 1, &texture->m_shaderResourceView);
-		case TextureSlot::DISPLACEMENT_SCREENNORMAL:
+			break;
+		case TextureSlot::PARALLAX_SCREENNORMAL:
 			m_deviceContext->PSSetShaderResources(3, 1, &texture->m_shaderResourceView);
+			break;
 		case TextureSlot::ROUGHNESS:
 			m_deviceContext->PSSetShaderResources(4, 1, &texture->m_shaderResourceView);
+			break;
 		case TextureSlot::METALLIC:
 			m_deviceContext->PSSetShaderResources(5, 1, &texture->m_shaderResourceView);
+			break;
 		case TextureSlot::SHADOWMAP:
 			m_deviceContext->PSSetShaderResources(6, 1, &m_sunShadowMapSRV);
 			break;
@@ -1116,7 +1120,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			break;										
 		case TextureSlot::AO_SCREENDEPTH:							
 			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultTexture->m_shaderResourceView);
-		case TextureSlot::DISPLACEMENT_SCREENNORMAL:					
+		case TextureSlot::PARALLAX_SCREENNORMAL:					
 			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultTexture->m_shaderResourceView);
 		case TextureSlot::ROUGHNESS:					
 			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultTexture->m_shaderResourceView);
@@ -1195,6 +1199,12 @@ Shader* Renderer::CreateShader(char const* shaderName, VertexType vertexType) {
 
 //-----------------------------------------------------------------------------------------------
 Shader* Renderer::CreateShader(char const* shaderName, char const* shaderSource, VertexType vertexType) {
+	for (int i = 0; i < m_loadedShaders.size(); i++) {
+		if (m_loadedShaders[i]->GetName()._Equal(shaderName)) {
+			return m_loadedShaders[i];
+		}
+	}
+
 	ShaderConfig config;
 	config.m_name = shaderName;
 	Shader* newShader = new Shader(config);
@@ -1522,7 +1532,7 @@ void Renderer::SetModelConstants(
 			modelColorAsFloats[1],
 			modelColorAsFloats[2],
 			modelColorAsFloats[3],
-		} 
+		}
 	};
 	CopyCPUToGPU(&modelConstants, sizeof(ModelConstants), m_modelCBO);
 	BindConstantBuffer(modelConstantsSlot, m_modelCBO);
@@ -1640,7 +1650,7 @@ void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode sample
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DIFFUSE_SCREEN, 1, &m_pingPongSRVs[inputIndex]);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::NORMAL_ORIGINALSCREEN, 1, &m_originalSceneSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_resolvedDepthSRV);
-	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DISPLACEMENT_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::PARALLAX_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
 
 	SetStatesIfChanged();
 	BindVertexBuffer(m_screenQuadVBO);
@@ -1682,4 +1692,28 @@ void Renderer::PresentPostProcessingToScreen() {
 	m_deviceContext->PSSetShaderResources(1, 1, &nullSRV);
 	backBufferRTV->Release();
 	backBuffer->Release();
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::WriteBackPPResultToScene()
+{
+	ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
+	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
+
+	SetDepthMode(DepthMode::DISABLED);
+	SetBlendMode(BlendMode::OPAQUE);
+	SetSamplerMode(SamplerMode::POINT_CLAMP);
+
+	int finalInputIndex = 1 - m_currentOutputIndex;
+	BindShader(m_defaultPostProcessShader);
+	m_deviceContext->PSSetShaderResources(0, 1, &m_pingPongSRVs[finalInputIndex]);
+
+	SetStatesIfChanged();
+	BindVertexBuffer(m_screenQuadVBO);
+	m_deviceContext->Draw(6, 0);
+
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	m_deviceContext->PSSetShaderResources(0, 1, &nullSRV);
+
+	SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
 }

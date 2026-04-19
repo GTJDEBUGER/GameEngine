@@ -78,6 +78,30 @@ void DebugAddWorldWireCylinder(
 	DebugRenderMode mode = DebugRenderMode::USE_DEPTH
 );
 
+void DebugAddWorldSector(
+	Vec3 const& center,
+	Vec3 const& forward,
+	float radius,
+	float angleDegrees,
+	float height,
+	float duration,
+	Rgba8 const& startColor = Rgba8::WHITE,
+	Rgba8 const& endColor = Rgba8::WHITE,
+	DebugRenderMode mode = DebugRenderMode::USE_DEPTH
+);
+
+void DebugAddWorldWireSector(
+	Vec3 const& center,
+	Vec3 const& forward,
+	float radius,
+	float angleDegrees,
+	float height,
+	float duration,
+	Rgba8 const& startColor = Rgba8::WHITE,
+	Rgba8 const& endColor = Rgba8::WHITE,
+	DebugRenderMode mode = DebugRenderMode::USE_DEPTH
+);
+
 void DebugAddWorldArrow(
 	Vec3 const& startPos,
 	Vec3 const& endPos,

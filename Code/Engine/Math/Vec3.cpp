@@ -1,6 +1,7 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Core/StringUtils.hpp"
+#include "Engine/Math/Mat44.hpp"
 
 #include <math.h>
 
@@ -85,6 +86,26 @@ float Vec3::GetOrientationAboutZRadians() const
 }
 
 //-----------------------------------------------------------------------------------------------
+float Vec3::GetOrientationAboutYDegrees() const
+{
+	return Atan2Degrees(z, GetLengthXY());
+}
+
+//-----------------------------------------------------------------------------------------------
+float Vec3::GetOrientationAboutYRadians() const
+{
+	return atan2f(z, GetLengthXY());
+}
+
+//-----------------------------------------------------------------------------------------------
+EulerAngles Vec3::GetOrientationDegrees() const
+{
+	float pitch = Atan2Degrees(z, GetLengthXY());
+	float yaw = Atan2Degrees(y, x);
+	return EulerAngles(yaw, -pitch, 0.f);
+}
+
+//-----------------------------------------------------------------------------------------------
 Vec3 const Vec3::GetRotatedAboutZDegrees(float rotationDegreesAboutZ) const
 {
 	float cosTheta = CosDegrees(rotationDegreesAboutZ);
@@ -98,6 +119,13 @@ Vec3 const Vec3::GetRotatedAboutZRadians(float rotationRadiansAboutZ) const
 	float cosTheta = cosf(rotationRadiansAboutZ);
 	float sinTheta = sinf(rotationRadiansAboutZ);
 	return Vec3((x * cosTheta) - (y * sinTheta), (x * sinTheta) + (y * cosTheta), z);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 const Vec3::GetRotatedAboutAxisDegrees(Vec3 const& rotationAxis, float rotationDegrees) const
+{
+	Mat44 rotationMatrix = Mat44::MakeRotationDegrees(rotationAxis, rotationDegrees);
+	return rotationMatrix.TransformPosition3D(*this);
 }
 
 //-----------------------------------------------------------------------------------------------
