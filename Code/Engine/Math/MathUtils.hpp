@@ -60,6 +60,7 @@ float GetClampedZeroToOne(float value);
 float Interpolate(float start, float end, float fractionTowardEnd);
 Rgba8 Interpolate(Rgba8 start, Rgba8 end, float fractionTowardEnd);
 Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd);
+Vec2 Interpolate(Vec2 start, Vec2 end, float fractionTowardEnd);
 float GetFractionWithinRange(float value, float rangeStart, float rangeEnd);
 float RangeMap(float inValue, float inStart, float inEnd, float outStart, float outEnd);
 float RangeMapClamped(float inValue, float inStart, float inEnd, float outStart, float outEnd);
@@ -155,3 +156,27 @@ Vec3 TransformVectorToLocalSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis
 Vec3 TransformVectorToWorldSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis, Vec3 const& jBasis, Vec3 const& kBasis);
 
 Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTransform, Vec3 const& billboardPosition, Vec2 const& billboardScale = Vec2(1.f,1.f));
+
+//-----------------------------------------------------------------------------------------------
+float ComputeCubicBezier1D(float A, float B, float C, float D, float t);
+float ComputeQuinticBezier1D(float A, float B, float C, float D, float E, float F, float t);
+
+float SmoothStart2(float t);
+float SmoothStart3(float t);
+float SmoothStart4(float t);
+float SmoothStart5(float t);
+float SmoothStart6(float t);
+
+float SmoothStop2(float t);
+float SmoothStop3(float t);
+float SmoothStop4(float t);
+float SmoothStop5(float t);
+float SmoothStop6(float t);
+
+float SmoothStep3(float t);
+float SmoothStep5(float t);
+
+float Hesitate3(float t);
+float Hesitate5(float t);
+
+float CustomFunkyEasing(float t);

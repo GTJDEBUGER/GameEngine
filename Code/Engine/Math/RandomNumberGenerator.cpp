@@ -1,5 +1,5 @@
 #include "Engine/Math/RandomNumberGenerator.hpp"
-
+#include "Engine/Math/AABB2.hpp"
 #include <cstdlib>
 
 //-----------------------------------------------------------------------------------------------
@@ -26,5 +26,13 @@ float RandomNumberGenerator::RollRandomFloatInRange(float minInclusive, float ma
 {
 	float range = maxInclusive - minInclusive;
 	return (RollRandomFloatZeroToOne() * range) + minInclusive;
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec2 RandomNumberGenerator::RollRandomPosInAABB2(AABB2 const& bounds, float deadZone) const
+{
+	float x = RollRandomFloatInRange(bounds.m_mins.x + deadZone, bounds.m_maxs.x - deadZone);
+	float y = RollRandomFloatInRange(bounds.m_mins.y + deadZone, bounds.m_maxs.y - deadZone);
+	return Vec2(x, y);
 }
 

@@ -195,6 +195,9 @@
     <ClCompile Include="Math\AABB2.cpp" />
     <ClCompile Include="Math\AABB3.cpp" />
     <ClCompile Include="Math\Capsule2.cpp" />
+    <ClCompile Include="Math\CubicBezierCurve2.cpp" />
+    <ClCompile Include="Math\CubicHermiteCurve2.cpp" />
+    <ClCompile Include="Math\CubicHermiteSpline2.cpp" />
     <ClCompile Include="Math\EulerAngles.cpp" />
     <ClCompile Include="Math\FloatRange.cpp" />
     <ClCompile Include="Math\IntRange.cpp" />
@@ -262,6 +265,9 @@
     <ClInclude Include="Math\AABB2.hpp" />
     <ClInclude Include="Math\AABB3.hpp" />
     <ClInclude Include="Math\Capsule2.hpp" />
+    <ClInclude Include="Math\CubicBezierCurve2.hpp" />
+    <ClInclude Include="Math\CubicHermiteCurve2.hpp" />
+    <ClInclude Include="Math\CubicHermiteSpline2.hpp" />
     <ClInclude Include="Math\EulerAngles.hpp" />
     <ClInclude Include="Math\FloatRange.hpp" />
     <ClInclude Include="Math\IntRange.hpp" />

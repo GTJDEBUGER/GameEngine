@@ -84,6 +84,11 @@ Vertex Interpolate(Vertex start, Vertex end, float fractionTowardEnd) {
 					  ));
 }
 
+Vec2 Interpolate(Vec2 start, Vec2 end, float fractionTowardEnd) {
+	return Vec2(Interpolate(start.x, end.x, fractionTowardEnd),
+				Interpolate(start.y, end.y, fractionTowardEnd));
+}
+
 //-----------------------------------------------------------------------------------------------
 float GetFractionWithinRange(float value, float rangeStart, float rangeEnd) {
 	return (value - rangeStart) / (rangeEnd - rangeStart);
@@ -1290,4 +1295,132 @@ RaycastResult3D RaycastVsCylinderZ3D(Vec3 startPos, Vec3 fwdNormal, float maxDis
 	}
 
 	return result;
+}
+//-----------------------------------------------------------------------------------------------
+float ComputeCubicBezier1D(float A, float B, float C, float D, float t) {
+	float oneMinusT = 1.f - t;
+	return (oneMinusT * oneMinusT * oneMinusT * A) +
+		(3.f * oneMinusT * oneMinusT * t * B) +
+		(3.f * oneMinusT * t * t * C) +
+		(t * t * t * D);
+}
+
+//-----------------------------------------------------------------------------------------------
+float ComputeQuinticBezier1D(float A, float B, float C, float D, float E, float F, float t) {
+	float oneMinusT = 1.f - t;
+	return (oneMinusT * oneMinusT * oneMinusT * oneMinusT * oneMinusT * A) +
+		(5.f * oneMinusT * oneMinusT * oneMinusT * oneMinusT * t * B) +
+		(10.f * oneMinusT * oneMinusT * oneMinusT * t * t * C) +
+		(10.f * oneMinusT * oneMinusT * t * t * t * D) +
+		(5.f * oneMinusT * t * t * t * t * E) +
+		(t * t * t * t * t * F);
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStart2(float t) {
+	return t * t;
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStart3(float t) {
+	return t * t * t;
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStart4(float t) {
+	return t * t * t * t;
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStart5(float t) {
+	return t * t * t * t * t;
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStart6(float t) {
+	return t * t * t * t * t * t;
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStop2(float t) {
+	float oneMinusT = 1.f - t;
+	return 1.f - (oneMinusT * oneMinusT);
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStop3(float t) {
+	float oneMinusT = 1.f - t;
+	return 1.f - (oneMinusT * oneMinusT * oneMinusT);
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStop4(float t) {
+	float oneMinusT = 1.f - t;
+	return 1.f - (oneMinusT * oneMinusT * oneMinusT * oneMinusT);
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStop5(float t) {
+	float oneMinusT = 1.f - t;
+	return 1.f - (oneMinusT * oneMinusT * oneMinusT * oneMinusT * oneMinusT);
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStop6(float t) {
+	float oneMinusT = 1.f - t;
+	return 1.f - (oneMinusT * oneMinusT * oneMinusT * oneMinusT * oneMinusT * oneMinusT);
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStep3(float t) {
+	if (t < 0.5f) {
+		return 4.f * t * t * t;
+	}
+	else {
+		float oneMinusT = 1.f - t;
+		return 1.f - (4.f * oneMinusT * oneMinusT * oneMinusT);
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+float SmoothStep5(float t) {
+	if (t < 0.5f) {
+		return 16.f * t * t * t * t * t;
+	}
+	else {
+		float oneMinusT = 1.f - t;
+		return 1.f - (16.f * oneMinusT * oneMinusT * oneMinusT * oneMinusT * oneMinusT);
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+float Hesitate3(float t) {
+	if (t < 0.5f) {
+		float oneMinusT = 0.5f - t;
+		return 0.5f - (4.f * oneMinusT * oneMinusT * oneMinusT);
+	}
+	else {
+		t = t - 0.5f;
+		return 0.5f + 4.f * t * t * t;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+float Hesitate5(float t) {
+	if (t < 0.5f) {
+		float oneMinusT = 0.5f - t;
+		return 0.5f - (16.f * oneMinusT * oneMinusT * oneMinusT * oneMinusT * oneMinusT);
+	}
+	else {
+		t = t - 0.5f;
+		return 0.5f + 16.f * t * t * t * t * t;
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+float CustomFunkyEasing(float t) {
+	float p = 0.2f;
+	float s = p / 4.f;
+	t = t * 2.f;
+	return 0.5f * (powf(2.f, -10.f * t) * sinf((t - s) * (2.f * (float)M_PI) / p) + 1.f);
 }

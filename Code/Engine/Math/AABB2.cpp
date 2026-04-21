@@ -105,4 +105,20 @@ bool AABB2::operator!=(AABB2 const& compare) const {
 }
 
 //-----------------------------------------------------------------------------------------------
+AABB2 AABB2::CreatePaneInBound(AABB2 const& bound, float leftPercent, float rightPercent, float topPercent, float bottomPercent) {
+	float width = bound.m_maxs.x - bound.m_mins.x;
+	float height = bound.m_maxs.y - bound.m_mins.y;
+
+	float toLeft = width * leftPercent;
+	float toRight = width * rightPercent;
+	float toTop = height * topPercent;
+	float toBottom = height * bottomPercent;
+
+	Vec2 newMins(bound.m_mins.x + toLeft, bound.m_mins.y + toBottom);
+	Vec2 newMaxs(bound.m_maxs.x - toRight, bound.m_maxs.y - toTop);
+
+	return AABB2(newMins, newMaxs);
+}
+
+//-----------------------------------------------------------------------------------------------
 AABB2 const AABB2::ZERO_TO_ONE = AABB2(0,0,1,1);

@@ -30,5 +30,6 @@ public:
 	bool operator==(AABB2 const& compare) const;
 	bool operator!=(AABB2 const& compare) const;
 
+	static AABB2 CreatePaneInBound(AABB2 const& bound, float toLeft, float toRight, float toTop, float toEnd);
 	static AABB2 const ZERO_TO_ONE;
 };
