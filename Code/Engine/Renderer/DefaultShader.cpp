@@ -1,16 +1,6 @@
 #include "Engine/Renderer/DefaultShader.hpp"
 
 const char* defaultShaderSource = R"(
-	float RangeMap(
-		float originVal, 
-		float inputMin, 
-		float inputMax, 
-		float outputMin, 
-		float outputMax)
-	{
-		return outputMin + (originVal - inputMin) / (inputMax - inputMin)*(outputMax - outputMin);
-    }
-	
 	Texture2D diffuseTexture : register(t0);
 	SamplerState diffuseSampler : register(s0);
 
@@ -68,7 +58,7 @@ const char* defaultShaderSource = R"(
 		float4 color = textureColor * vertexColor;
 		clip(color.a - 0.01f);
 		output.color = color;
-		output.normal = float4(0.f, 0.f, 0.f, 1.f);
+		output.normal = float4(0.f, 0.f, 0.0001f, 1.f);
 		return output;
 	}
 )";
