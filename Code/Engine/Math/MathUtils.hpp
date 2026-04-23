@@ -138,6 +138,12 @@ bool PushZCylinderOutOfFixedZCylinder3D(Vec3& mobileCylinderCenter, float mobile
 bool PushZCylinderOutOfFixedAABB3D(Vec3& mobileCylinderCenter, float mobileCylinderRadius, FloatRange mobileCylinderMinMaxZ, AABB3 const& fixedBox, bool* isZPush = nullptr);
 bool PushZCylindersOutOfEachOther3D(Vec3& aCenter, float aRadius, FloatRange aMinMaxZ, Vec3& bCenter, float bRadius, FloatRange bMinMaxZ, bool* isZPush=nullptr);
 
+bool BounceOffDisc2DVsInfiniteBound(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, Vec2 const& pointOnBound, Vec2 const& outNormal, float elasticity, float friction);
+bool BounceOffDisc2DVsFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, Vec2 const& fixedDiscCenter, float fixedDiscRadius, float elasticity, float friction);
+bool BounceOffDiscs2D(Vec2& aCenter, float aRadius, Vec2& aVelocity, Vec2& bCenter, float bRadius, Vec2& bVelocity, float elasticity, float friction);
+bool BounceOffDisc2DVsFixedOBB2D(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, OBB2 const& fixedBox, float elasticity, float friction);
+bool BounceOffDisc2DVsFixedCapsule2D(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, Capsule2 const& fixedCapsule, float elasticity, float friction);
+
 //-----------------------------------------------------------------------------------------------
 RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Vec2 discCenter, float discRadius);
 RaycastResult2D RaycastVsLineSegment2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, LineSegment2 const& lineSegment);

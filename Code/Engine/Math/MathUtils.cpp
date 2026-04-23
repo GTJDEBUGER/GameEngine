@@ -855,6 +855,214 @@ bool PushZCylindersOutOfEachOther3D(
 }
 
 //-----------------------------------------------------------------------------------------------
+bool BounceOffDisc2DVsInfiniteBound(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity,
+	Vec2 const& pointOnBound,
+	Vec2 const& outNormal, float elasticity, float friction)
+{
+	Vec2 boundToCenter = mobileDiscCenter - pointOnBound;
+	float altitude = DotProduct2D(boundToCenter, outNormal);
+
+	if (altitude >= discRadius) {
+		return false;
+	}
+
+	float penetration = discRadius - altitude;
+	mobileDiscCenter += outNormal * penetration;
+
+	float velAlongNormal = DotProduct2D(discVelocity, outNormal);
+
+	if (velAlongNormal > 0.0f) {
+		return true;
+	}
+
+	Vec2 normalVelocity = outNormal * velAlongNormal;
+	Vec2 tangentVelocity = discVelocity - normalVelocity;
+
+	discVelocity = (normalVelocity * -elasticity) + (tangentVelocity * (1.0f - friction));
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool BounceOffDisc2DVsFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, Vec2 const& fixedDiscCenter, float fixedDiscRadius, float elasticity, float friction) {
+	Vec2 toMobile = mobileDiscCenter - fixedDiscCenter;
+	float distanceSq = toMobile.GetLengthSquared();
+	float radiusSum = discRadius + fixedDiscRadius;
+	if (distanceSq > radiusSum * radiusSum) {
+		return false;
+	}
+	float distance = sqrtf(distanceSq);
+	Vec2 normal = (distance > 0.0001f) ? (toMobile / distance) : Vec2(0.f, 1.f);
+	float penetration = radiusSum - distance;
+	mobileDiscCenter += normal * penetration;
+	float velocityAlongNormalMagnitude = DotProduct2D(discVelocity, normal);
+	if (velocityAlongNormalMagnitude < 0.0f) {
+		Vec2 tangent(-normal.y, normal.x);
+		float velocityAlongTangentMagnitude = DotProduct2D(discVelocity, tangent);
+		Vec2 newVelocityNormal = normal * (-velocityAlongNormalMagnitude * elasticity);
+		Vec2 newVelocityTangent = tangent * (velocityAlongTangentMagnitude * (1.0f - friction));
+		discVelocity = newVelocityNormal + newVelocityTangent;
+	}
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool BounceOffDiscs2D(Vec2& aCenter, float aRadius, Vec2& aVelocity, Vec2& bCenter, float bRadius, Vec2& bVelocity, float elasticity, float friction)
+{
+	Vec2 aToB = bCenter - aCenter;
+	float distSq = aToB.GetLengthSquared();
+	float radiusSum = aRadius + bRadius;
+
+	if (distSq >= radiusSum * radiusSum || distSq < 1e-8f) {
+		return false;
+	}
+
+	float dist = sqrtf(distSq);
+	float invDist = 1.0f / dist;
+	Vec2 normal = aToB * invDist;
+
+	float pushOut = (radiusSum - dist) * 0.5f;
+	aCenter -= normal * pushOut;
+	bCenter += normal * pushOut;
+
+	Vec2 relVel = bVelocity - aVelocity;
+	float velAlongNormal = DotProduct2D(relVel, normal);
+
+	if (velAlongNormal > 0.f) {
+		return true;
+	}
+
+	float effectiveElasticity = elasticity;
+	if (velAlongNormal > -0.2f) {
+		effectiveElasticity = 0.0f;
+	}
+
+	float jn = -(1.0f + effectiveElasticity) * velAlongNormal * 0.5f;
+	Vec2 normalImpulse = normal * jn;
+
+	aVelocity -= normalImpulse;
+	bVelocity += normalImpulse;
+
+	Vec2 tangent(-normal.y, normal.x);
+	float velAlongTangent = DotProduct2D(relVel, tangent);
+
+	float jt = -velAlongTangent * friction * 0.5f;
+	Vec2 tangentImpulse = tangent * jt;
+
+	aVelocity -= tangentImpulse;
+	bVelocity += tangentImpulse;
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool BounceOffDisc2DVsFixedOBB2D(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, OBB2 const& fixedOBB, float elasticity, float friction) {
+	Vec2 dispToCenter = mobileDiscCenter - fixedOBB.m_center;
+
+	float obbRadiusSq = fixedOBB.m_halfDimensions.GetLengthSquared();
+	float obbRadius = sqrtf(obbRadiusSq);
+	float radiusSum = discRadius + obbRadius;
+
+	if (dispToCenter.GetLengthSquared() >= radiusSum * radiusSum) {
+		return false;
+	}
+
+	Vec2 iBasis = fixedOBB.m_iBasisNormal;
+	Vec2 jBasis(-iBasis.y, iBasis.x);
+
+	float localX = DotProduct2D(dispToCenter, iBasis);
+	float localY = DotProduct2D(dispToCenter, jBasis);
+
+	float halfX = fixedOBB.m_halfDimensions.x;
+	float halfY = fixedOBB.m_halfDimensions.y;
+
+	float clampedX = localX;
+	float clampedY = localY;
+
+	if (clampedX > halfX) clampedX = halfX;
+	else if (clampedX < -halfX) clampedX = -halfX;
+
+	if (clampedY > halfY) clampedY = halfY;
+	else if (clampedY < -halfY) clampedY = -halfY;
+
+	float localDispX = localX - clampedX;
+	float localDispY = localY - clampedY;
+	float distToNearestSq = localDispX * localDispX + localDispY * localDispY;
+
+	if (distToNearestSq >= discRadius * discRadius) {
+		return false;
+	}
+
+	float localNormalX = 0.0f;
+	float localNormalY = 0.0f;
+	float penetration = 0.0f;
+
+	if (distToNearestSq > 1e-5f) {
+		float distToNearest = sqrtf(distToNearestSq);
+		float invDist = 1.0f / distToNearest;
+		localNormalX = localDispX * invDist;
+		localNormalY = localDispY * invDist;
+		penetration = discRadius - distToNearest;
+	}
+	else {
+		float distToRight = halfX - localX;
+		float distToLeft = localX - (-halfX);
+		float distToTop = halfY - localY;
+		float distToBottom = localY - (-halfY);
+
+		float minDist = distToRight;
+		localNormalX = 1.0f; localNormalY = 0.0f;
+
+		if (distToLeft < minDist) { minDist = distToLeft;   localNormalX = -1.0f; localNormalY = 0.0f; }
+		if (distToTop < minDist) { minDist = distToTop;    localNormalX = 0.0f;  localNormalY = 1.0f; }
+		if (distToBottom < minDist) { minDist = distToBottom; localNormalX = 0.0f;  localNormalY = -1.0f; }
+
+		penetration = discRadius + minDist;
+	}
+
+	Vec2 worldNormal = (iBasis * localNormalX) + (jBasis * localNormalY);
+
+	mobileDiscCenter += worldNormal * penetration;
+
+	float vDotN = DotProduct2D(discVelocity, worldNormal);
+	if (vDotN < 0.0f) {
+		Vec2 vNormal = worldNormal * vDotN;
+		Vec2 vTangent = discVelocity - vNormal;
+
+		discVelocity = (vNormal * -elasticity) + (vTangent * (1.0f - friction));
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool BounceOffDisc2DVsFixedCapsule2D(Vec2& mobileDiscCenter, float discRadius, Vec2& discVelocity, Capsule2 const& fixedCapsule, float elasticity, float friction)
+{
+	Vec2 startToEnd = fixedCapsule.m_end - fixedCapsule.m_start;
+	Vec2 startToDisc = mobileDiscCenter - fixedCapsule.m_start;
+
+	float lengthSq = startToEnd.GetLengthSquared();
+	float t = 0.0f;
+
+	if (lengthSq > 0.0f) {
+		t = DotProduct2D(startToDisc, startToEnd) / lengthSq;
+		t = GetClamped(t, 0.0f, 1.0f);
+	}
+
+	Vec2 nearestPoint = fixedCapsule.m_start + startToEnd * t;
+
+	return BounceOffDisc2DVsFixedDisc2D(
+		mobileDiscCenter,
+		discRadius,
+		discVelocity,
+		nearestPoint,
+		fixedCapsule.m_radius,
+		elasticity,
+		friction
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
 RaycastResult2D RaycastVsDisc2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, Vec2 discCenter, float discRadius) {
 	RaycastResult2D result;
 
