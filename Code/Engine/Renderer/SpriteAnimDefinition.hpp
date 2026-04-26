@@ -21,6 +21,7 @@ public:
 	);
 	SpriteDefinition const& GetSpriteDefAtTime(float seconds) const;
 	SpriteDefinition const& GetSpriteDefAtFraction(float fraction) const;
+	float GetDuration() const;
 
 private:
 	SpriteSheet const&     m_spriteSheet;

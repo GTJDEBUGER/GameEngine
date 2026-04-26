@@ -1,6 +1,7 @@
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/Renderer.hpp"
 #include "Engine/Core/Vertex.hpp"
+#include "Engine/Core/Vertex_TBN.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/IntVec2.hpp"
 #include "Engine/Core/Engine.hpp"
@@ -140,7 +141,10 @@ void Renderer::Startup()
 	CopyCPUToGPU(screenQuadVertices, sizeof(screenQuadVertices), m_screenQuadVBO);
 
 	//Initial immediate VBO
-	m_immediateVBO = CreateVertexBuffer(1, sizeof(Vertex));
+	m_immediateUnlitVBO = CreateVertexBuffer(1, sizeof(Vertex));
+	m_immediateUnlitIBO = CreateIndexBuffer(1);
+	m_immediateLitVBO = CreateVertexBuffer(1, sizeof(Vertex_TBN));
+	m_immediateLitIBO = CreateIndexBuffer(1);
 
 	//Set rasterizer state
 	D3D11_RASTERIZER_DESC rasterizerDesc = {};
@@ -229,9 +233,12 @@ void Renderer::Startup()
 	SetBlendMode(m_desiredBlendMode);
 
 	//Create default texture
-	Image defaultImage(IntVec2(2, 2), Rgba8(255, 255, 255, 255));
-	m_defaultTexture = CreateTextureFromImage(defaultImage);
-	BindTexture(m_defaultTexture);
+	Image defaultWhiteImage(IntVec2(2, 2), Rgba8(255, 255, 255, 255));
+	m_defaultWhiteTexture = CreateTextureFromImage(defaultWhiteImage);
+	Image defaultBlackImage(IntVec2(2, 2), Rgba8(0, 0, 0, 255));
+	m_defaultBlackTexture = CreateTextureFromImage(defaultBlackImage);
+	BindTexture(m_defaultWhiteTexture);
+
 
 	//Set each sampler state
 	D3D11_SAMPLER_DESC samplerDesc = {};
@@ -630,11 +637,15 @@ void Renderer::Shutdown()
 	DX_SAFE_RELEASE(m_renderTargetView);
 
 	// Release textures (and their SRVs)
-	bool defaultTextureWasInList = false;
+	bool defaultWhiteTextureWasInList = false;
+	bool defaultBlackTextureWasInList = false;
 	for (Texture* tex : m_loadedTextures) {
 		if (tex) {
-			if (tex == m_defaultTexture) {
-				defaultTextureWasInList = true;
+			if (tex == m_defaultWhiteTexture) {
+				defaultWhiteTextureWasInList = true;
+			}
+			if (tex == m_defaultBlackTexture) {
+				defaultBlackTextureWasInList = true;
 			}
 			DX_SAFE_RELEASE(tex->m_shaderResourceView);
 			DX_SAFE_RELEASE(tex->m_texture);
@@ -645,12 +656,19 @@ void Renderer::Shutdown()
 
 	// If default texture wasn't part of the list, release it now.
 	// If it was in the list, it has already been deleted above — avoid double-delete.
-	if (m_defaultTexture && !defaultTextureWasInList) {
-		DX_SAFE_RELEASE(m_defaultTexture->m_shaderResourceView);
-		DX_SAFE_RELEASE(m_defaultTexture->m_texture);
-		delete m_defaultTexture;
+	if (m_defaultWhiteTexture && !defaultWhiteTextureWasInList) {
+		DX_SAFE_RELEASE(m_defaultWhiteTexture->m_shaderResourceView);
+		DX_SAFE_RELEASE(m_defaultWhiteTexture->m_texture);
+		delete m_defaultWhiteTexture;
 	}
-	m_defaultTexture = nullptr;
+	m_defaultWhiteTexture = nullptr;
+
+	if (m_defaultBlackTexture && !defaultBlackTextureWasInList) {
+		DX_SAFE_RELEASE(m_defaultBlackTexture->m_shaderResourceView);
+		DX_SAFE_RELEASE(m_defaultBlackTexture->m_texture);
+		delete m_defaultBlackTexture;
+	}
+	m_defaultBlackTexture = nullptr;
 
 	// Release shaders (vertex/pixel/input layout) and delete Shader wrappers
 	for (Shader* sh : m_loadedShaders) {
@@ -694,8 +712,17 @@ void Renderer::Shutdown()
 	}
 
 	// Delete immediate vertex buffer (assumes VertexBuffer destructor releases its ID3D11Buffer)
-	delete m_immediateVBO;
-	m_immediateVBO = nullptr;
+	delete m_immediateUnlitVBO;
+	m_immediateUnlitVBO = nullptr;
+
+	delete m_immediateUnlitIBO;
+	m_immediateUnlitIBO = nullptr;
+
+	delete m_immediateLitVBO;
+	m_immediateLitVBO = nullptr;
+
+	delete m_immediateLitIBO;
+	m_immediateLitIBO = nullptr;
 
 	// Delete screen quad vertex buffer
 	delete m_screenQuadVBO;
@@ -869,63 +896,107 @@ void Renderer::EndCamera([[maybe_unused]] Camera const& camera)
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes, unsigned int const* indexes)
+/*OpenGl version
+glBegin(GL_TRIANGLES);
+
+for (int i = 0; i < numVertexes; i++) {
+	glColor4ub(vertexes[i].m_color.r,
+				vertexes[i].m_color.g,
+				vertexes[i].m_color.b,
+				vertexes[i].m_color.a);
+	glTexCoord2f(vertexes[i].m_uvTexCoords.x,
+					vertexes[i].m_uvTexCoords.y);
+	glVertex2f(vertexes[i].m_position.x,
+				vertexes[i].m_position.y);
+}
+
+glEnd();
+*/
+void Renderer::DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes, unsigned int const* indexes, Shader* shader, bool bindVertex, bool bindPixel)
 {
-	g_engine->m_renderer->BindShader(nullptr);
+	BindShader(shader, bindVertex, bindPixel);
+	
 	if (numVertexes > 0 && vertexes != nullptr && indexes == nullptr) {
-		/*OpenGl version
-		glBegin(GL_TRIANGLES);
-
-		for (int i = 0; i < numVertexes; i++) {
-			glColor4ub(vertexes[i].m_color.r,
-					   vertexes[i].m_color.g,
-					   vertexes[i].m_color.b,
-					   vertexes[i].m_color.a);
-			glTexCoord2f(vertexes[i].m_uvTexCoords.x,
-						 vertexes[i].m_uvTexCoords.y);
-			glVertex2f(vertexes[i].m_position.x,
-					   vertexes[i].m_position.y);
-		}
-
-		glEnd();
-		*/
-		g_engine->m_renderer->CopyCPUToGPU(
+		CopyCPUToGPU(
 			vertexes,
 			numVertexes*sizeof(Vertex),
-			g_engine->m_renderer->m_immediateVBO
+			m_immediateUnlitVBO
 		);
-		g_engine->m_renderer->BindVertexBuffer(g_engine->m_renderer->m_immediateVBO);
-		g_engine->m_renderer->DrawVertexBuffer(g_engine->m_renderer->m_immediateVBO, numVertexes);
+		BindVertexBuffer(m_immediateUnlitVBO);
+		DrawVertexBuffer(m_immediateUnlitVBO, numVertexes);
 	}
 	else if (numVertexes > 0 && vertexes != nullptr && numIndexes > 0 && indexes != nullptr) {
-		g_engine->m_renderer->CopyCPUToGPU(
+		CopyCPUToGPU(
 			vertexes,
 			numVertexes * sizeof(Vertex),
-			g_engine->m_renderer->m_immediateVBO
+			m_immediateUnlitVBO
 		);
-		g_engine->m_renderer->BindVertexBuffer(g_engine->m_renderer->m_immediateVBO);
-		g_engine->m_renderer->CopyCPUToGPU(
+		BindVertexBuffer(m_immediateUnlitVBO);
+		CopyCPUToGPU(
 			indexes,
 			numIndexes * sizeof(unsigned int),
-			g_engine->m_renderer->m_immediateIBO
+			m_immediateUnlitIBO
 		);
-		g_engine->m_renderer->BindIndexBuffer(g_engine->m_renderer->m_immediateIBO);
-		g_engine->m_renderer->DrawIndexedVertexBuffer(
-			g_engine->m_renderer->m_immediateVBO,
-			g_engine->m_renderer->m_immediateIBO,
+		BindIndexBuffer(m_immediateUnlitIBO);
+		DrawIndexedVertexBuffer(
+			m_immediateUnlitVBO,
+			m_immediateUnlitIBO,
 			numIndexes
 		);
 	}
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::DrawVertexArray(std::vector<Vertex> const& verts) {
-	DrawVertexArray(static_cast<int>(verts.size()), verts.data());
+void Renderer::DrawVertexArray(int numVertexes, Vertex_TBN const* vertexes, int numIndexes, unsigned int const* indexes, Shader* shader, bool bindVertex, bool bindPixel) {
+	BindShader(shader, bindVertex, bindPixel);
+	if (numVertexes > 0 && vertexes != nullptr && indexes == nullptr) {
+		CopyCPUToGPU(
+			vertexes,
+			numVertexes * sizeof(Vertex_TBN),
+			m_immediateLitVBO
+		);
+		BindVertexBuffer(m_immediateLitVBO);
+		DrawVertexBuffer(m_immediateLitVBO, numVertexes);
+	}
+	else if (numVertexes > 0 && vertexes != nullptr && numIndexes > 0 && indexes != nullptr) {
+		CopyCPUToGPU(
+			vertexes,
+			numVertexes * sizeof(Vertex_TBN),
+			m_immediateLitVBO
+		);
+		BindVertexBuffer(m_immediateLitVBO);
+		CopyCPUToGPU(
+			indexes,
+			numIndexes * sizeof(unsigned int),
+			m_immediateLitIBO
+		);
+		BindIndexBuffer(m_immediateLitIBO);
+		DrawIndexedVertexBuffer(
+			m_immediateLitVBO,
+			m_immediateLitIBO,
+			numIndexes
+		);
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::DrawVertexArray(std::vector<Vertex> const& verts, std::vector<unsigned int> const& indexes) {
-	DrawVertexArray(static_cast<int>(verts.size()), verts.data(), static_cast<int>(indexes.size()), indexes.data());
+void Renderer::DrawVertexArray(std::vector<Vertex> const& verts, Shader* shader, bool bindVertex, bool bindPixel) {
+	DrawVertexArray(static_cast<int>(verts.size()), verts.data(), 0, nullptr, shader, bindVertex, bindPixel);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::DrawVertexArray(std::vector<Vertex> const& verts, std::vector<unsigned int> const& indexes, Shader* shader, bool bindVertex, bool bindPixel) {
+	DrawVertexArray(static_cast<int>(verts.size()), verts.data(), static_cast<int>(indexes.size()), indexes.data(), shader, bindVertex, bindPixel);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::DrawVertexArray(std::vector<Vertex_TBN> const& verts, Shader* shader, bool bindVertex, bool bindPixel) {
+	DrawVertexArray(static_cast<int>(verts.size()), verts.data(), 0, nullptr, shader, bindVertex, bindPixel);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::DrawVertexArray(std::vector<Vertex_TBN> const& verts, std::vector<unsigned int> const& indexes, Shader* shader, bool bindVertex, bool bindPixel) {
+	DrawVertexArray(static_cast<int>(verts.size()), verts.data(), static_cast<int>(indexes.size()), indexes.data(), shader, bindVertex, bindPixel);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1103,6 +1174,9 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		case TextureSlot::SHADOWMAP:
 			m_deviceContext->PSSetShaderResources(6, 1, &m_sunShadowMapSRV);
 			break;
+		case TextureSlot::EMISSIVE:
+			m_deviceContext->PSSetShaderResources(7, 1, &texture->m_shaderResourceView);
+			break;
 		default:
 			ERROR_AND_DIE(Stringf("Unknown / unsupported texture slot #%i", slot));
 			break;
@@ -1113,21 +1187,28 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		//glDisable(GL_TEXTURE_2D);
 		switch (slot) {
 		case TextureSlot::DIFFUSE_SCREEN:
-			m_deviceContext->PSSetShaderResources(0, 1, &m_defaultTexture->m_shaderResourceView);
+			m_deviceContext->PSSetShaderResources(0, 1, &m_defaultWhiteTexture->m_shaderResourceView);
 			break;										
 		case TextureSlot::NORMAL_ORIGINALSCREEN:						
-			m_deviceContext->PSSetShaderResources(1, 1, &m_defaultTexture->m_shaderResourceView);
+			m_deviceContext->PSSetShaderResources(1, 1, &m_defaultWhiteTexture->m_shaderResourceView);
 			break;										
 		case TextureSlot::AO_SCREENDEPTH:							
-			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultTexture->m_shaderResourceView);
+			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultWhiteTexture->m_shaderResourceView);
+			break;
 		case TextureSlot::PARALLAX_SCREENNORMAL:					
-			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultTexture->m_shaderResourceView);
+			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultBlackTexture->m_shaderResourceView);
+			break;
 		case TextureSlot::ROUGHNESS:					
-			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultTexture->m_shaderResourceView);
+			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultBlackTexture->m_shaderResourceView);
+			break;
 		case TextureSlot::METALLIC:						
-			m_deviceContext->PSSetShaderResources(5, 1, &m_defaultTexture->m_shaderResourceView);
+			m_deviceContext->PSSetShaderResources(5, 1, &m_defaultBlackTexture->m_shaderResourceView);
+			break;
 		case TextureSlot::SHADOWMAP:
 			m_deviceContext->PSSetShaderResources(6, 1, &m_sunShadowMapSRV);
+			break;
+		case TextureSlot::EMISSIVE:
+			m_deviceContext->PSSetShaderResources(7, 1, &m_defaultBlackTexture->m_shaderResourceView);
 			break;
 		default:
 			ERROR_AND_DIE(Stringf("Unknown / unsupported texture slot #%i", slot));
@@ -1550,15 +1631,27 @@ void Renderer::SetLightConstants(
 	const Vec3& sunDirection, 
 	float sunIntensity, 
 	float ambientIntensity,
-	const Mat44& sunViewProjMatrix) {
-
+	const Mat44& sunViewProjMatrix,
+	unsigned int numPointLights,
+	const PointLight* pointLights) {
+	if (numPointLights > MAX_POINT_LIGHTS) {
+		numPointLights = MAX_POINT_LIGHTS;
+	}
 	LightConstants lightConstants = {
 		sunDirection,
 		sunIntensity,
 		ambientIntensity,
 		{0,0,0},
-		sunViewProjMatrix
+		sunViewProjMatrix,
+		numPointLights,
+		{0,0,0},
+		{}
 	};
+	if (numPointLights > 0) {
+		for (unsigned int i = 0; i < numPointLights; i++) {
+			lightConstants.PointLights[i] = pointLights[i];
+		}
+	}
 	CopyCPUToGPU(&lightConstants, sizeof(LightConstants), m_lightCBO);
 	BindConstantBuffer(lightConstantsSlot, m_lightCBO);
 }
@@ -1598,6 +1691,9 @@ void Renderer::SetPostProcessingConstants(
 //-----------------------------------------------------------------------------------------------
 void Renderer::ResolveSceneToPostProcessing()
 {
+	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
+	SetStatesIfChanged();
+
 	m_deviceContext->ResolveSubresource(
 		m_originalSceneTexture, 0,
 		m_msaaRenderTargetTexture, 0,

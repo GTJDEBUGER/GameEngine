@@ -335,6 +335,15 @@ Vec3 const Mat44::TransformPosition3D(Vec3 const& positionXYZ) const
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec3 const Mat44::TransformDirection3D(Vec3 const& directionXYZ) const
+{
+	float x = m_values[Ix] * directionXYZ.x + m_values[Jx] * directionXYZ.y + m_values[Kx] * directionXYZ.z;
+	float y = m_values[Iy] * directionXYZ.x + m_values[Jy] * directionXYZ.y + m_values[Ky] * directionXYZ.z;
+	float z = m_values[Iz] * directionXYZ.x + m_values[Jz] * directionXYZ.y + m_values[Kz] * directionXYZ.z;
+	return Vec3(x, y, z);
+}
+
+//-----------------------------------------------------------------------------------------------
 Vec4 const Mat44::TransformHomogeneous3D(Vec4 const& homogeneousXYZW) const
 {
 	float x = m_values[Ix] * homogeneousXYZW.x + m_values[Jx] * homogeneousXYZW.y + m_values[Kx] * homogeneousXYZW.z + m_values[Tx] * homogeneousXYZW.w;

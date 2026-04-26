@@ -12,6 +12,7 @@
 //-----------------------------------------------------------------------------------------------
 struct Rgba8;
 struct Vertex;
+struct Vertex_TBN;
 struct Vec2;
 struct IntVec2;
 struct ID3D11RasterizerState;
@@ -45,13 +46,31 @@ struct GameConstants
 };
 static const int gameConstantsSlot = 0;
 
+struct PointLight {
+	Vec3 Position;
+	float Radius;
+
+	float Color[4];
+
+	float Intensity;
+	bool  Volumetric;
+	float padding[2];
+};
+static const unsigned int MAX_POINT_LIGHTS = 256;
 struct LightConstants
 {
-	Vec3 SunDirection;
-	float SunIntensity;
-	float AmbientIntensity;
-	float padding[3]; //slot size have to be multiple of 16 bytes	
-	Mat44 SunViewProjMatrix;
+	Vec3         SunDirection; 
+	float        SunIntensity;  
+
+	float        AmbientIntensity;  
+	float        padding1[3];          
+
+	Mat44        SunViewProjMatrix; 
+
+	unsigned int NumPointLights;     
+	float        padding2[3];           
+
+	PointLight   PointLights[MAX_POINT_LIGHTS];
 };
 static const int lightConstantsSlot = 1;
 
@@ -143,6 +162,7 @@ enum class TextureSlot {
 	ROUGHNESS,
 	METALLIC,
 	SHADOWMAP,
+	EMISSIVE,
 	COUNT
 };
 
@@ -170,9 +190,18 @@ public:
 	void EndShadowCamera(Camera const& shadowCamera);
 	void BeginCamera(Camera const& camera, bool isUICamera=false);
 	void EndCamera(Camera const& camera);
-	void DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes=0, unsigned int const* indexes = nullptr);
-	void DrawVertexArray(std::vector<Vertex> const& verts);
-	void DrawVertexArray(std::vector<Vertex> const& verts, std::vector<unsigned int> const& indexes);
+	void DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes=0, unsigned int const* indexes = nullptr, 
+						Shader* shader = nullptr, bool bindVertex = true, bool bindPixel = true);
+	void DrawVertexArray(int numVertexes, Vertex_TBN const* vertexes, int numIndexes = 0, unsigned int const* indexes = nullptr, 
+						Shader* shader=nullptr, bool bindVertex = true, bool bindPixel = true);
+	void DrawVertexArray(std::vector<Vertex> const& verts, 
+						Shader* shader = nullptr, bool bindVertex = true, bool bindPixel = true);
+	void DrawVertexArray(std::vector<Vertex> const& verts, std::vector<unsigned int> const& indexes, 
+						Shader* shader = nullptr, bool bindVertex = true, bool bindPixel = true);
+	void DrawVertexArray(std::vector<Vertex_TBN> const& verts, 
+						Shader* shader = nullptr, bool bindVertex = true, bool bindPixel = true);
+	void DrawVertexArray(std::vector<Vertex_TBN> const& verts, std::vector<unsigned int> const& indexes, 
+						Shader* shader = nullptr, bool bindVertex = true, bool bindPixel = true);
 	void DrawVertexBuffer(VertexBuffer* vbo, int vertexCount);
 	void DrawIndexedVertexBuffer(VertexBuffer* vbo, IndexBuffer* ibo,unsigned int indexCount);
 
@@ -224,7 +253,9 @@ public:
 		const Vec3& sunDirection = Vec3(0.f, 0.f, -1.f),
 		float sunIntensity = 0.85f,
 		float ambientIntensity = 0.35f,
-		const Mat44& sunViewProjMatrix = Mat44()
+		const Mat44& sunViewProjMatrix = Mat44(),
+		unsigned int numPointLights = 0,
+		const PointLight* pointLights = nullptr
 	);
 	void SetPostProcessingConstants(
 		const Mat44& screenProjectionMatrix = Mat44(),
@@ -250,8 +281,10 @@ public:
 	std::vector<Texture*> m_loadedTextures;
 	std::vector<BitmapFont*> m_loadedFonts;
 	VertexBuffer* m_screenQuadVBO = nullptr;
-	VertexBuffer* m_immediateVBO = nullptr;
-	IndexBuffer* m_immediateIBO = nullptr;
+	VertexBuffer* m_immediateUnlitVBO = nullptr;
+	IndexBuffer* m_immediateUnlitIBO = nullptr;
+	VertexBuffer* m_immediateLitVBO = nullptr;
+	IndexBuffer* m_immediateLitIBO = nullptr;
 	ConstantBuffer* m_gameCBO = nullptr;
 	ConstantBuffer* m_lightCBO = nullptr;
 	ConstantBuffer* m_cameraCBO = nullptr;
@@ -278,7 +311,8 @@ protected:
 	BlendMode m_desiredBlendMode = BlendMode::ALPHA;
 	ID3D11BlendState* m_blendStates[(int)(BlendMode::COUNT)] = {};
 	
-	Texture* m_defaultTexture = nullptr;
+	Texture* m_defaultWhiteTexture = nullptr;
+	Texture* m_defaultBlackTexture = nullptr;
 	std::map<SamplerSlot, ID3D11SamplerState*> m_samplerState;
 	std::map <SamplerSlot, SamplerMode> m_desiredSamplerMode;
 	ID3D11SamplerState* m_samplerStates[(int)(SamplerMode::COUNT)] = {};

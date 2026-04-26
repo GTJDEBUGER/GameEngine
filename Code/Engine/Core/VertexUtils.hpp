@@ -20,6 +20,7 @@ constexpr int SHAPE_VERTEXS_SUBDIVISION = 32;
 //-----------------------------------------------------------------------------------------------
 void TransformVertexArrayXY3D(int numVerts, Vertex* verts, float uniformScaleXY, float rotationDegreesAboutZ, Vec2 const& translationXY);
 void TransformVertexArray3D(std::vector<Vertex>& verts, Mat44 const& transform);
+void TransformVertexArray3D(std::vector<Vertex_TBN>& verts, Mat44 const& transform);
 
 //-----------------------------------------------------------------------------------------------
 AABB2 GetVertexBounds2D(std::vector<Vertex> const& verts);
@@ -37,6 +38,8 @@ void AddVertsForArrow2D(std::vector<Vertex>& verts, Vec2 tailPos, Vec2 tipPos, f
 
 void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
 						Rgba8 const& color = Rgba8::WHITE,AABB2 const& UVs=AABB2::ZERO_TO_ONE);
+void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
+						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexs, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, 

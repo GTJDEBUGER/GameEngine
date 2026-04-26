@@ -146,6 +146,11 @@ float Atan2Degrees(float y, float x) {
 }
 
 //-----------------------------------------------------------------------------------------------
+float AsinDegrees(float value) {
+	return ConvertRadiansToDegrees(asinf(value));
+}
+
+//-----------------------------------------------------------------------------------------------
 float GetShortestAngularDispDegrees(float startDegrees, float endDegrees) {
 	float diff = GetDegreeModulo(GetDegreeModulo(endDegrees) - GetDegreeModulo(startDegrees) + 180.f) - 180.f;
 	return diff < -180.f ? diff+360.f : diff;
@@ -195,6 +200,10 @@ float GetAngleDegreesBetweenVectors3D(Vec3 const& a, Vec3 const& b) {
 
 //-----------------------------------------------------------------------------------------------
 float GetTurnedTowardDegrees(float currentDegrees, float goalDegrees, float maxDeltaDegrees) {
+	if (maxDeltaDegrees < 0.f) {
+		return goalDegrees;
+	}
+
 	float diff = GetShortestAngularDispDegrees(currentDegrees, goalDegrees);
 
 	if ( (diff < 0 ? -diff : diff) < maxDeltaDegrees) {
@@ -1297,30 +1306,50 @@ Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTran
 	Mat44 billboardTransform;
 	billboardTransform.SetTranslation3D(billboardPosition);
 
+	Vec3 i, j, k;
+	Vec3 worldUp(0.f, 0.f, 1.f); 
+
 	if (billboardType == BillboardType::WORLD_UP_FACING) {
-		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
-		Vec3 billboardForward = CrossProduct3D(Vec3(0.f, 0.f, 1.f), targetRight).GetNormalized();
-		billboardTransform.SetIJK3D(-targetRight,  -billboardForward, Vec3(0.f, 0.f, 1.f));
-	}
-	else if (billboardType == BillboardType::WORLD_UP_OPPOSING) {
-		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
-		Vec3 billboardForward = CrossProduct3D(Vec3(0.f, 0.f, 1.f), targetRight).GetNormalized();
-		billboardTransform.SetIJK3D(targetRight, billboardForward, Vec3(0.f, 0.f, 1.f));
+		Vec3 targetPos = targetTransform.GetTranslation3D();
+		i = targetPos - billboardPosition;
+		i.z = 0.f;
+		i = i.GetNormalized();
+
+		k = worldUp;
+		j = CrossProduct3D(k, i);
 	}
 	else if (billboardType == BillboardType::FULL_FACING) {
-		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
-		Vec3 targetUp = targetTransform.GetJBasis3D().GetNormalized();
-		Vec3 billboardForward = CrossProduct3D(targetUp, targetRight).GetNormalized();
-		billboardTransform.SetIJK3D(-targetRight, -targetUp, -billboardForward);
+		Vec3 targetPos = targetTransform.GetTranslation3D();
+		i = targetPos - billboardPosition;
+		i = i.GetNormalized();
+
+		if (abs(i.z) > 0.999f) {
+			j = targetTransform.GetJBasis3D();
+			k = CrossProduct3D(i, j);
+		}
+		else {
+			j = CrossProduct3D(worldUp, i);
+			j = j.GetNormalized();
+			k = CrossProduct3D(i, j);
+		}
+	}
+	else if (billboardType == BillboardType::WORLD_UP_OPPOSING) {
+		Vec3 targetForward = targetTransform.GetIBasis3D();
+		i = targetForward * -1.f;
+		i.z = 0.f;
+		i = i.GetNormalized();
+
+		k = worldUp;
+		j = CrossProduct3D(k, i);
 	}
 	else if (billboardType == BillboardType::FULL_OPPOSING) {
-		Vec3 targetRight = targetTransform.GetIBasis3D().GetNormalized();
-		Vec3 targetUp = targetTransform.GetJBasis3D().GetNormalized();
-		Vec3 billboardForward = CrossProduct3D(targetUp, targetRight).GetNormalized();
-		billboardTransform.SetIJK3D(targetRight, targetUp, -billboardForward);
+		i = targetTransform.GetIBasis3D() * -1.f;
+		j = targetTransform.GetJBasis3D() * -1.f;
+		k = targetTransform.GetKBasis3D();
 	}
+	billboardTransform.SetIJK3D(i, j, k);
 
-	billboardTransform.AppendScaleNonUniform3D(Vec3(0.f, billboardScale.x, billboardScale.y));
+	billboardTransform.AppendScaleNonUniform3D(Vec3(1.f, billboardScale.x, billboardScale.y));
 
 	return billboardTransform;
 }

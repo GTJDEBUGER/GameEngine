@@ -71,3 +71,9 @@ SpriteDefinition const& SpriteAnimDefinition::GetSpriteDefAtFraction(float fract
 	int spriteIndex = m_startSpriteIndex + currentFrame;
 	return m_spriteSheet.GetSpriteDef(spriteIndex);
 }
+
+//-----------------------------------------------------------------------------------------------
+float SpriteAnimDefinition::GetDuration() const {
+	int totalFrames = m_endSpriteIndex - m_startSpriteIndex + 1;
+	return totalFrames * m_secondsPerFrame;
+}

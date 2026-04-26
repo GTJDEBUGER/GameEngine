@@ -27,6 +27,16 @@ void TransformVertexArray3D(std::vector<Vertex>& verts, Mat44 const& transform) 
 }
 
 //-----------------------------------------------------------------------------------------------
+void TransformVertexArray3D(std::vector<Vertex_TBN>& verts, Mat44 const& transform) {
+	for (size_t i = 0; i < verts.size(); i++) {
+		verts[i].m_position = transform.TransformPosition3D(verts[i].m_position);
+		verts[i].m_tangent = transform.TransformDirection3D(verts[i].m_tangent);
+		verts[i].m_bitangent = transform.TransformDirection3D(verts[i].m_bitangent);
+		verts[i].m_normal = transform.TransformDirection3D(verts[i].m_normal);
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
 AABB2 GetVertexBounds2D(std::vector<Vertex> const& verts) {
 	AABB2 bounds;
 	for (int i = 0; i < verts.size(); i++) {
@@ -276,13 +286,29 @@ void AddVertexForQuad3D(std::vector<Vertex>& verts, Vec3 const& bottomLeft, Vec3
 	Vertex topRightVertex(topRight, color, UVs.m_maxs);
 	Vertex topLeftVertex(topLeft, color, Vec2(UVs.m_mins.x,UVs.m_maxs.y));
 
-	verts.push_back(topLeftVertex);
-	verts.push_back(topRightVertex);
-	verts.push_back(bottomLeftVertex);
-
 	verts.push_back(bottomLeftVertex);
 	verts.push_back(topRightVertex);
 	verts.push_back(bottomRightVertex);
+
+	verts.push_back(bottomLeftVertex);
+	verts.push_back(topLeftVertex);
+	verts.push_back(topRightVertex);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 e1 = bottomRight - bottomLeft;
+	Vec3 e2 = topLeft - bottomLeft;
+	Vec3 normal = CrossProduct3D(e1, e2).GetNormalized();
+	Vec3 tangent = e1.GetNormalized();
+	Vec3 bitangent = e2.GetNormalized();
+	verts.push_back(Vertex_TBN(bottomLeft, color, Vec2(UVs.m_mins.x, UVs.m_mins.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(topRight, color, Vec2(UVs.m_maxs.x, UVs.m_maxs.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(bottomRight, color, Vec2(UVs.m_maxs.x, UVs.m_mins.y), tangent, bitangent, normal));
+
+	verts.push_back(Vertex_TBN(bottomLeft, color, Vec2(UVs.m_mins.x, UVs.m_mins.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(topLeft, color, Vec2(UVs.m_mins.x, UVs.m_maxs.y), tangent, bitangent, normal));
+	verts.push_back(Vertex_TBN(topRight, color, Vec2(UVs.m_maxs.x, UVs.m_maxs.y), tangent, bitangent, normal));
 }
 
 //----------------------------------------------------------------------------------------------
