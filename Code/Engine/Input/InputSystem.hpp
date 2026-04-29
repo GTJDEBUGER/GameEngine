@@ -85,6 +85,11 @@ public:
 	Vec2 GetCursorNormalizedPosition() const;
 
 	void SetCursorToClientCenter() const;
+	void SetFlydigiAdaptiveTrigger(
+		int leftTriggerMode = 0, int ltp1 = 0, int ltp2 = 0, int ltp3 = 0, int ltp4 = 0, 
+		int rightTriggerMode = 0, int rtp1 = 0, int rtp2 = 0, int rtp3 = 0, int rtp4 = 0,
+		int coverPort = 7878 //What Flydigi used for cyber punk 2077
+	);
 
 public:
 	InputConfig m_config;

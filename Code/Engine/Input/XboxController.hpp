@@ -37,7 +37,7 @@ public:
 	bool IsButtonDown(XboxButtonID buttonID) const;
 	bool WasButtonJustPressed(XboxButtonID buttonID) const;
 	bool WasButtonJustReleased(XboxButtonID buttonID) const;
-
+    void SetVibration(float leftMotor, float rightMotor) const;
 private:
 	void Update();
 	void Reset();

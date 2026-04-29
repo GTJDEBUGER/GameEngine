@@ -108,6 +108,7 @@ void DevConsole::Render(AABB2 const& bounds) const
 	if (!IsOpen()) {
 		return;
 	}
+
 	g_engine->m_renderer->BeginCamera(*m_config.m_camera, true);
 
 	std::string fontpath = "Data/Fonts/" + m_config.m_fontName + ".png";

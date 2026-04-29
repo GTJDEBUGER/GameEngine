@@ -1,6 +1,7 @@
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/Core/Engine.hpp"
 
 //---------------------------------------------------------------------------------
 Camera::Camera(Vec2 const& bottomLeft, Vec2 const& topRight, float near, float far)
@@ -12,6 +13,12 @@ Camera::Camera(Vec2 const& bottomLeft, Vec2 const& topRight, float near, float f
 	m_baseOrthoTopRight = topRight;
 	m_mode = CameraMode::ORTHOGRAPHIC;
 	m_cameraToRendererTransform = Mat44::MakeDXRendererMat();
+	if (g_engine != nullptr && g_engine->m_window != nullptr) {
+		SetViewPort(AABB2(
+			Vec2(0.f, 0.f),
+			Vec2((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y)
+		));
+	}
 }
 
 //---------------------------------------------------------------------------------
@@ -22,6 +29,12 @@ Camera::Camera(float aspect, float fov, float near, float far)
 	, m_perspFar(far) {
 	m_mode = CameraMode::PERSPERCTIVE;
 	m_cameraToRendererTransform = Mat44::MakeDXRendererMat();
+	if (g_engine != nullptr && g_engine->m_window != nullptr) {
+		SetViewPort(AABB2(
+			Vec2(0.f, 0.f),
+			Vec2((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y)
+		));
+	}
 }
 
 //---------------------------------------------------------------------------------
@@ -278,4 +291,42 @@ float Camera::GetPerspNear() const {
 //---------------------------------------------------------------------------------
 float Camera::GetPerspFar() const {
 	return m_perspFar;
+}
+
+//---------------------------------------------------------------------------------
+void Camera::SetViewPort(const AABB2& viewPort) {
+	float width = viewPort.m_maxs.x - viewPort.m_mins.x;
+	float height = viewPort.m_maxs.y - viewPort.m_mins.y;
+	float aspect = width / height;
+
+	if (m_mode == CameraMode::ORTHOGRAPHIC) {
+		float baseWidth = m_baseOrthoTopRight.x - m_baseOrthoBottomLeft.x;
+		float baseHeight = m_baseOrthoTopRight.y - m_baseOrthoBottomLeft.y;
+		float baseAspect = baseWidth / baseHeight;
+
+		float newOrthoWidth = baseWidth;
+		float newOrthoHeight = baseHeight;
+
+		if (aspect < baseAspect) {
+			newOrthoHeight = baseWidth / aspect;
+		}
+		else {
+			newOrthoWidth = baseHeight * aspect;
+		}
+
+		Vec2 center = (m_baseOrthoBottomLeft + m_baseOrthoTopRight) * 0.5f;
+
+		m_orthoBottomLeft = Vec2(center.x - newOrthoWidth * 0.5f, center.y - newOrthoHeight * 0.5f);
+		m_orthoTopRight = Vec2(center.x + newOrthoWidth * 0.5f, center.y + newOrthoHeight * 0.5f);
+	}
+	else if (m_mode == CameraMode::PERSPERCTIVE) {
+		SetPerspView(aspect, m_perspFOV, m_perspNear, m_perspFar);
+	}
+
+	m_viewPort = viewPort;
+}
+
+//---------------------------------------------------------------------------------
+AABB2 Camera::GetViewPort() const {
+	return m_viewPort;
 }

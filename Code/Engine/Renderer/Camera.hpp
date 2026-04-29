@@ -3,6 +3,7 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Math/Mat44.hpp"
 #include "Engine/Math/EulerAngles.hpp"
+#include "Engine/Math/AABB2.hpp"
 
 //-----------------------------------------------------------------------------------------------
 enum class CameraMode {
@@ -55,6 +56,9 @@ public:
 	float GetPerspNear() const;
 	float GetPerspFar() const;
 
+	void SetViewPort(const AABB2& viewPort);
+	AABB2 GetViewPort() const;
+
 private:
 	CameraMode m_mode = CameraMode::ORTHOGRAPHIC;
 
@@ -74,4 +78,5 @@ private:
 	float m_perspFar;
 
 	Mat44 m_cameraToRendererTransform;
+	AABB2 m_viewPort;
 };

@@ -15,6 +15,7 @@ struct Vertex;
 struct Vertex_TBN;
 struct Vec2;
 struct IntVec2;
+struct AABB2;
 struct ID3D11RasterizerState;
 struct ID3D11RenderTargetView;
 struct ID3D11Device;
@@ -103,9 +104,19 @@ struct PostProcessingConstants
 	float SSDO_Bias;
 
 	//For SSGI
-	Vec2 screenResolution;
-	float cameraNear;
-	float cameraFar;
+	Vec2 ScreenResolution;
+	float CameraNear;
+	float CameraFar;
+
+	//For View Port Correction
+	Vec4 ViewportBoundsUV;
+
+	//For Screen Vignette
+	float VignetteColor[4];
+	float VignetteIntensity;
+	float VignetteSmoothness;
+	float VignetteRoundness;
+	float padding;
 };
 static const int postProcessingConstantsSlot = 4;
 
@@ -189,7 +200,7 @@ public:
 	void BeginShadowCamera(Camera const& shadowCamera);
 	void EndShadowCamera(Camera const& shadowCamera);
 	void BeginCamera(Camera const& camera, bool isUICamera=false);
-	void EndCamera(Camera const& camera);
+	void EndCamera(Camera const& camera, bool isEndRenderScene=false);
 	void DrawVertexArray(int numVertexes, Vertex const* vertexes, int numIndexes=0, unsigned int const* indexes = nullptr, 
 						Shader* shader = nullptr, bool bindVertex = true, bool bindPixel = true);
 	void DrawVertexArray(int numVertexes, Vertex_TBN const* vertexes, int numIndexes = 0, unsigned int const* indexes = nullptr, 
@@ -261,19 +272,28 @@ public:
 		const Mat44& screenProjectionMatrix = Mat44(),
 		const Mat44& inverseScreenProjectionMatrix = Mat44(),
 		const Mat44& worldToRendererTransform = Mat44(),
+
 		const Vec4* ssaoSamples = nullptr,
 		const Vec2& ssaoNoiseScale = Vec2(0.f, 0.f),
 		float ssaoRadius = 0.f,
 		float ssaoBias = 0.f,
+
 		const Vec2& screenResolution = Vec2(1600, 800),
 		float cameraNear = 0.1f,
-		float cameraFar = 1000.f
+		float cameraFar = 1000.f,
+		const Vec4& viewportBoundsUV = Vec4(0.f, 0.f, 1.f, 1.f),
+
+		Rgba8 const& vignetteColor = Rgba8::BLACK,
+		float vignetteIntensity = 0.f,
+		float vignetteSmoothness = 1.f,
+		float vignetteRoundness = 1.f
 	);
 
-	void ResolveSceneToPostProcessing();
+	void ResolveSceneToPostProcessing(AABB2 const& viewport);
+	void ResolveSceneToBackBuffer();
 	void CopyCurPPResultToOriginal();
-	void RenderPostProcessing(Shader* postEffectShader, SamplerMode sampleMode = SamplerMode::POINT_CLAMP);
-	void PresentPostProcessingToScreen();
+	void RenderPostProcessing(AABB2 const& viewport, Shader* postEffectShader, SamplerMode sampleMode = SamplerMode::POINT_CLAMP);
+	void RenderPostProcessingToBackBuffer(AABB2 const& viewport);
 	void WriteBackPPResultToScene();
 
 public:
@@ -353,5 +373,4 @@ protected:
 	ID3D11RenderTargetView* m_pingPongRTVs[2]                               = { nullptr, nullptr };
 	ID3D11ShaderResourceView* m_pingPongSRVs[2]                             = { nullptr, nullptr };
 	int m_currentOutputIndex                                                = 0;
-	bool m_isUsingPostProcessing                                            = false;
 };

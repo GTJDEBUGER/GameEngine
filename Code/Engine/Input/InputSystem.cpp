@@ -5,9 +5,24 @@
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Window/Window.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
+#include "Engine/Core/StringUtils.hpp"
 
 #define WIN32_LEAN_AND_MEAN		
 #include <windows.h>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#pragma comment(lib, "ws2_32.lib")
+#else
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#endif
 
 //-----------------------------------------------------------------------------------------------------
 unsigned char const KEYCODE_F1 = VK_F1;
@@ -183,4 +198,44 @@ void InputSystem::SetCursorToClientCenter() const {
 	ClientToScreen(windowHandle, &center);
 
 	SetCursorPos(center.x, center.y);
+}
+
+//-----------------------------------------------------------------------------------------------------
+void InputSystem::SetFlydigiAdaptiveTrigger(
+	int leftTriggerMode, int ltp1, int ltp2, int ltp3, int ltp4,
+	int rightTriggerMode, int rtp1, int rtp2, int rtp3, int rtp4,
+	int sendPort
+) {
+#ifdef _WIN32
+	WSADATA wsaData;
+	WSAStartup(MAKEWORD(2, 2), &wsaData);
+	SOCKET sockfd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+#else
+	int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
+#endif
+
+	if (sockfd < 0) { return; }
+
+	struct sockaddr_in servaddr;
+	memset(&servaddr, 0, sizeof(servaddr));
+	servaddr.sin_family = AF_INET;
+	servaddr.sin_port = htons((u_short)sendPort);
+#ifdef _WIN32
+	InetPtonA(AF_INET, "127.0.0.1", &servaddr.sin_addr);
+#else
+	inet_pton(AF_INET, "127.0.0.1", &servaddr.sin_addr);
+#endif
+	const char* message = Stringf(
+		"{\"instructions\":[{\"type\":1,\"parameters\":[0,1,19,\"%d\",\"%d\",\"%d\",\"%d\",\"%d\"]},{\"type\":1,\"parameters\":[0,2,19,\"%d\",\"%d\",\"%d\",\"%d\",\"%d\"]},{\"type\":0,\"parameters\":null},{\"type\":0,\"parameters\":null}]}",
+		leftTriggerMode, ltp1, ltp2, ltp3, ltp4,
+		rightTriggerMode, rtp1, rtp2, rtp3, rtp4
+	).data();
+	sendto(sockfd, message, (int)strlen(message), 0, (const struct sockaddr*)&servaddr, sizeof(servaddr));
+
+#ifdef _WIN32
+	closesocket(sockfd);
+	WSACleanup();
+#else
+	close(sockfd);
+#endif
 }

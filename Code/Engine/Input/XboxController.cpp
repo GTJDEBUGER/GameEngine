@@ -70,6 +70,25 @@ bool XboxController::WasButtonJustReleased(XboxButtonID buttonID) const {
 }
 
 //-----------------------------------------------------------------------------------------------------
+void XboxController::SetVibration(float leftMotor, float rightMotor) const {
+	if (!m_isConnected) {
+		return;
+	}
+
+	if (leftMotor < 0.f) leftMotor = 0.f;
+	if (leftMotor > 1.f) leftMotor = 1.f;
+	if (rightMotor < 0.f) rightMotor = 0.f;
+	if (rightMotor > 1.f) rightMotor = 1.f;
+
+	XINPUT_VIBRATION vibration = {};
+
+	vibration.wLeftMotorSpeed = static_cast<WORD>(leftMotor * 65535.f);
+	vibration.wRightMotorSpeed = static_cast<WORD>(rightMotor * 65535.f);
+
+	XInputSetState(m_id, &vibration);
+}
+
+//-----------------------------------------------------------------------------------------------------
 void XboxController::Update() {
 	for (int i = 0; i < XboxButtonID::NUM; i++) {
 		m_buttons[i].m_wasPressedLastFrame = m_buttons[i].m_isPressed;
@@ -106,7 +125,10 @@ void XboxController::Update() {
 	}
 	else 
 	{
-		m_isConnected = false;
+		if (m_isConnected)
+		{
+			Reset();
+		}
 	}
 }
 
@@ -121,6 +143,11 @@ void XboxController::Reset() {
 	}
 	m_leftStick.Reset();
 	m_rightStick.Reset();
+
+	XINPUT_VIBRATION vibration = {};
+	vibration.wLeftMotorSpeed = 0;
+	vibration.wRightMotorSpeed = 0;
+	XInputSetState(m_id, &vibration);
 }
 
 //-----------------------------------------------------------------------------------------------------

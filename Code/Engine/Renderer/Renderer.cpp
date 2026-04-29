@@ -4,6 +4,7 @@
 #include "Engine/Core/Vertex_TBN.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/Math/IntVec2.hpp"
+#include "Engine/Math/AABB2.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Core/StringUtils.hpp"
@@ -772,21 +773,6 @@ void Renderer::BeginFrame()
 void Renderer::EndFrame()
 {
 	HRESULT hr;
-	if (!m_isUsingPostProcessing) {
-		ID3D11Texture2D* backBuffer = nullptr;
-		hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
-		if (!SUCCEEDED(hr)) {
-			ERROR_AND_DIE("Failed to get back buffer from swap chain");
-		}
-		m_deviceContext->ResolveSubresource(
-			backBuffer, 0,
-			m_msaaRenderTargetTexture, 0,
-			DXGI_FORMAT_R8G8B8A8_UNORM
-		);
-
-		backBuffer->Release();
-	}
-
 	//Present
 	hr = m_swapChain->Present(0, 0); //1-> V-sync
 	if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
@@ -797,8 +783,6 @@ void Renderer::EndFrame()
 //-----------------------------------------------------------------------------------------------
 void Renderer::ClearScreen(Rgba8 const& clearColor)
 {
-	m_isUsingPostProcessing = false;
-
 	ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
 	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 
@@ -810,6 +794,8 @@ void Renderer::ClearScreen(Rgba8 const& clearColor)
 	m_deviceContext->ClearRenderTargetView(m_msaaNormalRTV, clearNormal);
 
 	m_deviceContext->ClearDepthStencilView(m_depthStencilDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.f, 0);
+
+	ResolveSceneToBackBuffer();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -862,11 +848,12 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 		m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
 	}
 	//Set viewport
+	AABB2 cameraViewPort = camera.GetViewPort();
 	D3D11_VIEWPORT viewport = {};
-	viewport.TopLeftX = 0.f;
-	viewport.TopLeftY = 0.f;
-	viewport.Width = (float) g_engine->m_window->GetClientDimensions().x;
-	viewport.Height = (float)g_engine->m_window->GetClientDimensions().y;
+	viewport.TopLeftX = cameraViewPort.m_mins.x;
+	viewport.TopLeftY = cameraViewPort.m_mins.y;
+	viewport.Width = cameraViewPort.GetDimensions().x;
+	viewport.Height = cameraViewPort.GetDimensions().y;
 	viewport.MinDepth = 0.f;
 	viewport.MaxDepth = 1.f;
 
@@ -891,8 +878,11 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::EndCamera([[maybe_unused]] Camera const& camera)
+void Renderer::EndCamera([[maybe_unused]] Camera const& camera, bool isEndRenderScene)
 {
+	if (isEndRenderScene) {
+		ResolveSceneToBackBuffer();
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1667,8 +1657,16 @@ void Renderer::SetPostProcessingConstants(
 	float ssaoBias,
 	const Vec2& screenResolution,
 	float cameraNear,
-	float cameraFar
+	float cameraFar,
+	const Vec4& viewportBoundsUV,
+	Rgba8 const& vignetteColor,
+	float vignetteIntensity,
+	float vignetteSmoothness,
+	float vignetteRoundness
 	) {
+	float vignetteColorAsFloats[4];
+	vignetteColor.GetAsFloats(vignetteColorAsFloats);
+
 	PostProcessingConstants postProcessingConstants = {
 		screenProjectionMatrix,
 		inverseScreenProjectionMatrix,
@@ -1679,7 +1677,17 @@ void Renderer::SetPostProcessingConstants(
 		ssaoBias,
 		screenResolution,
 		cameraNear,
-		cameraFar
+		cameraFar,
+		viewportBoundsUV,
+		{
+			vignetteColorAsFloats[0],
+			vignetteColorAsFloats[1],
+			vignetteColorAsFloats[2],
+			vignetteColorAsFloats[3]
+		},
+		vignetteIntensity,
+		vignetteSmoothness,
+		vignetteRoundness
 	};
 	for (int i = 0; i < 64; i++) {
 		postProcessingConstants.SSDO_Samples[i] = ssaoSamples[i];
@@ -1689,7 +1697,7 @@ void Renderer::SetPostProcessingConstants(
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::ResolveSceneToPostProcessing()
+void Renderer::ResolveSceneToPostProcessing(AABB2 const& viewport)
 {
 	g_engine->m_renderer->SetBlendMode(BlendMode::OPAQUE);
 	SetStatesIfChanged();
@@ -1716,6 +1724,31 @@ void Renderer::ResolveSceneToPostProcessing()
 	BindShader(m_depthResolveShader);
 	m_deviceContext->PSSetShaderResources(2, 1, &m_depthStencilSRV);
 
+	D3D11_VIEWPORT ppViewport = {};
+	ppViewport.TopLeftX = viewport.m_mins.x;
+	ppViewport.TopLeftY = viewport.m_mins.y;
+	ppViewport.Width = viewport.GetDimensions().x;
+	ppViewport.Height = viewport.GetDimensions().y;
+	ppViewport.MinDepth = 0.f;
+	ppViewport.MaxDepth = 1.f;
+	m_deviceContext->RSSetViewports(1, &ppViewport);
+
+	SetStatesIfChanged(); 
+	
+	Vec2 screenDims((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y);
+	Vec2 uvMin(viewport.m_mins.x / screenDims.x, viewport.m_mins.y / screenDims.y);
+	Vec2 uvMax(viewport.m_maxs.x / screenDims.x, viewport.m_maxs.y / screenDims.y);
+
+	Vertex screenQuadVertices[] = {
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y)),
+		Vertex(Vec3(1.f, -1.f, 0.f),  Rgba8::WHITE, Vec2(uvMax.x, uvMax.y)),
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(-1.f, 1.f, 0.f),  Rgba8::WHITE, Vec2(uvMin.x, uvMin.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y))
+	};
+
+	CopyCPUToGPU(screenQuadVertices, sizeof(screenQuadVertices), m_screenQuadVBO);
 	BindVertexBuffer(m_screenQuadVBO);
 	m_deviceContext->Draw(6, 0);
 
@@ -1726,6 +1759,23 @@ void Renderer::ResolveSceneToPostProcessing()
 }
 
 //-----------------------------------------------------------------------------------------------
+void Renderer::ResolveSceneToBackBuffer() {
+	HRESULT hr;
+	ID3D11Texture2D* backBuffer = nullptr;
+	hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to get back buffer from swap chain");
+	}
+	m_deviceContext->ResolveSubresource(
+		backBuffer, 0,
+		m_msaaRenderTargetTexture, 0,
+		DXGI_FORMAT_R8G8B8A8_UNORM
+	);
+
+	backBuffer->Release();
+}
+
+//-----------------------------------------------------------------------------------------------
 void Renderer::CopyCurPPResultToOriginal()
 {
 	int inputIndex = 1 - m_currentOutputIndex;
@@ -1733,8 +1783,7 @@ void Renderer::CopyCurPPResultToOriginal()
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode samplerMode) {
-	m_isUsingPostProcessing = true;
+void Renderer::RenderPostProcessing(AABB2 const& viewport, Shader* postEffectShader, SamplerMode samplerMode) {
 	int inputIndex = 1 - m_currentOutputIndex;
 	int outputIndex = m_currentOutputIndex;
 
@@ -1748,7 +1797,30 @@ void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode sample
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_resolvedDepthSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::PARALLAX_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
 
+	D3D11_VIEWPORT ppViewport = {};
+	ppViewport.TopLeftX = viewport.m_mins.x;
+	ppViewport.TopLeftY = viewport.m_mins.y;
+	ppViewport.Width = viewport.GetDimensions().x;
+	ppViewport.Height = viewport.GetDimensions().y;
+	ppViewport.MinDepth = 0.f;
+	ppViewport.MaxDepth = 1.f;
+	m_deviceContext->RSSetViewports(1, &ppViewport);
+
 	SetStatesIfChanged();
+	Vec2 screenDims((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y);
+	Vec2 uvMin(viewport.m_mins.x / screenDims.x, viewport.m_mins.y / screenDims.y);
+	Vec2 uvMax(viewport.m_maxs.x / screenDims.x, viewport.m_maxs.y / screenDims.y);
+
+	Vertex screenQuadVertices[] = {
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y)),
+		Vertex(Vec3(1.f, -1.f, 0.f),  Rgba8::WHITE, Vec2(uvMax.x, uvMax.y)),
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(-1.f, 1.f, 0.f),  Rgba8::WHITE, Vec2(uvMin.x, uvMin.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y))
+	};
+
+	CopyCPUToGPU(screenQuadVertices, sizeof(screenQuadVertices), m_screenQuadVBO);
 	BindVertexBuffer(m_screenQuadVBO);
 	m_deviceContext->Draw(6, 0);
 
@@ -1762,7 +1834,7 @@ void Renderer::RenderPostProcessing(Shader* postEffectShader, SamplerMode sample
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::PresentPostProcessingToScreen() {
+void Renderer::RenderPostProcessingToBackBuffer(AABB2 const& viewport) {
 	HRESULT hr;
 	ID3D11Texture2D* backBuffer = nullptr;
 	hr = m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&backBuffer);
@@ -1780,6 +1852,30 @@ void Renderer::PresentPostProcessingToScreen() {
 	m_deviceContext->PSSetShaderResources(0, 1, &m_pingPongSRVs[finalInputIndex]);
 	m_deviceContext->PSSetShaderResources(1, 1, &m_originalSceneSRV);
 
+	D3D11_VIEWPORT ppViewport = {};
+	ppViewport.TopLeftX = viewport.m_mins.x;
+	ppViewport.TopLeftY = viewport.m_mins.y;
+	ppViewport.Width = viewport.GetDimensions().x;
+	ppViewport.Height = viewport.GetDimensions().y;
+	ppViewport.MinDepth = 0.f;
+	ppViewport.MaxDepth = 1.f;
+	m_deviceContext->RSSetViewports(1, &ppViewport);
+
+	SetStatesIfChanged();
+	Vec2 screenDims((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y);
+	Vec2 uvMin(viewport.m_mins.x / screenDims.x, viewport.m_mins.y / screenDims.y);
+	Vec2 uvMax(viewport.m_maxs.x / screenDims.x, viewport.m_maxs.y / screenDims.y);
+
+	Vertex screenQuadVertices[] = {
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y)),
+		Vertex(Vec3(1.f, -1.f, 0.f),  Rgba8::WHITE, Vec2(uvMax.x, uvMax.y)),
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(-1.f, 1.f, 0.f),  Rgba8::WHITE, Vec2(uvMin.x, uvMin.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y))
+	};
+
+	CopyCPUToGPU(screenQuadVertices, sizeof(screenQuadVertices), m_screenQuadVBO);
 	BindVertexBuffer(m_screenQuadVBO);
 	m_deviceContext->Draw(6, 0);
 
