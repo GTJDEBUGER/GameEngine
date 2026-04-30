@@ -116,7 +116,7 @@ struct PostProcessingConstants
 	float VignetteIntensity;
 	float VignetteSmoothness;
 	float VignetteRoundness;
-	float padding;
+	float VignettePixelized;
 };
 static const int postProcessingConstantsSlot = 4;
 
@@ -286,7 +286,8 @@ public:
 		Rgba8 const& vignetteColor = Rgba8::BLACK,
 		float vignetteIntensity = 0.f,
 		float vignetteSmoothness = 1.f,
-		float vignetteRoundness = 1.f
+		float vignetteRoundness = 1.f,
+		float vignettePixelized = 0.f
 	);
 
 	void ResolveSceneToPostProcessing(AABB2 const& viewport);

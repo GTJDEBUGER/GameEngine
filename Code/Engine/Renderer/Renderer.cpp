@@ -1662,7 +1662,8 @@ void Renderer::SetPostProcessingConstants(
 	Rgba8 const& vignetteColor,
 	float vignetteIntensity,
 	float vignetteSmoothness,
-	float vignetteRoundness
+	float vignetteRoundness,
+	float vignettePixelized
 	) {
 	float vignetteColorAsFloats[4];
 	vignetteColor.GetAsFloats(vignetteColorAsFloats);
@@ -1687,7 +1688,8 @@ void Renderer::SetPostProcessingConstants(
 		},
 		vignetteIntensity,
 		vignetteSmoothness,
-		vignetteRoundness
+		vignetteRoundness,
+		vignettePixelized
 	};
 	for (int i = 0; i < 64; i++) {
 		postProcessingConstants.SSDO_Samples[i] = ssaoSamples[i];

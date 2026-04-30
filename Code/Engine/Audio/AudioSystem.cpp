@@ -169,7 +169,7 @@ SoundPlaybackID AudioSystem::StartSoundAt(SoundID soundID, Vec3 const& position,
 		FMOD_VECTOR fmodPos = { -position.y, position.z, position.x };
 		FMOD_VECTOR fmodVel = { 0.0f, 0.0f, 0.0f };
 		channelAssignedToSound->set3DAttributes(&fmodPos, &fmodVel);
-		channelAssignedToSound->set3DMinMaxDistance(5.0f, 50.0f);
+		channelAssignedToSound->set3DMinMaxDistance(5.0f, 75.0f);
 		channelAssignedToSound->setPaused(isPaused);
 	}
 
