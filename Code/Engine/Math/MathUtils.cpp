@@ -941,12 +941,7 @@ bool BounceOffDiscs2D(Vec2& aCenter, float aRadius, Vec2& aVelocity, Vec2& bCent
 		return true;
 	}
 
-	float effectiveElasticity = elasticity;
-	if (velAlongNormal > -0.2f) {
-		effectiveElasticity = 0.0f;
-	}
-
-	float jn = -(1.0f + effectiveElasticity) * velAlongNormal * 0.5f;
+	float jn = -(1.0f + elasticity) * velAlongNormal * 0.5f;
 	Vec2 normalImpulse = normal * jn;
 
 	aVelocity -= normalImpulse;
@@ -956,8 +951,12 @@ bool BounceOffDiscs2D(Vec2& aCenter, float aRadius, Vec2& aVelocity, Vec2& bCent
 	float velAlongTangent = DotProduct2D(relVel, tangent);
 
 	float jt = -velAlongTangent * friction * 0.5f;
-	Vec2 tangentImpulse = tangent * jt;
 
+	float maxFriction = friction * std::abs(jn);
+
+	jt = GetClamped(jt, -maxFriction, maxFriction);
+
+	Vec2 tangentImpulse = tangent * jt;
 	aVelocity -= tangentImpulse;
 	bVelocity += tangentImpulse;
 
