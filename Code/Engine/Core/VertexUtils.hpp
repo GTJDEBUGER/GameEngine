@@ -13,6 +13,8 @@ struct Triangle2;
 struct Disc2;
 struct Rgba8;
 struct AABB3;
+struct OBB3;
+struct Plane3;
 struct Mat44;
 
 constexpr int SHAPE_VERTEXS_SUBDIVISION = 32;
@@ -51,6 +53,12 @@ void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds,
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForWireframeAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, float thickness = 0.1f,
 	                    Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
+void AddVertexForOBB3D(std::vector<Vertex>& verts, OBB3 const& bounds,
+	                    Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
+void AddVertexForWireframeOBB3D(std::vector<Vertex>& verts, OBB3 const& bounds, float thickness = 0.1f,
+						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
+void AddVertexForWireframePlane3D(std::vector<Vertex>& verts, Plane3 const& plane, unsigned int xNum, unsigned int yNum, float gridSize, float thickness = 0.1f,
+						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, 
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& Uvs = AABB2::ZERO_TO_ONE, int numSlices = 32, int numStacks = 16, bool isReverseTriangle = false);
 void AddVertexForWireframeSphere3D(std::vector<Vertex>& verts, Vec3 const& center, float radius, float thickness = 0.1f,

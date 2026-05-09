@@ -5,6 +5,8 @@
 #include "Engine/Math/Capsule2.hpp"
 #include "Engine/Math/LineSegment2.hpp"
 #include "Engine/Math/OBB2.hpp"
+#include "Engine/Math/OBB3.hpp"
+#include "Engine/Math/Plane3.hpp"
 #include "Engine/Math/Triangle2.hpp"
 #include "Engine/Core/Rgba8.hpp"
 #include "Engine/Math/Mat44.hpp"
@@ -439,6 +441,44 @@ bool DoZCylinderAndSphereOverlap3D(Vec2 const& cylinderCenterXY, float cylinderR
 }
 
 //-----------------------------------------------------------------------------------------------
+bool DoSphereAndOBBOverlap3D(Vec3 const& sphereCenter, float sphereRadius, OBB3 const& orientedBox) {
+	Vec3 nearestPointOnOBB = GetNearestPointOnOBB3D(sphereCenter, orientedBox);
+	return GetDistanceSquared3D(sphereCenter, nearestPointOnOBB) <= (sphereRadius * sphereRadius);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool DoSphereAndPlaneOverlap3D(Vec3 const& sphereCenter, float sphereRadius, Plane3 const& plane) {
+	float distanceToCenter = plane.GetDistanceToPoint(sphereCenter);
+	return std::abs(distanceToCenter) <= sphereRadius;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool DoAABBAndPlaneOverlap3D(AABB3 const& aabb, Plane3 const& plane) {
+	Vec3 center = (aabb.m_maxs + aabb.m_mins) * 0.5f;
+	Vec3 halfExtents = (aabb.m_maxs - aabb.m_mins) * 0.5f;
+
+	float projectedRadius = halfExtents.x * std::abs(plane.m_normal.x) +
+		halfExtents.y * std::abs(plane.m_normal.y) +
+		halfExtents.z * std::abs(plane.m_normal.z);
+
+	float distanceToCenter = plane.GetDistanceToPoint(center);
+
+	return std::abs(distanceToCenter) <= projectedRadius;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool DoOBBAndPlaneOverlap3D(OBB3 const& orientedBox, Plane3 const& plane) {
+	float projectedRadius =
+		orientedBox.m_halfDimensions.x * std::abs(DotProduct3D(orientedBox.m_iBasisNormal, plane.m_normal)) +
+		orientedBox.m_halfDimensions.y * std::abs(DotProduct3D(orientedBox.m_jBasisNormal, plane.m_normal)) +
+		orientedBox.m_halfDimensions.z * std::abs(DotProduct3D(orientedBox.m_kBasisNormal, plane.m_normal));
+
+	float distanceToCenter = plane.GetDistanceToPoint(orientedBox.m_center);
+
+	return std::abs(distanceToCenter) <= projectedRadius;
+}
+
+//-----------------------------------------------------------------------------------------------
 bool IsPointInsideDisc2D(Vec2 const& point, Vec2 const& disCenter, float discRadius) {
 	return GetDistanceSquared2D(point, disCenter) < discRadius*discRadius;
 }
@@ -519,6 +559,33 @@ bool IsPointInsideCylinderZ3D(Vec3 const& point, Vec2 const& cylinderCenterXY, f
 		return false;
 	}
 	return IsPointInsideDisc2D(Vec2(point.x, point.y), cylinderCenterXY, cylinderRadius);
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInsideOBB3D(Vec3 const& point, OBB3 const& orientedBox) {
+	Vec3 displacement = point - orientedBox.m_center;
+
+	float localX = DotProduct3D(displacement, orientedBox.m_iBasisNormal);
+	if (localX > orientedBox.m_halfDimensions.x || localX < -orientedBox.m_halfDimensions.x) {
+		return false;
+	}
+
+	float localY = DotProduct3D(displacement, orientedBox.m_jBasisNormal);
+	if (localY > orientedBox.m_halfDimensions.y || localY < -orientedBox.m_halfDimensions.y) {
+		return false;
+	}
+
+	float localZ = DotProduct3D(displacement, orientedBox.m_kBasisNormal);
+	if (localZ > orientedBox.m_halfDimensions.z || localZ < -orientedBox.m_halfDimensions.z) {
+		return false;
+	}
+
+	return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool IsPointInFrontOfPlane3D(Vec3 const& point, Plane3 const& plane) {
+	return plane.GetDistanceToPoint(point) > 0.f;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -640,6 +707,40 @@ Vec3 GetNearestPointOnCylinderZ3D(Vec3 const& referencePos, Vec2 const& cylinder
 	float nearestY = cylinderCenterXY.y + dy * scale;
 
 	return Vec3(nearestX, nearestY, nearestZ);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 GetNearestPointOnOBB3D(Vec3 const& referencePos, OBB3 const& orientedBox) {
+	Vec3 displacement = referencePos - orientedBox.m_center;
+
+	float localX = DotProduct3D(displacement, orientedBox.m_iBasisNormal);
+	float localY = DotProduct3D(displacement, orientedBox.m_jBasisNormal);
+	float localZ = DotProduct3D(displacement, orientedBox.m_kBasisNormal);
+
+	float minX = -orientedBox.m_halfDimensions.x;
+	float maxX = orientedBox.m_halfDimensions.x;
+	float clampedX = localX < minX ? minX : (localX > maxX ? maxX : localX);
+
+	float minY = -orientedBox.m_halfDimensions.y;
+	float maxY = orientedBox.m_halfDimensions.y;
+	float clampedY = localY < minY ? minY : (localY > maxY ? maxY : localY);
+
+	float minZ = -orientedBox.m_halfDimensions.z;
+	float maxZ = orientedBox.m_halfDimensions.z;
+	float clampedZ = localZ < minZ ? minZ : (localZ > maxZ ? maxZ : localZ);
+
+	Vec3 nearestPoint = orientedBox.m_center;
+	nearestPoint += orientedBox.m_iBasisNormal * clampedX;
+	nearestPoint += orientedBox.m_jBasisNormal * clampedY;
+	nearestPoint += orientedBox.m_kBasisNormal * clampedZ;
+
+	return nearestPoint;
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 GetNearestPointOnPlane3D(Vec3 const& referencePos, Plane3 const& plane) {
+	float distanceToPlane = DotProduct3D(plane.m_normal, referencePos) - plane.m_distance;
+	return referencePos - plane.m_normal * distanceToPlane;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1550,6 +1651,117 @@ RaycastResult3D RaycastVsCylinderZ3D(Vec3 startPos, Vec3 fwdNormal, float maxDis
 
 	return result;
 }
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D RaycastVsOBB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, OBB3 const& orientedBox) {
+	RaycastResult3D result;
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	Vec3 offset = startPos - orientedBox.m_center;
+
+	float localStartX = DotProduct3D(offset, orientedBox.m_iBasisNormal);
+	float localStartY = DotProduct3D(offset, orientedBox.m_jBasisNormal);
+	float localStartZ = DotProduct3D(offset, orientedBox.m_kBasisNormal);
+
+	float localDirX = DotProduct3D(fwdNormal, orientedBox.m_iBasisNormal);
+	float localDirY = DotProduct3D(fwdNormal, orientedBox.m_jBasisNormal);
+	float localDirZ = DotProduct3D(fwdNormal, orientedBox.m_kBasisNormal);
+
+	float invDirX = 1.0f / localDirX;
+	float invDirY = 1.0f / localDirY;
+	float invDirZ = 1.0f / localDirZ;
+
+	float hx = orientedBox.m_halfDimensions.x;
+	float tx1 = (-hx - localStartX) * invDirX;
+	float tx2 = (hx - localStartX) * invDirX;
+	float tMin = tx1 < tx2 ? tx1 : tx2;
+	float tMax = tx1 < tx2 ? tx2 : tx1;
+
+	float hy = orientedBox.m_halfDimensions.y;
+	float ty1 = (-hy - localStartY) * invDirY;
+	float ty2 = (hy - localStartY) * invDirY;
+	float tyMin = ty1 < ty2 ? ty1 : ty2;
+	float tyMax = ty1 < ty2 ? ty2 : ty1;
+
+	tMin = tMin > tyMin ? tMin : tyMin;
+	tMax = tMax < tyMax ? tMax : tyMax;
+
+	if (tMin > tMax) {
+		return result;
+	}
+
+	float hz = orientedBox.m_halfDimensions.z;
+	float tz1 = (-hz - localStartZ) * invDirZ;
+	float tz2 = (hz - localStartZ) * invDirZ;
+	float tzMin = tz1 < tz2 ? tz1 : tz2;
+	float tzMax = tz1 < tz2 ? tz2 : tz1;
+
+	tMin = tMin > tzMin ? tMin : tzMin;
+	tMax = tMax < tzMax ? tMax : tzMax;
+
+	if (tMin > tMax || tMax < 0.f || tMin > maxDist) {
+		return result;
+	}
+
+	if (tMin < 0.f) {
+		result.m_didImpact = true;
+		result.m_impactDist = 0.f;
+		result.m_impactPos = startPos;
+		result.m_impactNormal = -fwdNormal;
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = tMin;
+	result.m_impactPos = startPos + (fwdNormal * tMin);
+
+	if (tMin == tx1)      result.m_impactNormal = -orientedBox.m_iBasisNormal;
+	else if (tMin == tx2) result.m_impactNormal = orientedBox.m_iBasisNormal;
+	else if (tMin == ty1) result.m_impactNormal = -orientedBox.m_jBasisNormal;
+	else if (tMin == ty2) result.m_impactNormal = orientedBox.m_jBasisNormal;
+	else if (tMin == tz1) result.m_impactNormal = -orientedBox.m_kBasisNormal;
+	else                  result.m_impactNormal = orientedBox.m_kBasisNormal;
+
+	return result;
+}
+
+//-----------------------------------------------------------------------------------------------
+RaycastResult3D RaycastVsPlane3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Plane3 const& plane) {
+	RaycastResult3D result;
+	result.m_rayStartPos = startPos;
+	result.m_rayFwdNormal = fwdNormal;
+	result.m_rayMaxLength = maxDist;
+
+	float fwdDotNormal = DotProduct3D(fwdNormal, plane.m_normal);
+
+	if (fwdDotNormal > -1e-6f && fwdDotNormal < 1e-6f) {
+		return result;
+	}
+
+	float startDist = plane.GetDistanceToPoint(startPos);
+
+	float t = -startDist / fwdDotNormal;
+
+	if (t < 0.f || t > maxDist) {
+		return result;
+	}
+
+	result.m_didImpact = true;
+	result.m_impactDist = t;
+	result.m_impactPos = startPos + (fwdNormal * t);
+
+	if (fwdDotNormal < 0.f) {
+		result.m_impactNormal = plane.m_normal;
+	}
+	else {
+		result.m_impactNormal = plane.m_normal * -1.f;
+	}
+
+	return result;
+}
+
 //-----------------------------------------------------------------------------------------------
 float ComputeCubicBezier1D(float A, float B, float C, float D, float t) {
 	float oneMinusT = 1.f - t;

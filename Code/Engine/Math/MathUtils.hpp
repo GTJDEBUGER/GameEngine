@@ -11,6 +11,8 @@ struct Vertex;
 struct AABB2;
 struct AABB3;
 struct OBB2;
+struct OBB3;
+struct Plane3;
 struct Capsule2;
 struct Triangle2;
 struct LineSegment2;
@@ -108,6 +110,10 @@ bool DoZCylinderOverlap3D(Vec2 const& cylinder1CenterXY, float cylinder1Radius, 
 bool DoSphereAndAABBOverlap3D(Vec3 const& sphereCenter, float sphereRadius, AABB3 const& aabb);
 bool DoZCylinderAndAABBOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, AABB3 const& aabb);
 bool DoZCylinderAndSphereOverlap3D(Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ, Vec3 const& sphereCenter, float sphereRadius);
+bool DoSphereAndOBBOverlap3D(Vec3 const& sphereCenter, float sphereRadius, OBB3 const& orientedBox);
+bool DoSphereAndPlaneOverlap3D(Vec3 const& sphereCenter, float sphereRadius, Plane3 const& plane);
+bool DoAABBAndPlaneOverlap3D(AABB3 const& aabb, Plane3 const& plane);
+bool DoOBBAndPlaneOverlap3D(OBB3 const& orientedBox, Plane3 const& plane);
 
 bool IsPointInsideDisc2D(Vec2 const& point, Vec2 const& disCenter, float discRadius);
 bool IsPointInsideAABB2D(Vec2 const& point, AABB2 const& alignedBox);
@@ -119,6 +125,8 @@ bool IsPointInsideDirectedSector2D(Vec2 const& point, Vec2 const& sectorTip, Vec
 bool IsPointInsideAABB3D(Vec3 const& point, AABB3 const& alignedBox);
 bool IsPointInsideSphere3D(Vec3 const& point, Vec3 const& sphereCenter, float sphereRadius);
 bool IsPointInsideCylinderZ3D(Vec3 const& point, Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
+bool IsPointInsideOBB3D(Vec3 const& point, OBB3 const& orientedBox);
+bool IsPointInFrontOfPlane3D(Vec3 const& point, Plane3 const& plane);
 
 Vec2 GetNearestPointOnDisc2D(Vec2 const& referencePos, Vec2 const& discCenter, float discRadius);
 Vec2 GetNearestPointOnAABB2D(Vec2 const& referencePos, AABB2 const& alignedBox);
@@ -130,6 +138,8 @@ Vec2 GetNearestPointOnTriangle2D(Vec2 const& referencePos, Triangle2 const& tria
 Vec3 GetNearestPointOnAABB3D(Vec3 const& referencePos, AABB3 const& alignedBox);
 Vec3 GetNearestPointOnSphere3D(Vec3 const& referencePos, Vec3 const& sphereCenter, float sphereRadius);
 Vec3 GetNearestPointOnCylinderZ3D(Vec3 const& referencePos, Vec2 const& cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
+Vec3 GetNearestPointOnOBB3D(Vec3 const& referencePos, OBB3 const& orientedBox);
+Vec3 GetNearestPointOnPlane3D(Vec3 const& referencePos, Plane3 const& plane);
 
 bool PushDiscOutOfFixedPoint2D(Vec2& mobileDiscCenter, float discCenter, Vec2 const& fixedPoint);
 bool PushDiscOutOfFixedDisc2D(Vec2& mobileDiscCenter, float discRadius, Vec2 const& fixedDiscCenter, float fixedDiscRadius);
@@ -153,6 +163,8 @@ RaycastResult2D RaycastVsAABB2D(Vec2 startPos, Vec2 fwdNormal, float maxDist, AA
 RaycastResult3D RaycastVsAABB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, AABB3 const& aabb);
 RaycastResult3D RaycastVsSphere3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Vec3 sphereCenter, float sphereRadius);
 RaycastResult3D RaycastVsCylinderZ3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Vec2 cylinderCenterXY, float cylinderRadius, FloatRange cylinderMinMaxZ);
+RaycastResult3D RaycastVsOBB3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, OBB3 const& orientedBox);
+RaycastResult3D RaycastVsPlane3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, Plane3 const& plane);
 
 //-----------------------------------------------------------------------------------------------
 void TransformPosition2D(Vec2& posToTransform, float uniformScale, float rotationDegrees, Vec2 const& translation);

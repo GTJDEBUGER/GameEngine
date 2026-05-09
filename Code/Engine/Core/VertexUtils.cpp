@@ -7,6 +7,8 @@
 #include "Engine/Math/Capsule2.hpp"
 #include "Engine/Math/Triangle2.hpp"
 #include "Engine/Math/AABB3.hpp"
+#include "Engine/Math/OBB3.hpp"
+#include "Engine/Math/Plane3.hpp"
 #include "Engine/Math/Mat44.hpp"
 #include <math.h>
 
@@ -605,6 +607,93 @@ void AddVertexForWireframeAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds
 		color,
 		UVs
 	);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForOBB3D(std::vector<Vertex>& verts, OBB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 i = bounds.m_iBasisNormal * bounds.m_halfDimensions.x;
+	Vec3 j = bounds.m_jBasisNormal * bounds.m_halfDimensions.y;
+	Vec3 k = bounds.m_kBasisNormal * bounds.m_halfDimensions.z;
+	Vec3 c = bounds.m_center;
+
+	Vec3 nXnYnZ = c - i - j - k;
+	Vec3 nXnYpZ = c - i - j + k;
+	Vec3 nXpYnZ = c - i + j - k;
+	Vec3 nXpYpZ = c - i + j + k;
+
+	Vec3 pXnYnZ = c + i - j - k;
+	Vec3 pXnYpZ = c + i - j + k;
+	Vec3 pXpYnZ = c + i + j - k;
+	Vec3 pXpYpZ = c + i + j + k;
+
+	AddVertexForQuad3D(verts, pXnYnZ, pXpYnZ, pXpYpZ, pXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXpYnZ, nXnYnZ, nXnYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, pXpYnZ, nXpYnZ, nXpYpZ, pXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXnYnZ, pXnYnZ, pXnYpZ, nXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXnYpZ, pXnYpZ, pXpYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXpYnZ, pXpYnZ, pXnYnZ, nXnYnZ, color, UVs);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframeOBB3D(std::vector<Vertex>& verts, OBB3 const& bounds, float thickness, Rgba8 const& color, AABB2 const& UVs) {
+	float t = thickness * 0.5f;
+	Vec3 h = bounds.m_halfDimensions;
+	Vec3 c = bounds.m_center;
+	Vec3 i = bounds.m_iBasisNormal;
+	Vec3 j = bounds.m_jBasisNormal;
+	Vec3 k = bounds.m_kBasisNormal;
+
+	Vec3 hX = Vec3(h.x + t, t, t);
+	AddVertexForOBB3D(verts, OBB3(c - j * h.y - k * h.z, i, j, hX), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c - j * h.y + k * h.z, i, j, hX), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c + j * h.y - k * h.z, i, j, hX), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c + j * h.y + k * h.z, i, j, hX), color, UVs);
+
+	Vec3 hY = Vec3(t, h.y + t, t);
+	AddVertexForOBB3D(verts, OBB3(c - i * h.x - k * h.z, i, j, hY), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c - i * h.x + k * h.z, i, j, hY), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c + i * h.x - k * h.z, i, j, hY), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c + i * h.x + k * h.z, i, j, hY), color, UVs);
+
+	Vec3 hZ = Vec3(t, t, h.z + t);
+	AddVertexForOBB3D(verts, OBB3(c - i * h.x - j * h.y, i, j, hZ), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c - i * h.x + j * h.y, i, j, hZ), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c + i * h.x - j * h.y, i, j, hZ), color, UVs);
+	AddVertexForOBB3D(verts, OBB3(c + i * h.x + j * h.y, i, j, hZ), color, UVs);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForWireframePlane3D(std::vector<Vertex>& verts, Plane3 const& plane, unsigned int xNum, unsigned int yNum, float gridSize, float thickness, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 normal = plane.m_normal;
+
+	Vec3 center = normal * plane.m_distance;
+
+	Vec3 worldUp = (std::abs(normal.z) < 0.999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 iBasis = CrossProduct3D(worldUp, normal).GetNormalized();
+	Vec3 jBasis = CrossProduct3D(normal, iBasis).GetNormalized();
+
+	float startX = -static_cast<float>(xNum) * gridSize * 0.5f;
+	float startY = -static_cast<float>(yNum) * gridSize * 0.5f;
+
+	float lengthX = static_cast<float>(xNum) * gridSize;
+	float lengthY = static_cast<float>(yNum) * gridSize;
+	float t = thickness * 0.5f;
+
+	for (unsigned int x = 0; x <= xNum; ++x) {
+		float currentX = startX + static_cast<float>(x) * gridSize;
+		Vec3 lineCenter = center + iBasis * currentX;
+
+		OBB3 lineBox(lineCenter, iBasis, jBasis, Vec3(t, lengthY * 0.5f + t, t));
+		AddVertexForOBB3D(verts, lineBox, color, UVs);
+	}
+
+	for (unsigned int y = 0; y <= yNum; ++y) {
+		float currentY = startY + static_cast<float>(y) * gridSize;
+		Vec3 lineCenter = center + jBasis * currentY;
+
+		OBB3 lineBox(lineCenter, iBasis, jBasis, Vec3(lengthX * 0.5f + t, t, t));
+		AddVertexForOBB3D(verts, lineBox, color, UVs);
+	}
 }
 
 //----------------------------------------------------------------------------------------------
