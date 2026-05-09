@@ -56,6 +56,7 @@ enum class BillboardType {
 double GetClamped(double value, double minValue, double maxValue);
 float GetClamped(float value, float minValue, float maxValue);
 int GetClamped(int value, int minValue, int maxValue);
+Vec3 GetClamped(Vec3 const& value, float minValue, float maxValue);
 float GetClampedZeroToOne(float value);
 float Interpolate(float start, float end, float fractionTowardEnd);
 Rgba8 Interpolate(Rgba8 start, Rgba8 end, float fractionTowardEnd);
@@ -163,7 +164,6 @@ Vec3 TransformVectorToLocalSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis
 Vec3 TransformVectorToWorldSpace3D(Vec3 const& vectorToSplit, Vec3 const& iBasis, Vec3 const& jBasis, Vec3 const& kBasis);
 
 Mat44 GetBillboardTransform(BillboardType billboardType, Mat44 const& targetTransform, Vec3 const& billboardPosition, Vec2 const& billboardScale = Vec2(1.f,1.f));
-
 //-----------------------------------------------------------------------------------------------
 float ComputeCubicBezier1D(float A, float B, float C, float D, float t);
 float ComputeQuinticBezier1D(float A, float B, float C, float D, float E, float F, float t);

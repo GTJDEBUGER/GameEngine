@@ -1,0 +1,35 @@
+#pragma once
+#include "Engine/Math/Vec3.hpp"
+
+//-----------------------------------------------------------------------------------------------
+struct IntVec3 {
+public:
+	int x = 0;
+	int y = 0;
+	int z = 0;
+
+public:
+	~IntVec3() {};
+	IntVec3() {};
+	IntVec3(const IntVec3& copyFrom);
+	explicit IntVec3(int initialX, int initialY, int initialZ);
+
+	float           GetLength() const;
+	int             GetTaxicabLength() const;
+	int             GetLengthSquared() const;
+	Vec3 const      GetVec3() const;
+
+	void            SetFromText(char const* text);
+
+	// Operators (const)
+	bool		    operator==(IntVec3 const& compare) const;
+	bool		    operator!=(IntVec3 const& compare) const;
+	IntVec3 const	operator+(IntVec3 const& vecToAdd) const;
+	IntVec3 const	operator-(IntVec3 const& vecToSubtract) const;
+	IntVec3 const	operator-() const;
+
+	// Operators (self-mutating / non-const)
+	void		    operator+=(IntVec3 const& vecToAdd);
+	void		    operator-=(IntVec3 const& vecToSubtract);
+	void		    operator=(const IntVec3& copyFrom);
+};

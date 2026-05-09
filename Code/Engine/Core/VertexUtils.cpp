@@ -341,6 +341,114 @@ void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int
 }
 
 //----------------------------------------------------------------------------------------------
+void AddVertexForGrid3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexs, unsigned int xNum, unsigned int yNum, float gridSize, Rgba8 const& color, AABB2 const& UVs) {
+	if (xNum == 0 || yNum == 0) return;
+
+	unsigned int startVertexIndex = static_cast<unsigned int>(verts.size());
+
+	Vec3 normal(0.f, 0.f, 1.f);
+	Vec3 tangent(1.f, 0.f, 0.f);
+	Vec3 bitangent(0.f, 1.f, 0.f);
+
+	float startX = -static_cast<float>(xNum) * gridSize * 0.5f;
+	float startY = -static_cast<float>(yNum) * gridSize * 0.5f;
+
+	for (unsigned int y = 0; y <= yNum; ++y) {
+		for (unsigned int x = 0; x <= xNum; ++x) {
+			float posX = startX + static_cast<float>(x) * gridSize;
+			float posY = startY + static_cast<float>(y) * gridSize;
+			Vec3 position(posX, posY, 0.f);
+
+			float u = UVs.m_mins.x + (static_cast<float>(x) / static_cast<float>(xNum)) * (UVs.m_maxs.x - UVs.m_mins.x);
+			float v = UVs.m_mins.y + (static_cast<float>(y) / static_cast<float>(yNum)) * (UVs.m_maxs.y - UVs.m_mins.y);
+
+			verts.push_back(Vertex_TBN(position, color, Vec2(u, v), tangent, bitangent, normal));
+		}
+	}
+
+	for (unsigned int y = 0; y < yNum; ++y) {
+		for (unsigned int x = 0; x < xNum; ++x) {
+			unsigned int bottomLeft = startVertexIndex + y * (xNum + 1) + x;
+			unsigned int bottomRight = bottomLeft + 1;
+			unsigned int topLeft = startVertexIndex + (y + 1) * (xNum + 1) + x;
+			unsigned int topRight = topLeft + 1;
+
+			indexs.push_back(bottomLeft);
+			indexs.push_back(topRight);
+			indexs.push_back(bottomRight);
+
+			indexs.push_back(bottomLeft);
+			indexs.push_back(topLeft);
+			indexs.push_back(topRight);
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForRadialGrid3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes,
+	unsigned int numRings, unsigned int numSlices, float maxRadius, float densityPower,
+	Rgba8 const& color, AABB2 const& UVs)
+{
+	if (numRings == 0 || numSlices == 0) return;
+
+	unsigned int startIndex = static_cast<unsigned int>(verts.size());
+
+	Vec3 normal(0.f, 0.f, 1.f);
+	Vec3 tangent(1.f, 0.f, 0.f);
+	Vec3 bitangent(0.f, 1.f, 0.f);
+
+	verts.push_back(Vertex_TBN(Vec3(), color, Vec2(0.5f, 0.5f), tangent, bitangent, normal));
+
+	for (unsigned int ring = 1; ring <= numRings; ++ring) {
+		float t = static_cast<float>(ring) / static_cast<float>(numRings);
+		float r = powf(t, densityPower) * maxRadius;
+
+		for (unsigned int slice = 0; slice < numSlices; ++slice) {
+			float theta = static_cast<float>(slice) * (360.f / static_cast<float>(numSlices));
+
+			float cosT = CosDegrees(theta);
+			float sinT = SinDegrees(theta);
+
+			Vec3 pos(r * cosT, r * sinT, 0.f);
+
+			float u = RangeMap(pos.x, -maxRadius, maxRadius, UVs.m_mins.x, UVs.m_maxs.x);
+			float v = RangeMap(pos.y, -maxRadius, maxRadius, UVs.m_mins.y, UVs.m_maxs.y);
+
+			verts.push_back(Vertex_TBN(pos, color, Vec2(u, v), tangent, bitangent, normal));
+		}
+	}
+
+	for (unsigned int slice = 0; slice < numSlices; ++slice) {
+		unsigned int nextSlice = (slice + 1) % numSlices;
+		indexes.push_back(startIndex + 0);
+		indexes.push_back(startIndex + 1 + nextSlice);
+		indexes.push_back(startIndex + 1 + slice);
+	}
+
+	for (unsigned int ring = 0; ring < numRings - 1; ++ring) {
+		unsigned int currentRingStart = startIndex + 1 + ring * numSlices;
+		unsigned int nextRingStart = currentRingStart + numSlices;
+
+		for (unsigned int slice = 0; slice < numSlices; ++slice) {
+			unsigned int nextSlice = (slice + 1) % numSlices;
+
+			unsigned int bl = currentRingStart + slice;
+			unsigned int br = currentRingStart + nextSlice;
+			unsigned int tl = nextRingStart + slice;
+			unsigned int tr = nextRingStart + nextSlice;
+
+			indexes.push_back(bl);
+			indexes.push_back(tr);
+			indexes.push_back(br);
+
+			indexes.push_back(bl);
+			indexes.push_back(tl);
+			indexes.push_back(tr);
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------
 void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
 	Vec3 nXnYnZ = bounds.m_mins;
 	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);

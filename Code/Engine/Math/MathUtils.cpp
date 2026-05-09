@@ -50,6 +50,24 @@ int GetClamped(int value, int minValue, int maxValue) {
 	}
 }
 
+Vec3 GetClamped(Vec3 const& value, float minValue, float maxValue) {
+	float length = value.GetLength();
+	if (length == 0) {
+		return value;
+	}
+
+	if (length <= maxValue && length >= minValue) {
+		return value;
+	}
+	else if (length > maxValue) {
+		return value / length * maxValue;
+	}
+	else {
+		return value / length * minValue;
+	}
+
+}
+
 //-----------------------------------------------------------------------------------------------
 float GetClampedZeroToOne(float value) {
 	return GetClamped(value, 0.f, 1.f);

@@ -42,6 +42,11 @@ void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, Vec3 const& bottomLeft, 
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForQuad3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexs, Vec3 const& bottomLeft, Vec3 const& bottomRight, Vec3 const& topRight, Vec3 const& topLeft,
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
+void AddVertexForGrid3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexs, unsigned int xNum, unsigned int yNum, float gridSize,
+	                    Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
+void AddVertexForRadialGrid3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes,
+						unsigned int numRings, unsigned int numSlices, float maxRadius, float densityPower = 2.0f,
+						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, 
 						Rgba8 const& color = Rgba8::WHITE, AABB2 const& UVs = AABB2::ZERO_TO_ONE);
 void AddVertexForWireframeAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, float thickness = 0.1f,

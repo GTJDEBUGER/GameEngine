@@ -47,6 +47,8 @@ public:
 
 	Mat44 GetRendererToClipTransform() const;
 
+	Mat44 GetClipToWorldTransform() const;
+
 	Mat44 GetOrthoMat() const;
 	Mat44 GetOrthoInversMat() const;
 	Mat44 GetPerspMat() const;

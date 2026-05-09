@@ -15,6 +15,7 @@ struct Vertex;
 struct Vertex_TBN;
 struct Vec2;
 struct IntVec2;
+struct IntVec3;
 struct AABB2;
 struct ID3D11RasterizerState;
 struct ID3D11RenderTargetView;
@@ -30,6 +31,7 @@ struct ID3D11Texture2D;
 struct ID3D11ShaderResourceView;
 class Camera;
 class Texture;
+class Texture3D;
 class BitmapFont;
 class Shader;
 class VertexBuffer;
@@ -42,8 +44,21 @@ class Image;
 struct GameConstants
 {
 	float GameRunTime;
-	float GridUVSize;
-	float padding[6]; //slot size have to be multiple of 16 bytes	
+	float IsStencilPass;
+
+	float WeatherCoverage;			// currentCoverage (Sunny 0.45, Storm 0.2)
+	float WeatherDensity;			// Density6.0 (Sunny 6.0, Storm 12.0)
+	float WeatherAbsorption;		// PrimaryLightDecay 2.0 (Sunny 2.0, Storm 5.0)
+	float WeatherDarkness;			// AO 0.4 (Sunny 0.4, Storm 0.1)
+	float WeatherCloudMinHeight;	// cloudMinHeight (Sunny 5000.0, Storm 3000.0)
+	float WeatherCloudMaxHeight;	// cloudMaxHeight (Sunny 15000.0, Storm 20000.0)
+
+	Vec2  StormCenter;          // XY
+	float StormRadius;          // Radius (15000.0)
+	float StormTwistStrength;   // Intensity (3.0 - 6.0)
+	float StormFunnelDepth;     // Deep (4000.0)
+	float StormEyeRadius;       // EyeRadius (3000.0)
+	float padding[2];
 };
 static const int gameConstantsSlot = 0;
 
@@ -81,7 +96,11 @@ struct CameraConstants
 	Mat44 CameraToRendererTransform;
 	Mat44 RendererToClipTransform;
 	Vec3 CameraWorldPosition;
-	float padding; //slot size have to be multiple of 16 bytes
+	float padding;
+	Vec4 ViewportBoundsUV;
+	float CameraNear;
+	float CameraFar;
+	float padding2[2];
 };
 static const int cameraConstantsSlot = 2;
 
@@ -105,11 +124,7 @@ struct PostProcessingConstants
 
 	//For SSGI
 	Vec2 ScreenResolution;
-	float CameraNear;
-	float CameraFar;
-
-	//For View Port Correction
-	Vec4 ViewportBoundsUV;
+	float padding[2]; //slot size have to be multiple of 16 bytes
 
 	//For Screen Vignette
 	float VignetteColor[4];
@@ -119,6 +134,30 @@ struct PostProcessingConstants
 	float VignettePixelized;
 };
 static const int postProcessingConstantsSlot = 4;
+
+static const unsigned int MAX_WAVES = 16;
+static const unsigned int MAX_SPIRALS = 16;
+struct WaveConstants
+{
+	// x = d.x * k
+	// y = d.y * k
+	// z = angular speed
+	// w = phaseOffset 
+	float Waves_DirK_Speed_Phase[MAX_WAVES][4];
+
+	// x = steepness
+	// y = amplitude
+	// z = d.x (original X)
+	// w = d.y (original Y)
+	float Waves_Steep_A_Dx_Dy[MAX_WAVES][4];
+
+	// x = center.x
+	// y = center.y
+	// z = radius
+	// w = intensity
+	float Spirals_Center_Radius_Intensity[MAX_SPIRALS][4];
+};
+static const int waveConstantsSlot = 5;
 
 struct RendererConfig {
 	bool m_isEnabled = true;
@@ -130,6 +169,7 @@ enum class BlendMode {
 	OPAQUE,
 	ALPHA,
 	ADDITIVE,
+	COLOR_DISABLE,
 	COUNT
 };
 
@@ -146,8 +186,11 @@ enum class SamplerMode {
 enum class RasterizerMode {
 	SOLID_CULL_NONE,
 	SOLID_CULL_BACK,
+	SOLID_CULL_FRONT,
 	WIREFRAME_CULL_NONE,
 	WIREFRAME_CULL_BACK,
+	SOLID_CULL_FRONT_ZFAIL,
+	SOLID_CULL_BACK_ZFAIL,
 	COUNT
 };
 
@@ -156,6 +199,8 @@ enum class DepthMode {
 	READ_ONLY_ALWAYS,
 	READ_ONLY_LESS_EQUAL,
 	READ_WRITE_LESS_EQUAL,
+	Z_FAIL_INCREMENT,
+	Z_FAIL_DECREMENT,
 	COUNT
 };
 
@@ -170,7 +215,7 @@ enum class TextureSlot {
 	NORMAL_ORIGINALSCREEN,
 	AO_SCREENDEPTH,
 	PARALLAX_SCREENNORMAL,
-	ROUGHNESS,
+	ROUGHNESS_SCREENDEPTHSTENCIL,
 	METALLIC,
 	SHADOWMAP,
 	EMISSIVE,
@@ -221,6 +266,8 @@ public:
 	Texture* CreateTextureFromImage(Image const& image);
 	Texture* CreateTextureFromFile(char const* imageFilePath);
 	void BindTexture(Texture* texture, TextureSlot slot = TextureSlot::DIFFUSE_SCREEN);
+	Texture3D* CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data);
+	void BindTexture3D(Texture3D* texture, TextureSlot slot = TextureSlot::DIFFUSE_SCREEN);
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
@@ -259,7 +306,21 @@ public:
 		const Rgba8& modelColor = Rgba8::WHITE
 	);
 
-	void SetGameConstants(float gameRunTime);
+	void SetGameConstants(
+		float gameRunTime, 
+		float isStencilPass = 0.f,
+		float weatherCoverage = 0.45f,
+		float weatherDensity = 6.f,
+		float weatherAbsorption = 2.f,
+		float weatherDarkness = 0.4f,
+		float weatherCloudMinHeight = 5000.f,
+		float weatherCloudMaxHeight = 15000.f,
+		const Vec2& stormCenter = Vec2(0.f, 0.f),
+		float stormRadius = 15000.f,
+		float stormTwistStrength = 3.f,
+		float stormFunnelDepth = 4000.f,
+		float stormEyeRadius = 3000.f
+	);
 	void SetLightConstants(
 		const Vec3& sunDirection = Vec3(0.f, 0.f, -1.f),
 		float sunIntensity = 0.85f,
@@ -279,9 +340,6 @@ public:
 		float ssaoBias = 0.f,
 
 		const Vec2& screenResolution = Vec2(1600, 800),
-		float cameraNear = 0.1f,
-		float cameraFar = 1000.f,
-		const Vec4& viewportBoundsUV = Vec4(0.f, 0.f, 1.f, 1.f),
 
 		Rgba8 const& vignetteColor = Rgba8::BLACK,
 		float vignetteIntensity = 0.f,
@@ -289,7 +347,17 @@ public:
 		float vignetteRoundness = 1.f,
 		float vignettePixelized = 0.f
 	);
+	void SetWaveConstants(
+		unsigned int numWaves = 0,
+		const Vec4* dirK_Speed_Phase = nullptr,
+		const Vec4* steepness_A_Dx_Dy = nullptr,
+		unsigned int numSpirals = 0,
+		const Vec4* spirals_Center_Radius_Intensity = nullptr
+	);
 
+	void ResolveCurScene(AABB2 const& viewport);
+	void BindResolvedSceneTextures(TextureSlot colorSlot, TextureSlot normalSlot, TextureSlot depthSlot);
+	void UnbindResolvedSceneTextures(TextureSlot colorSlot, TextureSlot normalSlot, TextureSlot depthSlot);
 	void ResolveSceneToPostProcessing(AABB2 const& viewport);
 	void ResolveSceneToBackBuffer();
 	void CopyCurPPResultToOriginal();
@@ -300,6 +368,7 @@ public:
 public:
 	RendererConfig m_config;
 	std::vector<Texture*> m_loadedTextures;
+	std::vector<Texture3D*> m_loadedTexture3Ds;
 	std::vector<BitmapFont*> m_loadedFonts;
 	VertexBuffer* m_screenQuadVBO = nullptr;
 	VertexBuffer* m_immediateUnlitVBO = nullptr;
@@ -311,6 +380,7 @@ public:
 	ConstantBuffer* m_cameraCBO = nullptr;
 	ConstantBuffer* m_modelCBO = nullptr;
 	ConstantBuffer* m_postProcessingCBO = nullptr;
+	ConstantBuffer* m_waveCBO = nullptr;
 
 protected:
 	ID3D11RenderTargetView* m_renderTargetView = nullptr;
@@ -345,6 +415,7 @@ protected:
 	ID3D11Texture2D* m_depthStencilTexture                                  = nullptr;
 	ID3D11DepthStencilView* m_depthStencilDSV                               = nullptr;
 	ID3D11ShaderResourceView* m_depthStencilSRV                             = nullptr;
+	ID3D11ShaderResourceView* m_writableDepthStencilSRV                     = nullptr;
 	ID3D11Texture2D* m_resolvedDepthTexture                                 = nullptr;
 	ID3D11RenderTargetView* m_resolvedDepthRTV                              = nullptr;
 	ID3D11ShaderResourceView* m_resolvedDepthSRV                            = nullptr;

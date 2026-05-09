@@ -208,6 +208,19 @@ Mat44 Camera::GetRendererToClipTransform() const {
 }
 
 //---------------------------------------------------------------------------------
+Mat44 Camera::GetClipToWorldTransform() const {
+	Mat44 clipToWorld = GetCameraToWorldTransform();
+
+	Mat44 rendererToCamera = m_cameraToRendererTransform.GetOrthonormalInverse();
+	clipToWorld.Append(rendererToCamera);
+
+	Mat44 invProj = GetInverseProjectionMat();
+	clipToWorld.Append(invProj);
+
+	return clipToWorld;
+}
+
+//---------------------------------------------------------------------------------
 Mat44 Camera::GetOrthoMat() const {
 	return Mat44::MakeOrthoProjection(
 		m_orthoBottomLeft.x,

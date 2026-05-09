@@ -1,4 +1,5 @@
 #include "Engine/Audio/AudioSystem.hpp"
+#include "Engine/Math/MathUtils.hpp"
 #include "Game/EngineBuildPreferences.hpp"
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Core/StringUtils.hpp"
@@ -59,6 +60,19 @@ void AudioSystem::Startup()
 
 	result = m_fmodSystem->init(512, FMOD_INIT_NORMAL, nullptr);
 	ValidateResult(result);
+
+	result = m_fmodSystem->getMasterChannelGroup(&m_masterChannelGroup);
+	ValidateResult(result);
+
+	m_fmodSystem->createDSPByType(FMOD_DSP_TYPE_LOWPASS, &m_styleDSPs[(int)GlobalAudioStyle::UNDERWATER]);
+	m_styleDSPs[(int)GlobalAudioStyle::UNDERWATER]->setParameterFloat(FMOD_DSP_LOWPASS_CUTOFF, 1200.0f);
+
+	for (int i = 0; i < (int)GlobalAudioStyle::COUNT; ++i) {
+		if (m_styleDSPs[i]) {
+			m_masterChannelGroup->addDSP(0, m_styleDSPs[i]);
+			m_styleDSPs[i]->setBypass(true);
+		}
+	}
 }
 
 
@@ -142,7 +156,7 @@ SoundPlaybackID AudioSystem::StartSound(SoundID soundID, bool isLooped, float vo
 }
 
 //-----------------------------------------------------------------------------------------------
-SoundPlaybackID AudioSystem::StartSoundAt(SoundID soundID, Vec3 const& position, bool isLooped, float volume, float balance, float speed, bool isPaused)
+SoundPlaybackID AudioSystem::StartSoundAt(SoundID soundID, Vec3 const& position, bool isLooped, float volume, float balance, float speed, bool isPaused, float minDistance, float maxDistanced)
 {
 	size_t numSounds = m_registeredSounds.size();
 	if (soundID < 0 || soundID >= numSounds) return MISSING_SOUND_ID;
@@ -159,6 +173,10 @@ SoundPlaybackID AudioSystem::StartSoundAt(SoundID soundID, Vec3 const& position,
 		unsigned int playbackMode = isLooped ? FMOD_LOOP_NORMAL : FMOD_LOOP_OFF;
 		float frequency;
 
+		if (!m_is3DAudioEnabled) {
+			playbackMode |= FMOD_2D;
+		}
+
 		channelAssignedToSound->setMode(playbackMode);
 		channelAssignedToSound->getFrequency(&frequency);
 		channelAssignedToSound->setFrequency(frequency * speed);
@@ -169,7 +187,7 @@ SoundPlaybackID AudioSystem::StartSoundAt(SoundID soundID, Vec3 const& position,
 		FMOD_VECTOR fmodPos = { -position.y, position.z, position.x };
 		FMOD_VECTOR fmodVel = { 0.0f, 0.0f, 0.0f };
 		channelAssignedToSound->set3DAttributes(&fmodPos, &fmodVel);
-		channelAssignedToSound->set3DMinMaxDistance(5.0f, 75.0f);
+		channelAssignedToSound->set3DMinMaxDistance(minDistance, maxDistanced);
 		channelAssignedToSound->setPaused(isPaused);
 	}
 
@@ -292,5 +310,49 @@ void AudioSystem::ValidateResult(FMOD_RESULT result)
 	}
 }
 
+//-----------------------------------------------------------------------------------------------
+void AudioSystem::SetGlobalStyleWeight(GlobalAudioStyle style, float weight)
+{
+	int index = (int)style;
+	if (index < 0 || index >= (int)GlobalAudioStyle::COUNT || !m_styleDSPs[index]) return;
+
+	weight = GetClamped(weight, 0.0f, 1.0f);
+
+	if (weight <= 0.001f) {
+		m_styleDSPs[index]->setBypass(true);
+		return;
+	}
+
+	m_styleDSPs[index]->setBypass(false);
+
+	switch (style)
+	{
+	case GlobalAudioStyle::UNDERWATER:
+	{
+		float minFreq = 400.0f;
+		float maxFreq = 22000.0f;
+		float reverseWeight = 1.0f - weight;
+		float currentFreq = minFreq + (maxFreq - minFreq) * (reverseWeight * reverseWeight * reverseWeight);
+		m_styleDSPs[index]->setParameterFloat(FMOD_DSP_LOWPASS_CUTOFF, currentFreq);
+		break;
+	}
+
+	default:
+	{
+		m_styleDSPs[index]->setWetDryMix(1.0f, weight, 1.0f - weight);
+		break;
+	}
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void AudioSystem::Set3DAudioEnabled(bool enabled)
+{
+	m_is3DAudioEnabled = enabled;
+
+	if (m_masterChannelGroup) {
+		m_masterChannelGroup->set3DLevel(enabled ? 1.0f : 0.0f);
+	}
+}
 
 #endif // !defined( ENGINE_DISABLE_AUDIO )

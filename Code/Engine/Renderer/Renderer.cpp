@@ -17,6 +17,7 @@
 #include "Engine/Renderer/DefaultShader.hpp"
 #include "Engine/Renderer/ConstantBuffer.hpp"
 #include "Engine/Core/Image.hpp"
+#include "Engine/Renderer/Texture3D.hpp"
 #include "ThirdParty/stb/stb_image.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -171,6 +172,12 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create SOLID_CULL_BACK rasterizer state");
 	}
 
+	rasterizerDesc.CullMode = D3D11_CULL_FRONT;
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::SOLID_CULL_FRONT]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create SOLID_CULL_FRONT rasterizer state");
+	}
+
 	rasterizerDesc.FillMode = D3D11_FILL_WIREFRAME;
 	rasterizerDesc.CullMode = D3D11_CULL_NONE;
 	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::WIREFRAME_CULL_NONE]);
@@ -184,6 +191,15 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create WIREFRAME_CULL_BACK rasterizer state");
 	}
 
+	rasterizerDesc.DepthClipEnable = false;
+	rasterizerDesc.FillMode = D3D11_FILL_SOLID;
+
+	rasterizerDesc.CullMode = D3D11_CULL_FRONT;
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::SOLID_CULL_FRONT_ZFAIL]);
+
+	rasterizerDesc.CullMode = D3D11_CULL_BACK;
+	hr = m_device->CreateRasterizerState(&rasterizerDesc, &m_rasterizerStates[(int)RasterizerMode::SOLID_CULL_BACK_ZFAIL]);
+
 	SetRasterizerMode(m_desiredRasterizerMode);
 
 	//Constant buffers
@@ -192,6 +208,7 @@ void Renderer::Startup()
 	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
 	m_modelCBO = CreateConstantBuffer(sizeof(ModelConstants));
 	m_postProcessingCBO = CreateConstantBuffer(sizeof(PostProcessingConstants));
+	m_waveCBO = CreateConstantBuffer(sizeof(WaveConstants));
 
 	//Set each blend mode states
 	D3D11_BLEND_DESC blendDesc = {};
@@ -230,6 +247,13 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create ADDITIVE blend state");
 	}
+
+	blendDesc.RenderTarget[0].BlendEnable = FALSE;
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = 0;
+	hr = m_device->CreateBlendState(
+		&blendDesc,
+		&m_blendStates[(int)(BlendMode::COLOR_DISABLE)]
+	);
 
 	SetBlendMode(m_desiredBlendMode);
 
@@ -342,6 +366,14 @@ void Renderer::Startup()
 		ERROR_AND_DIE("Failed to create depth stencil shader resource view");
 	}
 
+	srvDesc.Format = DXGI_FORMAT_X24_TYPELESS_G8_UINT;
+	srvDesc.ViewDimension = (m_config.m_msaaLevel > 1) ? D3D11_SRV_DIMENSION_TEXTURE2DMS : D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+	hr = m_device->CreateShaderResourceView(m_depthStencilTexture, &srvDesc, &m_writableDepthStencilSRV);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create stencil shader resource view");
+	}
+
 	//Create resolved depth texture and view for post processing use
 	D3D11_TEXTURE2D_DESC resolvedDepthDesc = {};
 	resolvedDepthDesc.Width = g_engine->m_window->GetClientDimensions().x;
@@ -393,6 +425,37 @@ void Renderer::Startup()
 	if (!SUCCEEDED(hr)) {
 		ERROR_AND_DIE("Failed to create depth stencil state: READ_WRITE_LESS_EQUAL");
 	}
+
+	depthStencilDesc.StencilReadMask = 0xFF;
+	depthStencilDesc.StencilWriteMask = 0xFF;
+
+	depthStencilDesc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.FrontFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+
+	depthStencilDesc.BackFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.BackFace.StencilPassOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.BackFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
+
+	depthStencilDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+	depthStencilDesc.DepthFunc = D3D11_COMPARISON_LESS;
+	depthStencilDesc.StencilEnable = true;
+
+	depthStencilDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_INCR;
+	m_device->CreateDepthStencilState(&depthStencilDesc, &m_depthStencilStates[(int)DepthMode::Z_FAIL_INCREMENT]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil state: Z_FAIL_INCREMENT");
+	}
+
+	depthStencilDesc.BackFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;
+	depthStencilDesc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_DECR;
+	m_device->CreateDepthStencilState(&depthStencilDesc, &m_depthStencilStates[(int)DepthMode::Z_FAIL_DECREMENT]);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create depth stencil state: Z_FAIL_DECREMENT");
+	}
+
 
 	SetDepthMode(m_desiredDepthMode);
 
@@ -591,6 +654,8 @@ void Renderer::Shutdown()
 	m_depthStencilDSV = nullptr;
 	DX_SAFE_RELEASE(m_depthStencilSRV);
 	m_depthStencilSRV = nullptr;
+	DX_SAFE_RELEASE(m_writableDepthStencilSRV);
+	m_writableDepthStencilSRV = nullptr;
 
 	//Remove depth resolve texture and view
 	DX_SAFE_RELEASE(m_resolvedDepthTexture);
@@ -654,6 +719,14 @@ void Renderer::Shutdown()
 		}
 	}
 	m_loadedTextures.clear();
+	for (Texture3D* tex : m_loadedTexture3Ds) {
+		if (tex) {
+			DX_SAFE_RELEASE(tex->m_shaderResourceView);
+			DX_SAFE_RELEASE(tex->m_texture);
+			delete tex;
+		}
+	}
+	m_loadedTexture3Ds.clear();
 
 	// If default texture wasn't part of the list, release it now.
 	// If it was in the list, it has already been deleted above — avoid double-delete.
@@ -710,6 +783,11 @@ void Renderer::Shutdown()
 		DX_SAFE_RELEASE(m_postProcessingCBO->m_buffer);
 		delete m_postProcessingCBO;
 		m_postProcessingCBO = nullptr;
+	}
+	if (m_waveCBO) {
+		DX_SAFE_RELEASE(m_waveCBO->m_buffer);
+		delete m_waveCBO;
+		m_waveCBO = nullptr;
 	}
 
 	// Delete immediate vertex buffer (assumes VertexBuffer destructor releases its ID3D11Buffer)
@@ -815,11 +893,16 @@ void Renderer::BeginShadowCamera(Camera const& shadowCamera) {
 	m_deviceContext->ClearDepthStencilView(m_sunShadowMapDSV, D3D11_CLEAR_DEPTH, 1.0f, 0);
 	m_deviceContext->RSSetViewports(1, &viewport);
 
+	Vec2 screenDims((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y);
+	AABB2 vp = shadowCamera.GetViewPort();
+	Vec4 vpBoundsUV(vp.m_mins.x / screenDims.x, vp.m_mins.y / screenDims.y, vp.m_maxs.x / screenDims.x, vp.m_maxs.y / screenDims.y);
+
 	CameraConstants cameraConstants;
 	cameraConstants.WorldToCameraTransform = shadowCamera.GetWorldToCameraTransform();
 	cameraConstants.CameraToRendererTransform = shadowCamera.GetCameraToRendererTransform();
 	cameraConstants.RendererToClipTransform = shadowCamera.GetRendererToClipTransform();
 	cameraConstants.CameraWorldPosition = shadowCamera.GetPosition();
+	cameraConstants.ViewportBoundsUV = vpBoundsUV;
 
 	CopyCPUToGPU(&cameraConstants, sizeof(CameraConstants), m_cameraCBO);
 	BindConstantBuffer(cameraConstantsSlot, m_cameraCBO);
@@ -859,6 +942,10 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 
 	m_deviceContext->RSSetViewports(1, &viewport);
 
+	Vec2 screenDims((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y);
+	AABB2 vp = camera.GetViewPort();
+	Vec4 vpBoundsUV(vp.m_mins.x / screenDims.x, vp.m_mins.y / screenDims.y, vp.m_maxs.x / screenDims.x, vp.m_maxs.y / screenDims.y);
+
 	CameraConstants cameraConstants;
 	if (camera.GetCameraMode() == CameraMode::PERSPERCTIVE) {
 		SetRasterizerMode(RasterizerMode::SOLID_CULL_BACK);
@@ -870,6 +957,9 @@ void Renderer::BeginCamera(Camera const& camera, bool isUICamera)
 	}
 	cameraConstants.RendererToClipTransform = camera.GetRendererToClipTransform();
 	cameraConstants.CameraWorldPosition = camera.GetPosition();
+	cameraConstants.ViewportBoundsUV = vpBoundsUV;
+	cameraConstants.CameraNear = camera.GetPerspNear();
+	cameraConstants.CameraFar = camera.GetPerspFar();
 
 	CopyCPUToGPU(&cameraConstants, sizeof(CameraConstants), m_cameraCBO);
 	BindConstantBuffer(cameraConstantsSlot, m_cameraCBO);
@@ -1155,7 +1245,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		case TextureSlot::PARALLAX_SCREENNORMAL:
 			m_deviceContext->PSSetShaderResources(3, 1, &texture->m_shaderResourceView);
 			break;
-		case TextureSlot::ROUGHNESS:
+		case TextureSlot::ROUGHNESS_SCREENDEPTHSTENCIL:
 			m_deviceContext->PSSetShaderResources(4, 1, &texture->m_shaderResourceView);
 			break;
 		case TextureSlot::METALLIC:
@@ -1188,7 +1278,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		case TextureSlot::PARALLAX_SCREENNORMAL:					
 			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultBlackTexture->m_shaderResourceView);
 			break;
-		case TextureSlot::ROUGHNESS:					
+		case TextureSlot::ROUGHNESS_SCREENDEPTHSTENCIL:					
 			m_deviceContext->PSSetShaderResources(4, 1, &m_defaultBlackTexture->m_shaderResourceView);
 			break;
 		case TextureSlot::METALLIC:						
@@ -1205,6 +1295,62 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 			break;
 		}
 	}
+}
+
+//-----------------------------------------------------------------------------------------------
+Texture3D* Renderer::CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data)
+{
+	for (int i = 0; i < m_loadedTexture3Ds.size(); i++) {
+		if (m_loadedTexture3Ds[i]->m_name._Equal(name)) {
+			return m_loadedTexture3Ds[i];
+		}
+	}
+
+	Texture3D* newTexture = new Texture3D();
+	newTexture->m_name = name;
+	newTexture->m_dimensions = IntVec3(width, height, depth);
+
+	D3D11_TEXTURE3D_DESC desc = {};
+	desc.Width = width;
+	desc.Height = height;
+	desc.Depth = depth;
+	desc.MipLevels = 1;
+	desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	desc.CPUAccessFlags = 0;
+	desc.MiscFlags = 0;
+
+	D3D11_SUBRESOURCE_DATA initData = {};
+	initData.pSysMem = data;
+	initData.SysMemPitch = width * 4 * sizeof(unsigned char);
+	initData.SysMemSlicePitch = width * height * 4 * sizeof(unsigned char);
+
+	HRESULT hr = m_device->CreateTexture3D(&desc, &initData, &newTexture->m_texture);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create 3D Texture!");
+	}
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = desc.Format;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
+	srvDesc.Texture3D.MostDetailedMip = 0;
+	srvDesc.Texture3D.MipLevels = 1;
+
+	hr = m_device->CreateShaderResourceView(newTexture->m_texture, &srvDesc, &newTexture->m_shaderResourceView);
+	if (!SUCCEEDED(hr)) {
+		ERROR_AND_DIE("Failed to create SRV for 3D Texture!");
+	}
+
+	m_loadedTexture3Ds.push_back(newTexture);
+
+	return newTexture;
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::BindTexture3D(Texture3D* texture, TextureSlot slot)
+{
+	m_deviceContext->PSSetShaderResources((UINT)slot, 1, &texture->m_shaderResourceView);
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1610,8 +1756,36 @@ void Renderer::SetModelConstants(
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::SetGameConstants(float gameRunTime) {
-	GameConstants gameConstants = { gameRunTime };
+void Renderer::SetGameConstants(
+	float gameRunTime, 
+	float isStencilPass,
+	float weatherCoverage,
+	float weatherDensity,
+	float weatherAbsorption,
+	float weatherDarkness,
+	float weatherCloudMinHeight,
+	float weatherCloudMaxHeight,
+	const Vec2& stormCenter,
+	float stormRadius,
+	float stormTwistStrength,
+	float stormFunnelDepth,
+	float stormEyeRadius
+) {
+	GameConstants gameConstants = { 
+		gameRunTime,
+		isStencilPass,
+		weatherCoverage,
+		weatherDensity,
+		weatherAbsorption,
+		weatherDarkness,
+		weatherCloudMinHeight,
+		weatherCloudMaxHeight,
+		stormCenter,
+		stormRadius,
+		stormTwistStrength,
+		stormFunnelDepth,
+		stormEyeRadius
+	};
 	CopyCPUToGPU(&gameConstants, sizeof(GameConstants), m_gameCBO);
 	BindConstantBuffer(gameConstantsSlot, m_gameCBO);
 }
@@ -1656,46 +1830,164 @@ void Renderer::SetPostProcessingConstants(
 	float ssaoRadius,
 	float ssaoBias,
 	const Vec2& screenResolution,
-	float cameraNear,
-	float cameraFar,
-	const Vec4& viewportBoundsUV,
 	Rgba8 const& vignetteColor,
 	float vignetteIntensity,
 	float vignetteSmoothness,
 	float vignetteRoundness,
 	float vignettePixelized
-	) {
+) {
 	float vignetteColorAsFloats[4];
 	vignetteColor.GetAsFloats(vignetteColorAsFloats);
 
-	PostProcessingConstants postProcessingConstants = {
-		screenProjectionMatrix,
-		inverseScreenProjectionMatrix,
-		worldToRendererTransform,
-		{},
-		ssaoNoiseScale,
-		ssaoRadius,
-		ssaoBias,
-		screenResolution,
-		cameraNear,
-		cameraFar,
-		viewportBoundsUV,
-		{
-			vignetteColorAsFloats[0],
-			vignetteColorAsFloats[1],
-			vignetteColorAsFloats[2],
-			vignetteColorAsFloats[3]
-		},
-		vignetteIntensity,
-		vignetteSmoothness,
-		vignetteRoundness,
-		vignettePixelized
-	};
+	PostProcessingConstants postProcessingConstants = {};
+	postProcessingConstants.ScreenProjectionMatrix = screenProjectionMatrix;
+	postProcessingConstants.InverseScreenProjectionMatrix = inverseScreenProjectionMatrix;
+	postProcessingConstants.WorldToRendererTransform = worldToRendererTransform;
+
 	for (int i = 0; i < 64; i++) {
 		postProcessingConstants.SSDO_Samples[i] = ssaoSamples[i];
 	}
+
+	postProcessingConstants.SSDO_NoiseScale = ssaoNoiseScale;
+	postProcessingConstants.SSDO_Radius = ssaoRadius;
+	postProcessingConstants.SSDO_Bias = ssaoBias;
+	postProcessingConstants.ScreenResolution = screenResolution;
+
+	postProcessingConstants.VignetteColor[0] = vignetteColorAsFloats[0];
+	postProcessingConstants.VignetteColor[1] = vignetteColorAsFloats[1];
+	postProcessingConstants.VignetteColor[2] = vignetteColorAsFloats[2];
+	postProcessingConstants.VignetteColor[3] = vignetteColorAsFloats[3];
+
+	postProcessingConstants.VignetteIntensity = vignetteIntensity;
+	postProcessingConstants.VignetteSmoothness = vignetteSmoothness;
+	postProcessingConstants.VignetteRoundness = vignetteRoundness;
+	postProcessingConstants.VignettePixelized = vignettePixelized;
+
 	CopyCPUToGPU(&postProcessingConstants, sizeof(PostProcessingConstants), m_postProcessingCBO);
 	BindConstantBuffer(postProcessingConstantsSlot, m_postProcessingCBO);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::SetWaveConstants(
+	unsigned int numWaves, const Vec4* dirK_Speed_Phase, const Vec4* steepness_A_Dx_Dy,
+	unsigned int numSpirals, const Vec4* spirals_Center_Radius_Intensity) {
+	WaveConstants waveConstants = {};
+	for(unsigned int i = 0; i < (MAX_WAVES > numWaves ? numWaves : MAX_WAVES); i++) {
+		waveConstants.Waves_DirK_Speed_Phase[i][0] = dirK_Speed_Phase[i].x;
+		waveConstants.Waves_DirK_Speed_Phase[i][1] = dirK_Speed_Phase[i].y;
+		waveConstants.Waves_DirK_Speed_Phase[i][2] = dirK_Speed_Phase[i].z;
+		waveConstants.Waves_DirK_Speed_Phase[i][3] = dirK_Speed_Phase[i].w;
+
+		waveConstants.Waves_Steep_A_Dx_Dy[i][0] = steepness_A_Dx_Dy[i].x;
+		waveConstants.Waves_Steep_A_Dx_Dy[i][1] = steepness_A_Dx_Dy[i].y;
+		waveConstants.Waves_Steep_A_Dx_Dy[i][2] = steepness_A_Dx_Dy[i].z;
+		waveConstants.Waves_Steep_A_Dx_Dy[i][3] = steepness_A_Dx_Dy[i].w;
+	}
+
+	for (unsigned int i = 0; i < (MAX_SPIRALS > numSpirals ? numSpirals : MAX_SPIRALS); i++) {
+		waveConstants.Spirals_Center_Radius_Intensity[i][0] = spirals_Center_Radius_Intensity[i].x;
+		waveConstants.Spirals_Center_Radius_Intensity[i][1] = spirals_Center_Radius_Intensity[i].y;
+		waveConstants.Spirals_Center_Radius_Intensity[i][2] = spirals_Center_Radius_Intensity[i].z;
+		waveConstants.Spirals_Center_Radius_Intensity[i][3] = spirals_Center_Radius_Intensity[i].w;
+	}
+
+	CopyCPUToGPU(&waveConstants, sizeof(WaveConstants), m_waveCBO);
+	BindConstantBuffer(waveConstantsSlot, m_waveCBO);
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::ResolveCurScene(AABB2 const& viewport)
+{
+	m_deviceContext->ResolveSubresource(
+		m_originalSceneTexture, 0,
+		m_msaaRenderTargetTexture, 0,
+		DXGI_FORMAT_R8G8B8A8_UNORM
+	);
+
+	m_deviceContext->ResolveSubresource(
+		m_originalSceneNormal, 0,
+		m_msaaNormalTexture, 0,
+		DXGI_FORMAT_R16G16B16A16_FLOAT
+	);
+
+	BlendMode prevBlendMode = m_desiredBlendMode;
+	DepthMode prevDepthMode = m_desiredDepthMode;
+
+	SetBlendMode(BlendMode::OPAQUE);
+	SetDepthMode(DepthMode::DISABLED);
+	SetStatesIfChanged();
+
+	m_deviceContext->OMSetRenderTargets(1, &m_resolvedDepthRTV, nullptr);
+
+	BindShader(m_depthResolveShader);
+	m_deviceContext->PSSetShaderResources(2, 1, &m_depthStencilSRV);
+
+	D3D11_VIEWPORT ppViewport = {};
+	ppViewport.TopLeftX = viewport.m_mins.x;
+	ppViewport.TopLeftY = viewport.m_mins.y;
+	ppViewport.Width = viewport.GetDimensions().x;
+	ppViewport.Height = viewport.GetDimensions().y;
+	ppViewport.MinDepth = 0.f;
+	ppViewport.MaxDepth = 1.f;
+	m_deviceContext->RSSetViewports(1, &ppViewport);
+
+	Vec2 screenDims((float)g_engine->m_window->GetClientDimensions().x, (float)g_engine->m_window->GetClientDimensions().y);
+	Vec2 uvMin(viewport.m_mins.x / screenDims.x, viewport.m_mins.y / screenDims.y);
+	Vec2 uvMax(viewport.m_maxs.x / screenDims.x, viewport.m_maxs.y / screenDims.y);
+
+	Vertex screenQuadVertices[] = {
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y)),
+		Vertex(Vec3(1.f, -1.f, 0.f),  Rgba8::WHITE, Vec2(uvMax.x, uvMax.y)),
+		Vertex(Vec3(-1.f, -1.f, 0.f), Rgba8::WHITE, Vec2(uvMin.x, uvMax.y)),
+		Vertex(Vec3(-1.f, 1.f, 0.f),  Rgba8::WHITE, Vec2(uvMin.x, uvMin.y)),
+		Vertex(Vec3(1.f, 1.f, 0.f),   Rgba8::WHITE, Vec2(uvMax.x, uvMin.y))
+	};
+
+	CopyCPUToGPU(screenQuadVertices, sizeof(screenQuadVertices), m_screenQuadVBO);
+	BindVertexBuffer(m_screenQuadVBO);
+	m_deviceContext->Draw(6, 0);
+
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	m_deviceContext->PSSetShaderResources(2, 1, &nullSRV);
+
+	ID3D11RenderTargetView* rtvs[] = { m_msaaRTV, m_msaaNormalRTV };
+	m_deviceContext->OMSetRenderTargets(2, rtvs, m_depthStencilDSV);
+
+	SetBlendMode(prevBlendMode);
+	SetDepthMode(prevDepthMode);
+	SetStatesIfChanged();
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::BindResolvedSceneTextures(TextureSlot colorSlot, TextureSlot normalSlot, TextureSlot depthSlot)
+{
+	if (colorSlot != TextureSlot::COUNT) {
+		m_deviceContext->PSSetShaderResources((UINT)colorSlot, 1, &m_originalSceneSRV);
+	}
+
+	if (normalSlot != TextureSlot::COUNT) {
+		m_deviceContext->PSSetShaderResources((UINT)normalSlot, 1, &m_originalSceneNormalSRV);
+	}
+
+	if (depthSlot != TextureSlot::COUNT) {
+		m_deviceContext->PSSetShaderResources((UINT)depthSlot, 1, &m_resolvedDepthSRV);
+	}
+}
+
+//-----------------------------------------------------------------------------------------------
+void Renderer::UnbindResolvedSceneTextures(TextureSlot colorSlot, TextureSlot normalSlot, TextureSlot depthSlot)
+{
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	if (colorSlot != TextureSlot::COUNT) {
+		m_deviceContext->PSSetShaderResources((UINT)colorSlot, 1, &nullSRV);
+	}
+	if (normalSlot != TextureSlot::COUNT) {
+		m_deviceContext->PSSetShaderResources((UINT)normalSlot, 1, &nullSRV);
+	}
+	if (depthSlot != TextureSlot::COUNT) {
+		m_deviceContext->PSSetShaderResources((UINT)depthSlot, 1, &nullSRV);
+	}
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1798,6 +2090,7 @@ void Renderer::RenderPostProcessing(AABB2 const& viewport, Shader* postEffectSha
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::NORMAL_ORIGINALSCREEN, 1, &m_originalSceneSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_resolvedDepthSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::PARALLAX_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::ROUGHNESS_SCREENDEPTHSTENCIL, 1, &m_writableDepthStencilSRV);
 
 	D3D11_VIEWPORT ppViewport = {};
 	ppViewport.TopLeftX = viewport.m_mins.x;
@@ -1831,6 +2124,7 @@ void Renderer::RenderPostProcessing(AABB2 const& viewport, Shader* postEffectSha
 	m_deviceContext->PSSetShaderResources(1, 1, &nullSRV);
 	m_deviceContext->PSSetShaderResources(2, 1, &nullSRV);
 	m_deviceContext->PSSetShaderResources(3, 1, &nullSRV);
+	m_deviceContext->PSSetShaderResources(4, 1, &nullSRV);
 
 	m_currentOutputIndex = inputIndex;
 }
