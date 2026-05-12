@@ -27,6 +27,38 @@ Vec3 EulerAngles::GetForwardDir_IFwd_JLeft_KUp() const
 }
 
 //-----------------------------------------------------------------------------------------------
+Vec3 EulerAngles::GetLeftDir_IFwd_JLeft_KUp() const
+{
+	float cosYaw = CosDegrees(m_yawDegrees);
+	float sinYaw = SinDegrees(m_yawDegrees);
+	float cosPitch = CosDegrees(m_pitchDegrees);
+	float sinPitch = SinDegrees(m_pitchDegrees);
+	float cosRoll = CosDegrees(m_rollDegrees);
+	float sinRoll = SinDegrees(m_rollDegrees);
+	return Vec3(
+		cosYaw * sinPitch * sinRoll - sinYaw * cosRoll,
+		sinYaw * sinPitch * sinRoll + cosYaw * cosRoll,
+		cosPitch * sinRoll
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
+Vec3 EulerAngles::GetUpDir_IFwd_JLeft_KUp() const
+{
+	float cosYaw = CosDegrees(m_yawDegrees);
+	float sinYaw = SinDegrees(m_yawDegrees);
+	float cosPitch = CosDegrees(m_pitchDegrees);
+	float sinPitch = SinDegrees(m_pitchDegrees);
+	float cosRoll = CosDegrees(m_rollDegrees);
+	float sinRoll = SinDegrees(m_rollDegrees);
+	return Vec3(
+		cosYaw * sinPitch * cosRoll + sinYaw * sinRoll,
+		sinYaw * sinPitch * cosRoll - cosYaw * sinRoll,
+		cosPitch * cosRoll
+	);
+}
+
+//-----------------------------------------------------------------------------------------------
 void EulerAngles::GetAsVectors_IFwd_JLeft_KUp(Vec3& out_forwardIBasis, Vec3& out_leftJBasis, Vec3& out_upKBasis) const
 {
 	float cosYaw = CosDegrees(m_yawDegrees);

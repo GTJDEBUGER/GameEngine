@@ -590,10 +590,12 @@ bool IsPointInFrontOfPlane3D(Vec3 const& point, Plane3 const& plane) {
 
 //-----------------------------------------------------------------------------------------------
 Vec2 GetNearestPointOnDisc2D(Vec2 const& referencePos, Vec2 const& discCenter, float discRadius) {
-	if ((referencePos - discCenter).GetLength() < discRadius) {
+	float distanceSq = GetDistanceSquared2D(referencePos, discCenter);
+	if (distanceSq < discRadius * discRadius) {
 		return referencePos;
 	}
-	return discCenter + (referencePos - discCenter).GetNormalized() * discRadius;
+	Vec2 normalizedDir = (referencePos - discCenter) / sqrtf(distanceSq);
+	return discCenter + normalizedDir * discRadius;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -1539,36 +1541,38 @@ RaycastResult3D RaycastVsSphere3D(Vec3 startPos, Vec3 fwdNormal, float maxDist, 
 	result.m_rayFwdNormal = fwdNormal;
 	result.m_rayMaxLength = maxDist;
 
-	Vec3 m = startPos - sphereCenter;
+	Vec3 L = sphereCenter - startPos;
 
-	float b = DotProduct3D(m, fwdNormal);
+	float tca = DotProduct3D(L, fwdNormal);
 
-	float c = DotProduct3D(m, m) - (sphereRadius * sphereRadius);
+	float radius2 = sphereRadius * sphereRadius;
+	float L2 = DotProduct3D(L, L);
 
-	if (c > 0.0f && b > 0.0f) {
+	if (tca < 0.0f && L2 > radius2) {
 		return result;
 	}
 
-	float discr = b * b - c;
+	float d2 = L2 - tca * tca;
 
-	if (discr < 0.0f) {
+	if (d2 > radius2) {
 		return result;
 	}
 
-	float sqrtDiscr = sqrtf(discr);
-	float t = -b - sqrtDiscr;
+	float thc = sqrtf(radius2 - d2);
 
-	if (t < 0.0f) {
-		t = -b + sqrtDiscr;
-	}
+	float t0 = tca - thc;
+	float t1 = tca + thc;
 
-	if (t > maxDist) {
+	float t = (t0 < 0.0f) ? t1 : t0;
+
+	if (t < 0.0f || t > maxDist) {
 		return result;
 	}
 
 	result.m_didImpact = true;
 	result.m_impactDist = t;
 	result.m_impactPos = startPos + (fwdNormal * t);
+
 	result.m_impactNormal = (result.m_impactPos - sphereCenter) * (1.0f / sphereRadius);
 
 	return result;
