@@ -18,7 +18,7 @@ Texture& BitmapFont::GetTexture() {
 
 //-----------------------------------------------------------------------------------------------
 void BitmapFont::AddVertsForText2D(std::vector<Vertex>& verts, Vec2 textMins, float cellHeight, std::string const& text, Rgba8 tint, float cellAspectScale) {
-	for (int i = 0; i < text.size(); i++) {
+	for (int i = 0; i < (int)text.size(); i++) {
 		Vec2 newCharacterPosMin = textMins + Vec2(cellHeight * m_fontDefaultAspect * cellAspectScale * i,0);
 		Vec2 newCharacterPosMax = newCharacterPosMin + Vec2(cellHeight * m_fontDefaultAspect * cellAspectScale, cellHeight*cellAspectScale);
 		Vec2 newCharacterUVMin;
