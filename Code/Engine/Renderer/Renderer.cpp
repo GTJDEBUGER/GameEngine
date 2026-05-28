@@ -1099,7 +1099,7 @@ void Renderer::DrawIndexedVertexBuffer(VertexBuffer* vbo, IndexBuffer* ibo, unsi
 
 //-----------------------------------------------------------------------------------------------
 Texture* Renderer::GetTextureForFileName(char const* imageFilePath) {
-	for (int i = 0; i < m_loadedTextures.size(); i++) {
+	for (int i = 0; i < (int)m_loadedTextures.size(); i++) {
 		if (m_loadedTextures[i]->GetImageFilePath()._Equal(imageFilePath)) {
 			return m_loadedTextures[i];
 		}
@@ -1300,7 +1300,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 //-----------------------------------------------------------------------------------------------
 Texture3D* Renderer::CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data)
 {
-	for (int i = 0; i < m_loadedTexture3Ds.size(); i++) {
+	for (int i = 0; i < (int)m_loadedTexture3Ds.size(); i++) {
 		if (m_loadedTexture3Ds[i]->m_name._Equal(name)) {
 			return m_loadedTexture3Ds[i];
 		}
@@ -1355,7 +1355,7 @@ void Renderer::BindTexture3D(Texture3D* texture, TextureSlot slot)
 
 //-----------------------------------------------------------------------------------------------
 BitmapFont* Renderer::GetFontForFileName(char const* bitmapFontFilePathWithNoExtension) {
-	for (int i = 0; i < m_loadedFonts.size(); i++) {
+	for (int i = 0; i < (int)m_loadedFonts.size(); i++) {
 		if (m_loadedFonts[i]->GetTexture().GetImageFilePath()._Equal(bitmapFontFilePathWithNoExtension)) {
 			return m_loadedFonts[i];
 		}
@@ -1416,7 +1416,7 @@ Shader* Renderer::CreateShader(char const* shaderName, VertexType vertexType) {
 
 //-----------------------------------------------------------------------------------------------
 Shader* Renderer::CreateShader(char const* shaderName, char const* shaderSource, VertexType vertexType) {
-	for (int i = 0; i < m_loadedShaders.size(); i++) {
+	for (int i = 0; i < (int)m_loadedShaders.size(); i++) {
 		if (m_loadedShaders[i]->GetName()._Equal(shaderName)) {
 			return m_loadedShaders[i];
 		}

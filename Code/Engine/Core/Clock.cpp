@@ -146,7 +146,7 @@ void Clock::Advance(double deltaTimeSeconds)
 	m_deltaSeconds = deltaTimeSeconds * m_timeScale;
 	m_totalSeconds += m_deltaSeconds;
 	m_frameCount++;
-	for (int i = 0; i < m_children.size(); i++) {
+	for (int i = 0; i < (int)m_children.size(); i++) {
 		m_children[i]->Advance(m_deltaSeconds);
 	}
 }
@@ -160,7 +160,7 @@ void Clock::AddChild(Clock* childClock)
 //---------------------------------------------------------------------------------------------------------------
 void Clock::RemoveChild(Clock* childClock)
 {
-	for (int i = 0; i < m_children.size(); i++) {
+	for (int i = 0; i < (int)m_children.size(); i++) {
 		if (m_children[i] == childClock) {
 			m_children.erase(m_children.begin() + i);
 			return;

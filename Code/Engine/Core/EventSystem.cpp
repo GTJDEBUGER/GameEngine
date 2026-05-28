@@ -74,7 +74,7 @@ int EventSystem::FireEvent(std::string const& eventName, EventArgs& args)
 		return 0;
 	}
 	int returnCount = 0;
-	for (int i = 0; i < m_subscriptionListsByEventName[eventName].size(); i++) {
+	for (int i = 0; i < (int)m_subscriptionListsByEventName[eventName].size(); i++) {
 		if (m_subscriptionListsByEventName[eventName][i] != nullptr) {
 			returnCount++;
 			if (m_subscriptionListsByEventName[eventName][i](args)) {

@@ -145,7 +145,7 @@ void DevConsole::Render(AABB2 const& bounds) const
 	if (m_insertionPointPosition == 0 && m_insertionPointVisible) {
 		insertionText.push_back('|');
 	}
-	for (int i = 0; i < m_inputText.size(); i++) {
+	for (int i = 0; i < (int)m_inputText.size(); i++) {
 		insertionText.push_back(' ');
 		if(i == m_insertionPointPosition - 1 && m_insertionPointVisible) {
 			insertionText.push_back('|');
@@ -238,7 +238,7 @@ bool DevConsole::Excute(std::string const& consoleCommandText) {
 				EventArgs args;
 				Strings parameterPair;
 				bool invalidParameterFound = false;
-				for (int i = 1; i < splitedCommand.size(); i++) {
+				for (int i = 1; i < (int)splitedCommand.size(); i++) {
 					parameterPair = SplitStringOnDelimiter(splitedCommand[i], '=');
 					if (parameterPair.size() != 2) {
 						AddLine(DevConsoleLineType::INFO_ERROR, Stringf("Invalid parameter format! -> \"%s\"", splitedCommand[i].data()));
@@ -288,7 +288,7 @@ bool DevConsole::DevConsole_HandleKeyPressed([[maybe_unused]] NamedStrings& args
 		if (!g_engine->m_devConsole->m_inputText.empty()) {
 			if (g_engine->m_devConsole->Excute(g_engine->m_devConsole->m_inputText)) {
 				g_engine->m_devConsole->m_commandHistory.push_back(g_engine->m_devConsole->m_inputText);
-				if (g_engine->m_devConsole->m_commandHistory.size() > g_engine->m_devConsole->m_config.m_maxCommandHistory) {
+				if ((int)g_engine->m_devConsole->m_commandHistory.size() > g_engine->m_devConsole->m_config.m_maxCommandHistory) {
 					g_engine->m_devConsole->m_commandHistory.erase(g_engine->m_devConsole->m_commandHistory.begin());
 				}
 				g_engine->m_devConsole->m_commandHistoryIndex = static_cast<int>(g_engine->m_devConsole->m_commandHistory.size());
@@ -304,7 +304,7 @@ bool DevConsole::DevConsole_HandleKeyPressed([[maybe_unused]] NamedStrings& args
 		g_engine->m_devConsole->m_insertionPointVisible = true;
 	}
 	else if (keyCode == KEYCODE_BACKSPACEE) {
-		if (g_engine->m_devConsole->m_inputText.size() >= g_engine->m_devConsole->m_insertionPointPosition && 
+		if ((int)g_engine->m_devConsole->m_inputText.size() >= g_engine->m_devConsole->m_insertionPointPosition && 
 			g_engine->m_devConsole->m_insertionPointPosition > 0) {
 			g_engine->m_devConsole->m_inputText.erase(g_engine->m_devConsole->m_inputText.begin() + g_engine->m_devConsole->m_insertionPointPosition -1);
 			g_engine->m_devConsole->m_insertionPointPosition = std::max(0, g_engine->m_devConsole->m_insertionPointPosition - 1);
@@ -312,7 +312,7 @@ bool DevConsole::DevConsole_HandleKeyPressed([[maybe_unused]] NamedStrings& args
 		}
 	}
 	else if (keyCode == KEYCODE_DELETE) {
-		if (g_engine->m_devConsole->m_inputText.size() > g_engine->m_devConsole->m_insertionPointPosition &&
+		if ((int)g_engine->m_devConsole->m_inputText.size() > g_engine->m_devConsole->m_insertionPointPosition &&
 			g_engine->m_devConsole->m_insertionPointPosition >= 0) {
 			g_engine->m_devConsole->m_inputText.erase(g_engine->m_devConsole->m_inputText.begin() + g_engine->m_devConsole->m_insertionPointPosition);
 			g_engine->m_devConsole->m_insertionPointVisible = true;
@@ -337,7 +337,7 @@ bool DevConsole::DevConsole_HandleKeyPressed([[maybe_unused]] NamedStrings& args
 	else if (keyCode == KEYCODE_UPARROW) {
 		if (!g_engine->m_devConsole->m_commandHistory.empty() && 
 			g_engine->m_devConsole->m_commandHistoryIndex > 0 &&
-			g_engine->m_devConsole->m_commandHistoryIndex <= g_engine->m_devConsole->m_commandHistory.size()) {
+			g_engine->m_devConsole->m_commandHistoryIndex <= (int)g_engine->m_devConsole->m_commandHistory.size()) {
 			g_engine->m_devConsole->m_commandHistoryIndex--;
 			g_engine->m_devConsole->m_inputText = g_engine->m_devConsole->m_commandHistory[g_engine->m_devConsole->m_commandHistoryIndex];
 			g_engine->m_devConsole->m_insertionPointPosition = static_cast<int>(g_engine->m_devConsole->m_inputText.size());
@@ -347,7 +347,7 @@ bool DevConsole::DevConsole_HandleKeyPressed([[maybe_unused]] NamedStrings& args
 	else if (keyCode == KEYCODE_DOWNARROW) {
 		if (!g_engine->m_devConsole->m_commandHistory.empty() &&
 			g_engine->m_devConsole->m_commandHistoryIndex >= 0 &&
-			g_engine->m_devConsole->m_commandHistoryIndex < g_engine->m_devConsole->m_commandHistory.size() - 1) {
+			g_engine->m_devConsole->m_commandHistoryIndex < (int)g_engine->m_devConsole->m_commandHistory.size() - 1) {
 			g_engine->m_devConsole->m_commandHistoryIndex++;
 			g_engine->m_devConsole->m_inputText = g_engine->m_devConsole->m_commandHistory[g_engine->m_devConsole->m_commandHistoryIndex];
 			g_engine->m_devConsole->m_insertionPointPosition = static_cast<int>(g_engine->m_devConsole->m_inputText.size());

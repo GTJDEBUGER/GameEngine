@@ -41,7 +41,7 @@ void TransformVertexArray3D(std::vector<Vertex_TBN>& verts, Mat44 const& transfo
 //-----------------------------------------------------------------------------------------------
 AABB2 GetVertexBounds2D(std::vector<Vertex> const& verts) {
 	AABB2 bounds;
-	for (int i = 0; i < verts.size(); i++) {
+	for (int i = 0; i < (int)verts.size(); i++) {
 		Vec2 vertPos = verts[i].m_position.GetXY();
 		if (!bounds.IsPointInside(vertPos)) {
 			bounds.StretchToIncludePoint(vertPos);

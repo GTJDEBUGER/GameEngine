@@ -96,7 +96,7 @@ void DebugRenderWorld(const Camera& camera) {
 	Mat44 cameraTransform = Mat44::MakeTransform3D(camera.GetPosition(), camera.GetOrientation(), Vec3(1.f, 1.f, 1.f));
 	std::vector<Vertex> tempMesh;
 
-	for (int i = 0; i < l_debugObjects.size(); ++i) {
+	for (int i = 0; i < (int)l_debugObjects.size(); ++i) {
 		DebugObject& debugObj = l_debugObjects[i];
 
 		if (l_isVisible) {
@@ -107,7 +107,7 @@ void DebugRenderWorld(const Camera& camera) {
 			float elapsedFraction = (float)debugObj.m_timer.GetElapsedFraction();
 			Rgba8 currentColor = Interpolate(debugObj.m_startColor, debugObj.m_endColor, elapsedFraction);
 
-			for (int vIdx = 0; vIdx < tempMesh.size(); ++vIdx) {
+			for (int vIdx = 0; vIdx < (int)tempMesh.size(); ++vIdx) {
 				tempMesh[vIdx].m_color = currentColor;
 			}
 
@@ -134,14 +134,14 @@ void DebugRenderWorld(const Camera& camera) {
 				break;
 
 			case DebugRenderMode::X_RAY:
-				for (int vIdx = 0; vIdx < tempMesh.size(); ++vIdx) {
+				for (int vIdx = 0; vIdx < (int)tempMesh.size(); ++vIdx) {
 					tempMesh[vIdx].m_color *= 0.5f;
 				}
 				g_engine->m_renderer->SetDepthMode(DepthMode::READ_ONLY_ALWAYS);
 				g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 				g_engine->m_renderer->DrawVertexArray((int)tempMesh.size(), tempMesh.data());
 
-				for (int vIdx = 0; vIdx < tempMesh.size(); ++vIdx) {
+				for (int vIdx = 0; vIdx < (int)tempMesh.size(); ++vIdx) {
 					tempMesh[vIdx].m_color *= 2.f;
 				}
 				g_engine->m_renderer->SetDepthMode(DepthMode::READ_WRITE_LESS_EQUAL);
