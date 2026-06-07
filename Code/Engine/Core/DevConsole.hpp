@@ -15,10 +15,11 @@ struct DevConsoleConfig {
 	bool m_isEnabled = true;
 	Camera* m_camera = nullptr; //Must have a valid camera
 	float m_fontAspect = 0.7f;
-	int m_lineOnScreen = 33;
+	int m_lineOnScreen = 50;
 	int m_maxCommandHistory = 128;
 	bool m_startOpen = false;
 	std::string m_fontName = "SquirrelFixedFont";
+	float m_fontSize = 16.f;
 };
 
 enum class DevConsoleLineType {
@@ -26,7 +27,8 @@ enum class DevConsoleLineType {
 	INFO_DEBUG,
 	INFO_WARNING,
 	INFO_ERROR,
-	INFO_COMMAND
+	INFO_COMMAND,
+	INFO_ASSCII_ART
 };
 
 struct DevConsoleLine {

@@ -203,7 +203,6 @@ void Renderer::Startup()
 	SetRasterizerMode(m_desiredRasterizerMode);
 
 	//Constant buffers
-	m_gameCBO = CreateConstantBuffer(sizeof(GameConstants));
 	m_lightCBO = CreateConstantBuffer(sizeof(LightConstants));
 	m_cameraCBO = CreateConstantBuffer(sizeof(CameraConstants));
 	m_modelCBO = CreateConstantBuffer(sizeof(ModelConstants));
@@ -759,11 +758,6 @@ void Renderer::Shutdown()
 	m_defaultShader = nullptr;
 
 	// Release constant buffers
-	if (m_gameCBO) {
-		DX_SAFE_RELEASE(m_gameCBO->m_buffer);
-		delete m_gameCBO;
-		m_gameCBO = nullptr;
-	}
 	if (m_lightCBO) {
 		DX_SAFE_RELEASE(m_lightCBO->m_buffer);
 		delete m_lightCBO;
@@ -1242,7 +1236,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		case TextureSlot::AO_SCREENDEPTH:
 			m_deviceContext->PSSetShaderResources(2, 1, &texture->m_shaderResourceView);
 			break;
-		case TextureSlot::PARALLAX_SCREENNORMAL:
+		case TextureSlot::ENVIRONMENT_SCREENNORMAL:
 			m_deviceContext->PSSetShaderResources(3, 1, &texture->m_shaderResourceView);
 			break;
 		case TextureSlot::ROUGHNESS_SCREENDEPTHSTENCIL:
@@ -1275,7 +1269,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 		case TextureSlot::AO_SCREENDEPTH:							
 			m_deviceContext->PSSetShaderResources(2, 1, &m_defaultWhiteTexture->m_shaderResourceView);
 			break;
-		case TextureSlot::PARALLAX_SCREENNORMAL:					
+		case TextureSlot::ENVIRONMENT_SCREENNORMAL:					
 			m_deviceContext->PSSetShaderResources(3, 1, &m_defaultBlackTexture->m_shaderResourceView);
 			break;
 		case TextureSlot::ROUGHNESS_SCREENDEPTHSTENCIL:					
@@ -1756,41 +1750,6 @@ void Renderer::SetModelConstants(
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::SetGameConstants(
-	float gameRunTime, 
-	float isStencilPass,
-	float weatherCoverage,
-	float weatherDensity,
-	float weatherAbsorption,
-	float weatherDarkness,
-	float weatherCloudMinHeight,
-	float weatherCloudMaxHeight,
-	const Vec2& stormCenter,
-	float stormRadius,
-	float stormTwistStrength,
-	float stormFunnelDepth,
-	float stormEyeRadius
-) {
-	GameConstants gameConstants = { 
-		gameRunTime,
-		isStencilPass,
-		weatherCoverage,
-		weatherDensity,
-		weatherAbsorption,
-		weatherDarkness,
-		weatherCloudMinHeight,
-		weatherCloudMaxHeight,
-		stormCenter,
-		stormRadius,
-		stormTwistStrength,
-		stormFunnelDepth,
-		stormEyeRadius
-	};
-	CopyCPUToGPU(&gameConstants, sizeof(GameConstants), m_gameCBO);
-	BindConstantBuffer(gameConstantsSlot, m_gameCBO);
-}
-
-//-----------------------------------------------------------------------------------------------
 void Renderer::SetLightConstants(
 	const Vec3& sunDirection, 
 	float sunIntensity, 
@@ -2089,7 +2048,7 @@ void Renderer::RenderPostProcessing(AABB2 const& viewport, Shader* postEffectSha
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::DIFFUSE_SCREEN, 1, &m_pingPongSRVs[inputIndex]);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::NORMAL_ORIGINALSCREEN, 1, &m_originalSceneSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::AO_SCREENDEPTH, 1, &m_resolvedDepthSRV);
-	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::PARALLAX_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
+	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::ENVIRONMENT_SCREENNORMAL, 1, &m_originalSceneNormalSRV);
 	m_deviceContext->PSSetShaderResources((UINT)TextureSlot::ROUGHNESS_SCREENDEPTHSTENCIL, 1, &m_writableDepthStencilSRV);
 
 	D3D11_VIEWPORT ppViewport = {};

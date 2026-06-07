@@ -109,6 +109,12 @@ Vec2 Interpolate(Vec2 start, Vec2 end, float fractionTowardEnd) {
 				Interpolate(start.y, end.y, fractionTowardEnd));
 }
 
+Vec3 Interpolate(Vec3 start, Vec3 end, float fractionTowardEnd) {
+	return Vec3(Interpolate(start.x, end.x, fractionTowardEnd),
+				Interpolate(start.y, end.y, fractionTowardEnd),
+				Interpolate(start.z, end.z, fractionTowardEnd));
+}
+
 //-----------------------------------------------------------------------------------------------
 float GetFractionWithinRange(float value, float rangeStart, float rangeEnd) {
 	return (value - rangeStart) / (rangeEnd - rangeStart);

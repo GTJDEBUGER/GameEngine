@@ -476,6 +476,25 @@ void AddVertexForAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, Rgba8 c
 }
 
 //----------------------------------------------------------------------------------------------
+void AddVertexForAABB3D(std::vector<Vertex_TBN>& verts, AABB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 nXnYnZ = bounds.m_mins;
+	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 nXpYnZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 nXpYpZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 pXnYnZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 pXnYpZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 pXpYnZ = Vec3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 pXpYpZ = bounds.m_maxs;
+
+	AddVertexForQuad3D(verts, pXnYnZ, pXpYnZ, pXpYpZ, pXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXpYnZ, nXnYnZ, nXnYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, pXpYnZ, nXpYnZ, nXpYpZ, pXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXnYnZ, pXnYnZ, pXnYpZ, nXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXnYpZ, pXnYpZ, pXpYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, nXpYnZ, pXpYnZ, pXnYnZ, nXnYnZ, color, UVs);
+}
+
+//----------------------------------------------------------------------------------------------
 void AddVertexForWireframeAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds, float thickness, Rgba8 const& color, AABB2 const& UVs) {
 	Vec3 nXnYnZ = bounds.m_mins;
 	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
@@ -610,6 +629,25 @@ void AddVertexForWireframeAABB3D(std::vector<Vertex>& verts, AABB3 const& bounds
 }
 
 //----------------------------------------------------------------------------------------------
+void AddVertexForAABB3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes, AABB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 nXnYnZ = bounds.m_mins;
+	Vec3 nXnYpZ = Vec3(bounds.m_mins.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 nXpYnZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 nXpYpZ = Vec3(bounds.m_mins.x, bounds.m_maxs.y, bounds.m_maxs.z);
+	Vec3 pXnYnZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_mins.z);
+	Vec3 pXnYpZ = Vec3(bounds.m_maxs.x, bounds.m_mins.y, bounds.m_maxs.z);
+	Vec3 pXpYnZ = Vec3(bounds.m_maxs.x, bounds.m_maxs.y, bounds.m_mins.z);
+	Vec3 pXpYpZ = bounds.m_maxs;
+
+	AddVertexForQuad3D(verts, indexes, pXnYnZ, pXpYnZ, pXpYpZ, pXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXpYnZ, nXnYnZ, nXnYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, pXpYnZ, nXpYnZ, nXpYpZ, pXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXnYnZ, pXnYnZ, pXnYpZ, nXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXnYpZ, pXnYpZ, pXpYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXpYnZ, pXpYnZ, pXnYnZ, nXnYnZ, color, UVs);
+}
+
+//----------------------------------------------------------------------------------------------
 void AddVertexForOBB3D(std::vector<Vertex>& verts, OBB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
 	Vec3 i = bounds.m_iBasisNormal * bounds.m_halfDimensions.x;
 	Vec3 j = bounds.m_jBasisNormal * bounds.m_halfDimensions.y;
@@ -660,6 +698,31 @@ void AddVertexForWireframeOBB3D(std::vector<Vertex>& verts, OBB3 const& bounds, 
 	AddVertexForOBB3D(verts, OBB3(c - i * h.x + j * h.y, i, j, hZ), color, UVs);
 	AddVertexForOBB3D(verts, OBB3(c + i * h.x - j * h.y, i, j, hZ), color, UVs);
 	AddVertexForOBB3D(verts, OBB3(c + i * h.x + j * h.y, i, j, hZ), color, UVs);
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForOBB3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes, OBB3 const& bounds, Rgba8 const& color, AABB2 const& UVs) {
+	Vec3 i = bounds.m_iBasisNormal * bounds.m_halfDimensions.x;
+	Vec3 j = bounds.m_jBasisNormal * bounds.m_halfDimensions.y;
+	Vec3 k = bounds.m_kBasisNormal * bounds.m_halfDimensions.z;
+	Vec3 c = bounds.m_center;
+
+	Vec3 nXnYnZ = c - i - j - k;
+	Vec3 nXnYpZ = c - i - j + k;
+	Vec3 nXpYnZ = c - i + j - k;
+	Vec3 nXpYpZ = c - i + j + k;
+
+	Vec3 pXnYnZ = c + i - j - k;
+	Vec3 pXnYpZ = c + i - j + k;
+	Vec3 pXpYnZ = c + i + j - k;
+	Vec3 pXpYpZ = c + i + j + k;
+
+	AddVertexForQuad3D(verts, indexes, pXnYnZ, pXpYnZ, pXpYpZ, pXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXpYnZ, nXnYnZ, nXnYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, pXpYnZ, nXpYnZ, nXpYpZ, pXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXnYnZ, pXnYnZ, pXnYpZ, nXnYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXnYpZ, pXnYpZ, pXpYpZ, nXpYpZ, color, UVs);
+	AddVertexForQuad3D(verts, indexes, nXpYnZ, pXpYnZ, pXnYnZ, nXnYnZ, color, UVs);
 }
 
 //----------------------------------------------------------------------------------------------
@@ -872,6 +935,87 @@ void AddVertexForWireframeCylinder3D(std::vector<Vertex>& verts, Vec3 const& sta
 		AddVertexForCylinder3D(verts, posTopStart, posTopEnd, lineRadius, color, UVs, cylinderSlices);
 
 		AddVertexForCylinder3D(verts, posBotStart, posTopStart, lineRadius, color, UVs, cylinderSlices);
+	}
+}
+
+//----------------------------------------------------------------------------------------------
+void AddVertexForCylinder3D(std::vector<Vertex_TBN>& verts, std::vector<unsigned int>& indexes, Vec3 const& start, Vec3 const& end, float radius, Rgba8 const& color, AABB2 const& UVs, int numSlices) {
+	Vec3 fwd = (end - start).GetNormalized();
+	Vec3 worldUp = (abs(fwd.z) < 0.9999f) ? Vec3(0.f, 0.f, 1.f) : Vec3(1.f, 0.f, 0.f);
+	Vec3 right = CrossProduct3D(worldUp, fwd).GetNormalized();
+	Vec3 up = CrossProduct3D(fwd, right).GetNormalized();
+
+	Vec3 bottomNormal = -fwd;
+	Vec3 bottomTangent = -right;
+	Vec3 bottomBitangent = up;
+
+	Vec3 topNormal = fwd;
+	Vec3 topTangent = right;
+	Vec3 topBitangent = up;
+
+	unsigned int startIndex = (unsigned int)verts.size();
+
+	unsigned int botCenterIdx = startIndex;
+	unsigned int topCenterIdx = startIndex + 1;
+	verts.push_back(Vertex_TBN(start, color, Vec2(0.5f, 0.5f), bottomTangent, bottomBitangent, bottomNormal));
+	verts.push_back(Vertex_TBN(end, color, Vec2(0.5f, 0.5f), topTangent, topBitangent, topNormal));
+
+	unsigned int ringBaseIdx = startIndex + 2;
+
+	for (int i = 0; i <= numSlices; ++i) {
+		float angle = (float)i * 360.f / (float)numSlices;
+		float cosA = CosDegrees(angle);
+		float sinA = SinDegrees(angle);
+
+		Vec3 dir = right * cosA + up * sinA;
+		Vec3 posBottom = start + dir * radius;
+		Vec3 posTop = end + dir * radius;
+
+		Vec3 sideNormal = dir;
+		Vec3 sideTangent = -right * sinA + up * cosA;
+		Vec3 sideBitangent = fwd;
+		float sideU = RangeMap((float)i, 0.f, (float)numSlices, UVs.m_mins.x, UVs.m_maxs.x);
+
+		verts.push_back(Vertex_TBN(posBottom, color, Vec2(sideU, UVs.m_mins.y), sideTangent, sideBitangent, sideNormal));
+		verts.push_back(Vertex_TBN(posTop, color, Vec2(sideU, UVs.m_maxs.y), sideTangent, sideBitangent, sideNormal));
+
+		float capBotU = 0.5f - 0.5f * cosA;
+		float capTopU = 0.5f + 0.5f * cosA;
+		float capV = 0.5f + 0.5f * sinA;
+
+		verts.push_back(Vertex_TBN(posBottom, color, Vec2(capBotU, capV), bottomTangent, bottomBitangent, bottomNormal));
+		verts.push_back(Vertex_TBN(posTop, color, Vec2(capTopU, capV), topTangent, topBitangent, topNormal));
+
+		if (i < numSlices) {
+			unsigned int curSliceBase = ringBaseIdx + (i * 4);
+			unsigned int nextSliceBase = ringBaseIdx + ((i + 1) * 4);
+
+			unsigned int sideBL = curSliceBase + 0;  
+			unsigned int sideTL = curSliceBase + 1;  
+			unsigned int capBL = curSliceBase + 2; 
+			unsigned int capTL = curSliceBase + 3;  
+
+			unsigned int sideBR = nextSliceBase + 0;  
+			unsigned int sideTR = nextSliceBase + 1; 
+			unsigned int capBR = nextSliceBase + 2; 
+			unsigned int capTR = nextSliceBase + 3;
+
+			indexes.push_back(sideBL);
+			indexes.push_back(sideTR);
+			indexes.push_back(sideBR);
+
+			indexes.push_back(sideBL);
+			indexes.push_back(sideTL);
+			indexes.push_back(sideTR);
+
+			indexes.push_back(capBL);
+			indexes.push_back(capBR);
+			indexes.push_back(botCenterIdx);
+
+			indexes.push_back(capTR);
+			indexes.push_back(capTL);
+			indexes.push_back(topCenterIdx);
+		}
 	}
 }
 

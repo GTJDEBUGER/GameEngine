@@ -65,8 +65,6 @@ void DevConsole::Startup()
 	SubscribeEventCallbackFunction("clear", &Command_Clear, "Clear Dev-console lines on screen.", true);
 	SubscribeEventCallbackFunction("help", &Command_Help, "Show all registered command", true);
 
-	AddLine(DevConsoleLineType::INFO_MESSAGE, "Dev Console Initialize...");
-
 	if (m_config.m_startOpen) {
 		m_isOpen = true;
 	}
@@ -117,7 +115,7 @@ void DevConsole::Render(AABB2 const& bounds) const
 	//Draw background
 	std::vector<Vertex> backgroundVerts;
 	AddVertexsForAABB2D(backgroundVerts, bounds, Rgba8(0, 0, 0, 128));
-	AddVertexsForAABB2D(backgroundVerts, AABB2(Vec2(0,0), Vec2(bounds.m_maxs.x, 24.f)), Rgba8(0, 0, 0, 128));
+	AddVertexsForAABB2D(backgroundVerts, AABB2(Vec2(0,0), Vec2(bounds.m_maxs.x, m_config.m_fontSize)), Rgba8(0, 0, 0, 128));
 
 	g_engine->m_renderer->SetBlendMode(BlendMode::ALPHA);
 	g_engine->m_renderer->BindTexture(nullptr);
@@ -130,9 +128,9 @@ void DevConsole::Render(AABB2 const& bounds) const
 		debugInfoVerts,
 		m_inputText,
 		AABB2(bounds.m_mins + Vec2(0, 0),
-			bounds.m_mins + Vec2(bounds.GetDimensions().x, 24.f)
+			bounds.m_mins + Vec2(bounds.GetDimensions().x, m_config.m_fontSize)
 		),
-		24.f,
+		m_config.m_fontSize,
 		Rgba8(255, 255, 255, 255),
 		m_config.m_fontAspect,
 		Vec2(0.f, 0.5f),
@@ -155,10 +153,10 @@ void DevConsole::Render(AABB2 const& bounds) const
 	font->AddVertsForTextBox2D(
 		debugInfoVerts,
 		insertionText,
-		AABB2(bounds.m_mins + Vec2(-8.f, 0.f),
-			bounds.m_mins + Vec2(bounds.GetDimensions().x-8.f, 24.f)
+		AABB2(bounds.m_mins + Vec2(-4.f, 0.f),
+			bounds.m_mins + Vec2(bounds.GetDimensions().x-8.f, m_config.m_fontSize)
 		),
-		24.f,
+		m_config.m_fontSize,
 		Rgba8(200, 200, 200, 200),
 		m_config.m_fontAspect,
 		Vec2(0.f, 0.f),
@@ -174,35 +172,40 @@ void DevConsole::Render(AABB2 const& bounds) const
 
 	int curDrawLine = 0;
 	for (int lineIndex = m_endLineIndex; lineIndex >= m_startLineIndex; lineIndex--) {
-		std::string inforType = "UNKNOWN";
-		switch (m_lines[lineIndex].m_infoType)
-		{
-		case DevConsoleLineType::INFO_MESSAGE:
-			inforType = "MESSAGE";
-			break;
-		case DevConsoleLineType::INFO_DEBUG:
-			inforType = "DEBUG";
-			break;
-		case DevConsoleLineType::INFO_WARNING:
-			inforType = "WARNING";
-			break;
-		case DevConsoleLineType::INFO_ERROR:
-			inforType = "ERROR";
-			break;
-		case DevConsoleLineType::INFO_COMMAND:
-			inforType = "COMMAND";
-			break;
-		default:
-			break;
+		if (m_lines[lineIndex].m_infoType != DevConsoleLineType::INFO_ASSCII_ART) {
+			std::string inforType = "UNKNOWN";
+			switch (m_lines[lineIndex].m_infoType)
+			{
+			case DevConsoleLineType::INFO_MESSAGE:
+				inforType = "MESSAGE";
+				break;
+			case DevConsoleLineType::INFO_DEBUG:
+				inforType = "DEBUG";
+				break;
+			case DevConsoleLineType::INFO_WARNING:
+				inforType = "WARNING";
+				break;
+			case DevConsoleLineType::INFO_ERROR:
+				inforType = "ERROR";
+				break;
+			case DevConsoleLineType::INFO_COMMAND:
+				inforType = "COMMAND";
+				break;
+			default:
+				break;
+			}
+			insertionText = Stringf("[%s][%s] %s", inforType.data(), m_lines[lineIndex].m_timestamp.data(), m_lines[lineIndex].m_text.data());
 		}
-		insertionText = Stringf("[%s][%s] %s\n", inforType.data(), m_lines[lineIndex].m_timestamp.data(), m_lines[lineIndex].m_text.data());
+		else {
+			insertionText = m_lines[lineIndex].m_text;
+		}
 		font->AddVertsForTextBox2D(
 			debugInfoVerts,
 			insertionText,
-			AABB2(bounds.m_mins + Vec2(0, (curDrawLine + 1) * 24.f),
-				bounds.m_mins + Vec2(bounds.GetDimensions().x, (curDrawLine + 2) * 24.f)
+			AABB2(bounds.m_mins + Vec2(0, (curDrawLine + 1) * m_config.m_fontSize),
+				bounds.m_mins + Vec2(bounds.GetDimensions().x, (curDrawLine + 2) * m_config.m_fontSize)
 			),
-			24.f,
+			m_config.m_fontSize,
 			m_lines[lineIndex].m_color,
 			m_config.m_fontAspect,
 			Vec2(0.f, 0.5f),
@@ -230,11 +233,9 @@ bool DevConsole::Excute(std::string const& consoleCommandText) {
 		if (splitedCommand[0] == iter.first && g_engine->m_eventSystem->IsEventRegistedAsCommand(iter.first)) {
 			eventFound = true;
 			if (splitedCommand.size() == 1) {
-				AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("Call command -> \"%s\"", splitedCommand[0].data()));
 				g_engine->m_eventSystem->FireEvent(splitedCommand[0]);
 			}
 			else {
-				AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("Call command -> \"%s\" with parameter...", splitedCommand[0].data()));
 				EventArgs args;
 				Strings parameterPair;
 				bool invalidParameterFound = false;
@@ -246,7 +247,6 @@ bool DevConsole::Excute(std::string const& consoleCommandText) {
 						continue;
 					}
 					args.SetValue(parameterPair[0].data(), parameterPair[1].data());
-					AddLine(DevConsoleLineType::INFO_MESSAGE, Stringf("\t%s -> %s", parameterPair[0].data(), parameterPair[1].data()));
 				}
 				if (invalidParameterFound) {
 					AddLine(DevConsoleLineType::INFO_ERROR, Stringf("Command \"%s\" failed due to invalid parameter format!", splitedCommand[0].data()));

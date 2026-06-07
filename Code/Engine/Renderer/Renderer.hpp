@@ -40,28 +40,6 @@ class ConstantBuffer;
 class Image;
 
 //-----------------------------------------------------------------------------------------------
-//should be here?
-struct GameConstants
-{
-	float GameRunTime;
-	float IsStencilPass;
-
-	float WeatherCoverage;			// currentCoverage (Sunny 0.45, Storm 0.2)
-	float WeatherDensity;			// Density6.0 (Sunny 6.0, Storm 12.0)
-	float WeatherAbsorption;		// PrimaryLightDecay 2.0 (Sunny 2.0, Storm 5.0)
-	float WeatherDarkness;			// AO 0.4 (Sunny 0.4, Storm 0.1)
-	float WeatherCloudMinHeight;	// cloudMinHeight (Sunny 5000.0, Storm 3000.0)
-	float WeatherCloudMaxHeight;	// cloudMaxHeight (Sunny 15000.0, Storm 20000.0)
-
-	Vec2  StormCenter;          // XY
-	float StormRadius;          // Radius (15000.0)
-	float StormTwistStrength;   // Intensity (3.0 - 6.0)
-	float StormFunnelDepth;     // Deep (4000.0)
-	float StormEyeRadius;       // EyeRadius (3000.0)
-	float padding[2];
-};
-static const int gameConstantsSlot = 0;
-
 struct PointLight {
 	Vec3 Position;
 	float Radius;
@@ -214,7 +192,7 @@ enum class TextureSlot {
 	DIFFUSE_SCREEN, 
 	NORMAL_ORIGINALSCREEN,
 	AO_SCREENDEPTH,
-	PARALLAX_SCREENNORMAL,
+	ENVIRONMENT_SCREENNORMAL,
 	ROUGHNESS_SCREENDEPTHSTENCIL,
 	METALLIC,
 	SHADOWMAP,
@@ -306,21 +284,6 @@ public:
 		const Rgba8& modelColor = Rgba8::WHITE
 	);
 
-	void SetGameConstants(
-		float gameRunTime, 
-		float isStencilPass = 0.f,
-		float weatherCoverage = 0.45f,
-		float weatherDensity = 6.f,
-		float weatherAbsorption = 2.f,
-		float weatherDarkness = 0.4f,
-		float weatherCloudMinHeight = 5000.f,
-		float weatherCloudMaxHeight = 15000.f,
-		const Vec2& stormCenter = Vec2(0.f, 0.f),
-		float stormRadius = 15000.f,
-		float stormTwistStrength = 3.f,
-		float stormFunnelDepth = 4000.f,
-		float stormEyeRadius = 3000.f
-	);
 	void SetLightConstants(
 		const Vec3& sunDirection = Vec3(0.f, 0.f, -1.f),
 		float sunIntensity = 0.85f,
@@ -375,7 +338,6 @@ public:
 	IndexBuffer* m_immediateUnlitIBO = nullptr;
 	VertexBuffer* m_immediateLitVBO = nullptr;
 	IndexBuffer* m_immediateLitIBO = nullptr;
-	ConstantBuffer* m_gameCBO = nullptr;
 	ConstantBuffer* m_lightCBO = nullptr;
 	ConstantBuffer* m_cameraCBO = nullptr;
 	ConstantBuffer* m_modelCBO = nullptr;
