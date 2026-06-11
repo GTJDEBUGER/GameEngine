@@ -31,7 +31,7 @@ struct ID3D11Texture2D;
 struct ID3D11ShaderResourceView;
 class Camera;
 class Texture;
-class Texture3D;
+class Texture3;
 class BitmapFont;
 class Shader;
 class VertexBuffer;
@@ -244,8 +244,8 @@ public:
 	Texture* CreateTextureFromImage(Image const& image);
 	Texture* CreateTextureFromFile(char const* imageFilePath);
 	void BindTexture(Texture* texture, TextureSlot slot = TextureSlot::DIFFUSE_SCREEN);
-	Texture3D* CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data);
-	void BindTexture3D(Texture3D* texture, TextureSlot slot = TextureSlot::DIFFUSE_SCREEN);
+	Texture3* CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data);
+	void BindTexture3D(Texture3* texture, TextureSlot slot = TextureSlot::DIFFUSE_SCREEN);
 	BitmapFont* GetFontForFileName(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateOrGetBitmapFontFromFile(char const* bitmapFontFilePathWithNoExtension);
 	BitmapFont* CreateFontFromFile(char const* bitmapFontFilePathWithNoExtension);
@@ -331,7 +331,7 @@ public:
 public:
 	RendererConfig m_config;
 	std::vector<Texture*> m_loadedTextures;
-	std::vector<Texture3D*> m_loadedTexture3Ds;
+	std::vector<Texture3*> m_loadedTexture3Ds;
 	std::vector<BitmapFont*> m_loadedFonts;
 	VertexBuffer* m_screenQuadVBO = nullptr;
 	VertexBuffer* m_immediateUnlitVBO = nullptr;

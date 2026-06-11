@@ -17,7 +17,7 @@
 #include "Engine/Renderer/DefaultShader.hpp"
 #include "Engine/Renderer/ConstantBuffer.hpp"
 #include "Engine/Core/Image.hpp"
-#include "Engine/Renderer/Texture3D.hpp"
+#include "Engine/Renderer/Texture3.hpp"
 #include "ThirdParty/stb/stb_image.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -718,7 +718,7 @@ void Renderer::Shutdown()
 		}
 	}
 	m_loadedTextures.clear();
-	for (Texture3D* tex : m_loadedTexture3Ds) {
+	for (Texture3* tex : m_loadedTexture3Ds) {
 		if (tex) {
 			DX_SAFE_RELEASE(tex->m_shaderResourceView);
 			DX_SAFE_RELEASE(tex->m_texture);
@@ -1292,7 +1292,7 @@ void Renderer::BindTexture(Texture* texture, TextureSlot slot)
 }
 
 //-----------------------------------------------------------------------------------------------
-Texture3D* Renderer::CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data)
+Texture3* Renderer::CreateTexture3DFromData(char const* name, int width, int height, int depth, const void* data)
 {
 	for (int i = 0; i < (int)m_loadedTexture3Ds.size(); i++) {
 		if (m_loadedTexture3Ds[i]->m_name._Equal(name)) {
@@ -1300,7 +1300,7 @@ Texture3D* Renderer::CreateTexture3DFromData(char const* name, int width, int he
 		}
 	}
 
-	Texture3D* newTexture = new Texture3D();
+	Texture3* newTexture = new Texture3();
 	newTexture->m_name = name;
 	newTexture->m_dimensions = IntVec3(width, height, depth);
 
@@ -1342,7 +1342,7 @@ Texture3D* Renderer::CreateTexture3DFromData(char const* name, int width, int he
 }
 
 //-----------------------------------------------------------------------------------------------
-void Renderer::BindTexture3D(Texture3D* texture, TextureSlot slot)
+void Renderer::BindTexture3D(Texture3* texture, TextureSlot slot)
 {
 	m_deviceContext->PSSetShaderResources((UINT)slot, 1, &texture->m_shaderResourceView);
 }

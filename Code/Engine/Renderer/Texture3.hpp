@@ -7,14 +7,14 @@ struct ID3D11Texture3D;
 struct ID3D11ShaderResourceView;
 
 //------------------------------------------------------------------------------------------------
-class Texture3D
+class Texture3
 {
 	friend class Renderer; // Only the Renderer can create new Texture3D objects!
 
 private:
-	Texture3D(); // can't instantiate directly; must ask Renderer to do it for you
-	Texture3D(Texture3D const& copy) = delete; // No copying allowed!  This represents GPU memory.
-	~Texture3D();
+	Texture3(); // can't instantiate directly; must ask Renderer to do it for you
+	Texture3(Texture3 const& copy) = delete; // No copying allowed!  This represents GPU memory.
+	~Texture3();
 
 public:
 	IntVec3			   GetDimensions() const { return m_dimensions; }

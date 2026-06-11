@@ -32,6 +32,9 @@
     <Filter Include="ThirdParty\TinyXML2">
       <UniqueIdentifier>{8f461cda-6a5c-4d08-bde9-6a1a6d98772d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Physics">
+      <UniqueIdentifier>{1cca9ee2-fb2c-431e-b272-a3a64f05eeac}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Math\Vec2.cpp">
@@ -211,7 +214,7 @@
     <ClCompile Include="Math\CubicHermiteSpline2.cpp">
       <Filter>Math</Filter>
     </ClCompile>
-    <ClCompile Include="Renderer\Texture3D.cpp">
+    <ClCompile Include="Renderer\Texture3.cpp">
       <Filter>Renderer</Filter>
     </ClCompile>
     <ClCompile Include="Math\IntVec3.cpp">
@@ -222,6 +225,15 @@
     </ClCompile>
     <ClCompile Include="Math\Plane3.cpp">
       <Filter>Math</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\PhysicsSystem.cpp">
+      <Filter>Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\Rigidbody3.cpp">
+      <Filter>Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\Transform.cpp">
+      <Filter>Physics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -429,7 +441,7 @@
     <ClInclude Include="Math\CubicHermiteSpline2.hpp">
       <Filter>Math</Filter>
     </ClInclude>
-    <ClInclude Include="Renderer\Texture3D.hpp">
+    <ClInclude Include="Renderer\Texture3.hpp">
       <Filter>Renderer</Filter>
     </ClInclude>
     <ClInclude Include="Math\IntVec3.hpp">
@@ -440,6 +452,15 @@
     </ClInclude>
     <ClInclude Include="Math\Plane3.hpp">
       <Filter>Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\PhysicsSystem.hpp">
+      <Filter>Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\Rigidbody3.hpp">
+      <Filter>Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\Transform.hpp">
+      <Filter>Physics</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

@@ -210,6 +210,7 @@ void DebugRenderScreen(const Camera& camera)
 
 	g_engine->m_renderer->SetDepthMode(DepthMode::DISABLED);
 	g_engine->m_renderer->BindTexture(&(l_font->GetTexture()));
+	g_engine->m_renderer->SetSamplerMode(SamplerMode::POINT_CLAMP);
 
 	if (!textVerts.empty()) {
 		g_engine->m_renderer->DrawVertexArray((int)textVerts.size(), textVerts.data());
