@@ -87,7 +87,7 @@ void PhysicsSystem::PhysicsUpdate(float deltaSeconds) {
 
 		rb->m_position += rb->m_velocity * deltaSeconds;
 
-		rb->m_velocity *= pow(m_globalDamping, deltaSeconds);
+		rb->m_velocity *= powf(m_globalDamping, deltaSeconds);
 
 		rb->m_netForce = Vec3(0.f, 0.f, 0.f);
 
