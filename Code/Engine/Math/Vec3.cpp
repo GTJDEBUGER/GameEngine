@@ -3,7 +3,7 @@
 #include "Engine/Core/StringUtils.hpp"
 #include "Engine/Math/Mat44.hpp"
 
-#include <math.h>
+#include <cmath>
 
 //-----------------------------------------------------------------------------------------------
 Vec3::Vec3(Vec3 const& copyFrom) // copy constructor (from another vec3)
